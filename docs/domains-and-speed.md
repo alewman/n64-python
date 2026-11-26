@@ -156,7 +156,10 @@ HYPOTHESIS for the N64 tiers:
   block once into a sequence of handler pointers with their operands, replay it, invalidate
   on writes to its physical page (RDRAM writes by the CPU, PI/SP DMA into it) and on CACHE
   ops. HYPOTHESIS: 1.5-3x over the plain `-fast` interpreter, because decode and dispatch
-  dominate a RISC interpreter's cost. On an iPhone-class core (about 3 GHz, wide issue) the
+  dominate a RISC interpreter's cost. (Revised 2026-11-26 in
+  [execution-architecture.md](execution-architecture.md): the SH-2 pilot measured decode at
+  3.6 % and time-keeping at over 60 %, so the expected gain is x1.15-1.4, and the lever is
+  the time-keeping.) On an iPhone-class core (about 3 GHz, wide issue) the
   budget for 94 M instructions/s is **about 30 host cycles per guest instruction** on one
   core, including the cache model: reachable with a cached interpreter, tight with caches
   modelled exactly.

@@ -6,7 +6,8 @@
 The N64 is the family's first **era 3** board built from scratch (charter: tightly coupled
 32-bit CPUs, transaction level in the specification, Python too slow for long runs, cases short
 and targeted, threaded `-fast` needed, turbo likely). Before anything else read
-[domains-and-speed.md](domains-and-speed.md): it decides how this board is tested.
+[domains-and-speed.md](domains-and-speed.md): it decides how this board is tested; then
+[execution-architecture.md](execution-architecture.md) for how each part will be run fast.
 
 Cores: **vr4300-python** (`../vr4300-python`, Phase 0 done tonight) and
 **rsp-python** (`../rsp-python`, Phase 0 documents only, proposed). Everything else is
@@ -92,6 +93,9 @@ Unknowns (with the judge that could settle each):
 - U15. Why MAME's PIF image is 2,048 bytes against No-Intro's 1,984.
 - U16. The IMEM/DMEM collision rule's exact form (wiki: "typically" the CPU wins).
 - U17. MI_VERSION across revisions; EBus normal-mode default; repeat-mode reads hanging.
+- U18. What a normal-mode CPU write does to the RDRAM's hidden 9th bits (not on the wiki;
+  ares sets them from the data, OBSERVED only): a CPU write then an EBus-mode read decides it
+  (execution-architecture.md, X7).
 
 Contradictions (from the pinned pages):
 

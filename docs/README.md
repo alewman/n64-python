@@ -11,6 +11,7 @@
 | [pif-cic-boot.md](pif-cic-boot.md) | PIF, CIC, the boot, the firmware rule |
 | [controllers-saves.md](controllers-saves.md) | joybus, controllers, paks, save types |
 | [domains-and-speed.md](domains-and-speed.md) | domains, channels, the instructions-per-second arithmetic, threads, no-JIT targets |
+| [execution-architecture.md](execution-architecture.md) | backends per component and their tiers; sync granularity and its cost model; the RSP engine; the RDP front/back split and GPU backend; RDRAM's 9th bit; cross-backend testing; the numbers table; parallel-rdp's lineage |
 | [census.md](census.md) | the No-Intro N64 and 64DD sets: counts, CIC groups, save types, BIOS |
 | [validation.md](validation.md) | oracles with tiers; milestones M1-M7 |
 | [mame-oracle.md](mame-oracle.md) | what MAME can and cannot tell the board |
