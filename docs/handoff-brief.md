@@ -8,8 +8,8 @@ The N64 is the family's first **era 3** board built from scratch (charter: tight
 and targeted, threaded `-fast` needed, turbo likely). Before anything else read
 [domains-and-speed.md](domains-and-speed.md): it decides how this board is tested.
 
-Cores: **vr4300-python** (`/data/emu/vr4300-python`, Phase 0 done tonight) and
-**rsp-python** (`/data/emu/rsp-python`, Phase 0 documents only, proposed). Everything else is
+Cores: **vr4300-python** (`../vr4300-python`, Phase 0 done tonight) and
+**rsp-python** (`../rsp-python`, Phase 0 documents only, proposed). Everything else is
 in the board. Models: sega32x-python (an era-3 board on a RISC core, with `docs/domains.md`
 and `docs/claims.md`), pcengine-python (Phase 0 shape, sockets), gameboy-python (the
 skip-boot vs real-boot discipline: the N64's HLE boot is the same question).

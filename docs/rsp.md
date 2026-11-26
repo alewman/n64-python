@@ -2,7 +2,7 @@
 # The RSP, from the board's side
 
 The RSP is a CPU (a cut-down MIPS scalar core with a vector unit as COP2), so by the CPU
-rule it gets its own core: **rsp-python** (`/data/emu/rsp-python`, Phase 0 documents
+rule it gets its own core: **rsp-python** (`../rsp-python`, Phase 0 documents
 only, written beside this board's). This page is the board's half of the boundary.
 
 ## What the board owns

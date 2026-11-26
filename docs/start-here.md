@@ -42,7 +42,7 @@ iQue Player, 64DD and Aleck64 are separate boards later, if ever (handoff Open d
 1. [memory-map.md](memory-map.md): the physical map and how each region answers (freezes,
    open bus, posted writes).
 2. [interfaces.md](interfaces.md): MI, PI, SI, AI, VI, RI/RDRAM.
-3. [rsp.md](rsp.md) (and `/data/emu/rsp-python/docs/`), [rdp.md](rdp.md).
+3. [rsp.md](rsp.md) (and `../rsp-python/docs/`), [rdp.md](rdp.md).
 4. [pif-cic-boot.md](pif-cic-boot.md), [controllers-saves.md](controllers-saves.md).
 5. [domains-and-speed.md](domains-and-speed.md): the domains, the arithmetic, what Python
    can and cannot be here. **Read this before planning anything that runs a game.**
