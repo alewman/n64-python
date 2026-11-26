@@ -1,0 +1,1325 @@
+# No-Intro Nintendo 64 census (scripts/census_nointro.py)
+
+## Counts
+- Nintendo - Nintendo 64 (BigEndian): 1150 images; extensions {'.z64': 1143, '.bin': 7}; MiB sizes {0: 8, 1: 5, 2: 5, 3: 4, 4: 34, 8: 214, 9: 1, 10: 1, 12: 281, 15: 1, 16: 322, 24: 3, 31: 1, 32: 237, 40: 7, 48: 1, 64: 24, 128: 1}
+  first word {'80371240': 1149, '28432920': 1}
+- Nintendo - Nintendo 64 (BigEndian) (Aftermarket): 91 images; extensions {'.z64': 91}; MiB sizes {1: 22, 2: 21, 3: 2, 4: 10, 5: 1, 6: 3, 7: 1, 8: 12, 10: 4, 11: 1, 14: 1, 16: 6, 19: 1, 32: 3, 46: 1, 51: 1, 54: 1}
+  first word {'80371240': 91}
+- Nintendo - Nintendo 64 (BigEndian) (Private): 7 images; extensions {'.z64': 7}; MiB sizes {1: 1, 2: 2, 8: 1, 41: 1, 46: 1, 64: 1}
+  first word {'80371240': 7}
+
+## IPL3 groups (CRC-32 of 0x40-0xFFF), named by anchor titles
+- 90bb6cb5  6102/7101: 1093 images (322 PAL-region bytes); e.g. 007 - The World Is Not Enough (Europe) (En,Fr,De) (Beta)
+- 0b050ee0  6103/7103:   66 images (25 PAL-region bytes); e.g. 1080 Snowboarding (Europe) (En,Ja,Fr,De)
+- 98bc2c86  6105/7105:   56 images (19 PAL-region bytes); e.g. Banjo to Kazooie no Daibouken 2 (Japan)
+- acc8580a  6106/7106:   10 images (4 PAL-region bytes); e.g. Cruis'n World (Europe) (Rev 1)
+- b98ced9a unanchored:    8 images (0 PAL-region bytes); e.g. Cruis'n USA (USA) (Wii Virtual Console)
+- e8b8467d unanchored:    6 images (0 PAL-region bytes); e.g. Action Replay Pro 64 (Europe) (v3.0) (Unl)
+- 6170a4a1       6101:    4 images (0 PAL-region bytes); e.g. Star Fox 64 (Japan) (Rev 1) (Wii Virtual Console)
+- 009e9ea3       7102:    2 images (2 PAL-region bytes); e.g. Lylat Wars (Australia) (En,Fr,De)
+- a584e54d unanchored:    1 images (0 PAL-region bytes); e.g. Nintendo 64 Modem (Japan) (Add-on)
+- 2e46b62b unanchored:    1 images (0 PAL-region bytes); e.g. Xplorer 64 (Germany) (v1.067) (Unl)
+- c59d2f67 unanchored:    1 images (0 PAL-region bytes); e.g. Xeno Crisis (World) (En,Ja,Fr,Es,It,Nl,Pt) (Aftermarket) (Unl)
+
+## Save types from ares's game database (tier 5), main set, by game code
+- none listed: 681
+- EEPROM 512B: 235
+- SRAM 32K: 95
+- FlashRAM 128K: 73
+- EEPROM 2K: 65
+- SRAM 96K: 1
+
+## Advanced homebrew header ('ED' at 0x3C): 25 images
+- save field (bits 4-7 of 0x3F): {0: 7, 1: 7, 3: 6, 4: 1, 5: 4} (0 none, 1 EEPROM 4K, 2 EEPROM 16K, 3 SRAM 256K, 4 SRAM 768K, 5 FlashRAM, 6 SRAM 1M)
+
+## BIOS zips in the cartridge sets (SHA-1, hashed in memory)
+- [BIOS] Nintendo 64 - PIF (Brazil).bin: 1984 bytes, SHA-1 a749c815e858a2487f4105022d23e7001ee6f0ec
+- [BIOS] Nintendo 64 - PIF (Europe).bin: 1984 bytes, SHA-1 15c23c3b671a8828302603f30c81d464b24a7fb1
+- [BIOS] Nintendo 64 - PIF (Japan, USA).bin: 1984 bytes, SHA-1 b7a0070cbe4b9bcaa08ec0b76b8c4955b2ae535a
+
+## Nintendo - Nintendo 64DD
+- Dezaemon DD (Japan) (Proto) (1997-11-07) (Expansion).ndd: 64931840 bytes
+- Dezaemon DD (Japan) (Proto) (1998-02-23T192425) (Expansion).ndd: 64931840 bytes
+- Dezaemon DD (Japan) (Proto) (1998-02-23T210259) (Expansion) [b].ndd: 64931840 bytes
+- F-Zero X - Expansion Kit (Japan).ndd: 64931840 bytes
+- Kyojin no Doshin (Japan) (Demo) (Kiosk) [b].ndd: 64931840 bytes
+- Kyojin no Doshin (Japan).ndd: 64931840 bytes
+- Kyojin no Doshin - Kaihou Sensen Chibikko Chikko Daishuugou (Japan) [b].ndd: 64931840 bytes
+- Mario Artist - Communication Kit (Japan).ndd: 64931840 bytes
+- Mario Artist - Paint Studio (Japan) (Beta) (1999-02-11).ndd: 64931840 bytes
+- Mario Artist - Paint Studio (Japan).ndd: 64931840 bytes
+- Mario Artist - Polygon Studio (Japan).ndd: 64931840 bytes
+- Mario Artist - Talent Studio (Japan) (Beta) (1999-08-05).ndd: 64931840 bytes
+- Mario Artist - Talent Studio (Japan).ndd: 64931840 bytes
+- Nihon Pro Golf Tour 64 (Japan) [b].ndd: 64931840 bytes
+- Randnet Disk (Japan) (Beta) (1999-09-28).ndd: 64931840 bytes
+- Randnet Disk (Japan) (Beta) (1999-11-27).ndd: 64931840 bytes
+- Randnet Disk (Japan) (Beta) (2000-02-04).ndd: 64931840 bytes
+- Randnet Disk (Japan) (Beta) (2000-02-17).ndd: 64931840 bytes
+- Randnet Disk (Japan) (Rev 1) [b].ndd: 64931840 bytes
+- Randnet Disk (Japan) [b].ndd: 64931840 bytes
+- SimCity 64 (Japan).ndd: 64931840 bytes
+- Super Mario 64 - Disk Version (Japan) (Proto).ndd: 64931840 bytes
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Beta) (1997-04-03).bin: 32768 bytes SHA-1 d8a87ba2c3d5e5ea58c65d3777dc64d422c73b9a
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1996-09-26).bin: 32768 bytes SHA-1 a4399169a709a68af25209439d08820d5829bbb2
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1997-01-14).bin: 32768 bytes SHA-1 df9484ca8c8286ff6f1a5e677c46953ea061accd
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1997-07-17).bin: 32768 bytes SHA-1 1214be8e0cbe96ecb5d94d8d14f73028510daa29
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1997-12-09).bin: 32768 bytes SHA-1 2299a413c1fe5502bbacc6b27301946ed9271bb5
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1998-03-12).bin: 32768 bytes SHA-1 53ef54c1bffd7e9177a0b32bbd695a18c7dba4e6
+- [BIOS] Nintendo 64DD Drive Controller (Japan) (Development) (1998-06-16).bin: 32768 bytes SHA-1 d44f68ca910d165749e0c49388a00c5e219f6018
+- [BIOS] Nintendo 64DD Drive Controller (Japan).bin: 16384 bytes SHA-1 15387506abe2daf26ddc3d5c8c511f2c3f6c8a08
+- [BIOS] Nintendo 64DD IPL (Japan) (Beta).z64: 4194304 bytes SHA-1 58670c0063793a8f3be957d71d937b618829ba9e
+- [BIOS] Nintendo 64DD IPL (Japan) (v1.1) (Beta).z64: 4194304 bytes SHA-1 b3e26dbb4e945f78c918fabc5b9e60fcf262c47b
+- [BIOS] Nintendo 64DD IPL (Japan) (v1.2).z64: 4194304 bytes SHA-1 bf861922dcb78c316360e3e742f4f70ff63c9bc3
+- [BIOS] Nintendo 64DD IPL (USA) (Proto).z64: 4194304 bytes SHA-1 3c5b93ca231550c68693a14f03cea8d5dbd1be9e
+- [BIOS] Nintendo 64DD Tool IPL (Japan) (Beta).z64: 4194304 bytes SHA-1 10c4173c2a7eb09c6579818f72ef18fa0b6d32de
+
+## Per image: set | name | size | IPL3 CRC | group | game code | version | save (ares)
+main | 007 - The World Is Not Enough (Europe) (En,Fr,De) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NO7E | 0 | -
+main | 007 - The World Is Not Enough (Europe) (En,Fr,De) | 33554432 | 90bb6cb5 | 6102/7101 | NO7P | 0 | -
+main | 007 - The World Is Not Enough (USA) (Beta 1) (1998-12-15) | 16777216 | 90bb6cb5 | 6102/7101 | NM4E | 0 | -
+main | 007 - The World Is Not Enough (USA) (Beta 2) | 33554432 | 90bb6cb5 | 6102/7101 | NO7E | 0 | -
+main | 007 - The World Is Not Enough (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NO7E | 0 | -
+main | 1080 Snowboarding (Europe) (En,Ja,Fr,De) | 16777216 | 0b050ee0 | 6103/7103 | NTEP | 0 | SRAM 32K
+main | 1080 Snowboarding (Japan, USA) (En,Ja) | 16777216 | 0b050ee0 | 6103/7103 | NTEA | 0 | SRAM 32K
+main | 1080 Snowboarding (USA) (En,Ja) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NTEG | 0 | SRAM 32K
+main | 3D Model RGB Test Program (USA) (Test Program) | 16777216 | 90bb6cb5 | 6102/7101 | N4WE | 0 | -
+main | 40 Winks (Europe) (En,Es,It) (Proto) (1999-10-07) | 33554432 | 90bb6cb5 | 6102/7101 | N4WX | 0 | -
+main | 40 Winks (Europe) (En,Fr,Es) (Piko Interactive) | 33554432 | 90bb6cb5 | 6102/7101 | N4WZ | 0 | -
+main | 40 Winks (USA) (Piko Interactive) | 33554432 | 90bb6cb5 | 6102/7101 | N4WE | 0 | -
+main | 40 Winks (USA) (Proto) (2000-01-10) | 33554432 | 90bb6cb5 | 6102/7101 | N4WZ | 0 | -
+main | 64 Hanafuda - Tenshi no Yakusoku (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHFJ | 0 | EEPROM 512B
+main | 64 Oozumou (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NOSJ | 0 | EEPROM 512B
+main | 64 Oozumou 2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NO2J | 0 | -
+main | 64 Trump Collection - Alice no Wakuwaku Trump World (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NTCJ | 0 | EEPROM 512B
+main | 64 de Hakken!! Tamagotchi - Minna de Tamagotchi World (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NTWJ | 0 | EEPROM 512B
+main | 64GB Checker (Japan) (v1.05) (Test Program) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | 77a (World) (Presence of Mind '98) (Unl) | 1310720 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | 77a Special Edition (World) (Summer64) (Unl) | 2883584 | 90bb6cb5 | 6102/7101 | .C0. | 0 | -
+main | AI Shougi 3 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NS3J | 0 | EEPROM 512B
+main | Action Replay Pro 64 (Europe) (v3.0) (Unl) | 262144 | e8b8467d | unanchored | 4 99 | 0 | -
+main | Action Replay Pro 64 (Europe) (v3.3) (Unl) | 262144 | e8b8467d | unanchored | 8 .. | 39 | -
+main | AeroFighters Assault (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NSAP | 0 | EEPROM 512B
+main | AeroFighters Assault (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NERE | 0 | EEPROM 512B
+main | AeroGauge (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NAGP | 0 | EEPROM 512B
+main | AeroGauge (Japan) (Demo) (Kiosk) | 8388608 | 90bb6cb5 | 6102/7101 | NAGJ | 0 | EEPROM 512B
+main | AeroGauge (Japan) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NAGJ | 1 | EEPROM 512B
+main | AeroGauge (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NAGE | 0 | EEPROM 512B
+main | Aidyn Chronicles - The First Mage (Europe) (Beta) (2001-03-02) | 33554432 | 90bb6cb5 | 6102/7101 | NAYP | 0 | -
+main | Aidyn Chronicles - The First Mage (Europe) (Beta) (2001-04-10) | 33554432 | 90bb6cb5 | 6102/7101 | NAYP | 0 | -
+main | Aidyn Chronicles - The First Mage (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NAYP | 0 | -
+main | Aidyn Chronicles - The First Mage (USA) (Beta) (2000-02-10) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Aidyn Chronicles - The First Mage (USA) (Beta) (2000-05-09) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Aidyn Chronicles - The First Mage (USA) (Beta) (2000-12-05) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Aidyn Chronicles - The First Mage (USA) (Rev 1) | 33554432 | 90bb6cb5 | 6102/7101 | NAYE | 1 | -
+main | Aidyn Chronicles - The First Mage (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NAYE | 0 | -
+main | Air Boarder 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NABJ | 0 | EEPROM 512B
+main | Airboarder 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NABP | 0 | EEPROM 512B
+main | Akumajou Dracula Mokushiroku - Real Action Adventure (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | ND3J | 0 | -
+main | Akumajou Dracula Mokushiroku Gaiden - Legend of Cornell (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | ND4J | 0 | -
+main | All Star Tennis '99 (Europe) (En,Fr,De,Es,It) | 8388608 | 90bb6cb5 | 6102/7101 | NTNP | 0 | EEPROM 512B
+main | All Star Tennis 99 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NTNE | 0 | EEPROM 512B
+main | All-Star Baseball 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NBEP | 0 | -
+main | All-Star Baseball 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBEE | 0 | -
+main | All-Star Baseball 2001 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NASE | 0 | -
+main | All-Star Baseball 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NBSP | 0 | -
+main | All-Star Baseball 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBSE | 0 | -
+main | Armorines - Project S.W.A.R.M. (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NARP | 0 | -
+main | Armorines - Project S.W.A.R.M. (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NARD | 0 | -
+main | Armorines - Project S.W.A.R.M. (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NARE | 0 | -
+main | Army Men - Air Combat (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NACE | 0 | -
+main | Army Men - Sarge's Heroes (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NAMP | 0 | -
+main | Army Men - Sarge's Heroes (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NAME | 0 | -
+main | Army Men - Sarge's Heroes 2 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | N32E | 0 | -
+main | Asteroids Hyper 64 (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NAHE | 0 | -
+main | Ataxx 64 (World) (Unl) | 1572864 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Automobili Lamborghini (Europe) | 4194304 | 90bb6cb5 | 6102/7101 | NLCP | 0 | -
+main | Automobili Lamborghini (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NLCE | 0 | -
+main | Baku Bomberman (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NBMJ | 0 | EEPROM 512B
+main | Baku Bomberman 2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NBVJ | 0 | EEPROM 512B
+main | Bakuretsu Muteki Bangaioh (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NBNJ | 0 | EEPROM 512B
+main | Bakushou Jinsei 64 - Mezase! Resort Ou (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NBJJ | 0 | -
+main | Banjo to Kazooie no Daibouken (Japan) | 16777216 | 0b050ee0 | 6103/7103 | NBKJ | 0 | EEPROM 512B
+main | Banjo to Kazooie no Daibouken 2 (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NB7J | 0 | EEPROM 2K
+main | Banjo-Kazooie (Europe) (En,Fr,De) | 16777216 | 0b050ee0 | 6103/7103 | NBKP | 0 | EEPROM 512B
+main | Banjo-Kazooie (USA) (Rev 1) | 16777216 | 0b050ee0 | 6103/7103 | NBKE | 1 | EEPROM 512B
+main | Banjo-Kazooie (USA) | 16777216 | 0b050ee0 | 6103/7103 | NBKE | 0 | EEPROM 512B
+main | Banjo-Tooie (Australia) | 33554432 | 98bc2c86 | 6105/7105 | NB7U | 0 | EEPROM 2K
+main | Banjo-Tooie (Europe) (En,Fr,De,Es) | 33554432 | 98bc2c86 | 6105/7105 | NB7P | 0 | EEPROM 2K
+main | Banjo-Tooie (USA) | 33554432 | 98bc2c86 | 6105/7105 | NB7E | 0 | EEPROM 2K
+main | Bass Rush - ECOGEAR PowerWorm Championship (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NVBJ | 0 | SRAM 32K
+main | Bassmasters 2000 (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Bassmasters 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NB4E | 0 | -
+main | Batman Beyond - Return of the Joker (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NJQE | 0 | -
+main | Batman of the Future - Return of the Joker (Europe) (En,Fr,De) | 4194304 | 90bb6cb5 | 6102/7101 | NJQP | 0 | -
+main | BattleTanx (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBXE | 0 | -
+main | BattleTanx - Global Assault (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NBQP | 0 | -
+main | BattleTanx - Global Assault (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBQE | 0 | -
+main | Battlezone - Rise of the Black Dogs (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NZOE | 0 | -
+main | Beetle Adventure Racing! (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NNSP | 0 | -
+main | Beetle Adventure Racing! (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NB8J | 0 | -
+main | Beetle Adventure Racing! (USA) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NNSE | 0 | -
+main | Big Mountain 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMUE | 0 | EEPROM 512B
+main | Bike Race '98 (World) (v1.0) (Demo) (Presence of Mind '98) (Unl) | 3145728 | 90bb6cb5 | 6102/7101 |      | 0 | -
+main | Bike Race '98 (World) (v1.2) (Demo) (Unl) | 840768 | 90bb6cb5 | 6102/7101 |      | 0 | -
+main | Bio F.R.E.A.K.S. (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NBFP | 0 | -
+main | Bio F.R.E.A.K.S. (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBFE | 0 | -
+main | Biohazard 2 (Japan) | 67108864 | 90bb6cb5 | 6102/7101 | NB5J | 0 | SRAM 32K
+main | Blast Corps (Europe) (En,De) | 8388608 | 90bb6cb5 | 6102/7101 | NBCP | 0 | EEPROM 512B
+main | Blast Corps (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NBCE | 1 | EEPROM 512B
+main | Blast Corps (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBCE | 0 | EEPROM 512B
+main | Blastdozer (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NBCJ | 0 | EEPROM 512B
+main | Blues Brothers 2000 (Europe) (Beta) (2000-01-15) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Blues Brothers 2000 (Europe) (En,Fr,De,Es,It,Nl) | 16777216 | 90bb6cb5 | 6102/7101 | NBPP | 0 | -
+main | Blues Brothers 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBPE | 0 | -
+main | Body Harvest (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NBHP | 0 | EEPROM 512B
+main | Body Harvest (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBHE | 0 | EEPROM 512B
+main | Bokujou Monogatari 2 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NYWJ | 1 | SRAM 32K
+main | Bokujou Monogatari 2 (Japan) (Rev 2) | 16777216 | 90bb6cb5 | 6102/7101 | NYWJ | 2 | SRAM 32K
+main | Bokujou Monogatari 2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NYWJ | 0 | SRAM 32K
+main | Bomberman 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NBMP | 0 | EEPROM 512B
+main | Bomberman 64 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NHAJ | 0 | EEPROM 512B
+main | Bomberman 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBME | 0 | EEPROM 512B
+main | Bomberman 64 - The Second Attack! (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBVE | 0 | EEPROM 512B
+main | Bomberman Hero (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NBDP | 0 | EEPROM 512B
+main | Bomberman Hero (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBDE | 0 | EEPROM 512B
+main | Bomberman Hero - Mirian Oujo o Sukue! (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NBDJ | 0 | EEPROM 512B
+main | Bottom of the 9th (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBOE | 0 | -
+main | Brunswick Circuit Pro Bowling (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NOWE | 0 | -
+main | Buck Bumble (Europe) (En,Fr,De,Es,It) | 12582912 | 90bb6cb5 | 6102/7101 | NBLP | 0 | -
+main | Buck Bumble (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NBLJ | 0 | -
+main | Buck Bumble (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBLE | 0 | -
+main | Bug's Life, A (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NBYP | 0 | -
+main | Bug's Life, A (France) | 12582912 | 90bb6cb5 | 6102/7101 | NBYF | 0 | -
+main | Bug's Life, A (Germany) | 12582912 | 90bb6cb5 | 6102/7101 | NBYD | 0 | -
+main | Bug's Life, A (Italy) | 12582912 | 90bb6cb5 | 6102/7101 | NBYI | 0 | -
+main | Bug's Life, A (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBYE | 0 | -
+main | Bust-A-Move '99 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NB3E | 0 | -
+main | Bust-A-Move 2 - Arcade Edition (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NBUP | 0 | -
+main | Bust-A-Move 2 - Arcade Edition (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBUE | 0 | -
+main | Bust-A-Move 3 DX (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NB3P | 0 | -
+main | Bust-A-Move 3 DX (USA) (Beta) (1998-08-28) | 8388608 | 90bb6cb5 | 6102/7101 | NB3E | 0 | -
+main | California Speed (Europe) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | NCLP | 0 | -
+main | California Speed (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NCLE | 0 | -
+main | Carmageddon 64 (Europe) (En,Fr,De,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NCDX | 0 | -
+main | Carmageddon 64 (Europe) (En,Fr,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NCDY | 0 | -
+main | Carmageddon 64 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NCDE | 0 | -
+main | Carnivale - Cenzo's Adventure (USA) (Proto) (2000-07-21) | 16777216 | 90bb6cb5 | 6102/7101 | NSYE | 0 | -
+main | Castlevania (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | ND3P | 0 | -
+main | Castlevania (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | ND3E | 1 | -
+main | Castlevania (USA) (Rev 2) | 12582912 | 90bb6cb5 | 6102/7101 | ND3E | 2 | -
+main | Castlevania (USA) | 12582912 | 90bb6cb5 | 6102/7101 | ND3E | 0 | -
+main | Castlevania - Legacy of Darkness (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | ND4P | 0 | -
+main | Castlevania - Legacy of Darkness (USA) | 16777216 | 90bb6cb5 | 6102/7101 | ND4E | 0 | -
+main | Centre Court Tennis (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NTSP | 0 | -
+main | Chameleon Twist (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NCTP | 0 | EEPROM 512B
+main | Chameleon Twist (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NCTJ | 0 | EEPROM 512B
+main | Chameleon Twist (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NCTE | 1 | EEPROM 512B
+main | Chameleon Twist (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NCTE | 0 | EEPROM 512B
+main | Chameleon Twist 2 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | N2VP | 0 | -
+main | Chameleon Twist 2 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NV2J | 0 | -
+main | Chameleon Twist 2 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | N2VE | 0 | -
+main | Charlie Blast's Territory (Europe) | 4194304 | 90bb6cb5 | 6102/7101 | NCBP | 0 | -
+main | Charlie Blast's Territory (USA) (Beta) | 4194304 | 90bb6cb5 | 6102/7101 | NCBE | 0 | -
+main | Charlie Blast's Territory (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NCBE | 0 | -
+main | Chopper Attack (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NCHP | 0 | EEPROM 512B
+main | Chopper Attack (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NCHE | 0 | EEPROM 512B
+main | Choro Q 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NCRJ | 0 | EEPROM 512B
+main | Choro Q 64 2 - Hacha Mecha Grand Prix Race (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NCGJ | 0 | EEPROM 512B
+main | Chou Kuukan Nighter Pro Yakyuu King (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPKJ | 0 | -
+main | Chou Kuukan Nighter Pro Yakyuu King 2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NP2J | 0 | EEPROM 512B
+main | Chou Snobo Kids (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NK2J | 0 | EEPROM 512B
+main | City-Tour GP - Zen-Nihon GT Senshuken (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NGTJ | 0 | EEPROM 2K
+main | Clay Fighter - Sculptor's Cut (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NC2E | 0 | -
+main | Clay Fighter 63 1-3 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NCFP | 0 | -
+main | Clay Fighter 63 1-3 (USA) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | NCFE | 48 | -
+main | Clay Fighter 63 1-3 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NCFE | 0 | -
+main | Command & Conquer (Europe) (En,Fr) | 33554432 | 90bb6cb5 | 6102/7101 | NCCP | 0 | FlashRAM 128K
+main | Command & Conquer (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NCCD | 0 | FlashRAM 128K
+main | Command & Conquer (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NCCE | 0 | FlashRAM 128K
+main | Conker's Bad Fur Day (Europe) | 67108864 | 98bc2c86 | 6105/7105 | NFUP | 0 | EEPROM 2K
+main | Conker's Bad Fur Day (USA) (Beta) (2000-08-26) (ECTS 2000) | 67108864 | 98bc2c86 | 6105/7105 | NFUE | 0 | EEPROM 2K
+main | Conker's Bad Fur Day (USA) (Beta) (2000-10-25) | 67108864 | 98bc2c86 | 6105/7105 | NFUE | 0 | EEPROM 2K
+main | Conker's Bad Fur Day (USA) | 67108864 | 98bc2c86 | 6105/7105 | NFUE | 0 | EEPROM 2K
+main | Controller Kensa-ki NUS-yo N Cassette (Japan) (Test Program) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Cruis'n Exotica (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NXOE | 0 | EEPROM 512B
+main | Cruis'n USA (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NCUP | 0 | EEPROM 512B
+main | Cruis'n USA (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NCUE | 1 | EEPROM 512B
+main | Cruis'n USA (USA) (Rev 2) | 8388608 | 90bb6cb5 | 6102/7101 | NCUE | 2 | EEPROM 512B
+main | Cruis'n USA (USA) (Wii Virtual Console) | 8388608 | b98ced9a | unanchored | NCUE | 0 | EEPROM 512B
+main | Cruis'n USA (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NCUE | 0 | EEPROM 512B
+main | Cruis'n World (Europe) (Rev 1) | 12582912 | acc8580a | 6106/7106 | NCWP | 1 | EEPROM 2K
+main | Cruis'n World (Europe) | 12582912 | acc8580a | 6106/7106 | NCWP | 0 | EEPROM 2K
+main | Cruis'n World (USA) | 12582912 | acc8580a | 6106/7106 | NCWE | 0 | EEPROM 2K
+main | Custom Robo (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NCXJ | 0 | EEPROM 512B
+main | Custom Robo V2 (Japan) (Beta) (2000-09-09) (Debug) | 16777216 | 90bb6cb5 | 6102/7101 | NCZJ | 0 | EEPROM 2K
+main | Custom Robo V2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NCZJ | 0 | EEPROM 2K
+main | CyberTiger (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NT4P | 0 | -
+main | CyberTiger (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NT4E | 0 | -
+main | Daffy Duck Starring as Duck Dodgers (Europe) (En,Fr,De,Es,It,Nl) | 16777216 | 90bb6cb5 | 6102/7101 | NDUP | 0 | EEPROM 512B
+main | Dance Dance Revolution - Disney Dancing Museum (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NDFJ | 0 | -
+main | Dark Rift (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NDKP | 0 | EEPROM 512B
+main | Dark Rift (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NDKE | 0 | EEPROM 512B
+main | Deadly Arts (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NGAE | 0 | -
+main | Defi au Tetris Magique (France) | 16777216 | 90bb6cb5 | 6102/7101 | NMTF | 0 | -
+main | Densha de Go! 64 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | ND6J | 0 | EEPROM 2K
+main | Derby Stallion 64 (Japan) (Beta) [b] | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Derby Stallion 64 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NDAJ | 0 | FlashRAM 128K
+main | Destruction Derby 64 (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NDEP | 0 | -
+main | Destruction Derby 64 (USA) (Beta) (1998-07-31) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Destruction Derby 64 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NDEE | 0 | -
+main | Dexanoid (World) (Unl) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Dezaemon 3D (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | CDZJ | 0 | SRAM 96K
+main | Diddy Kong Racing (Europe) (En,Fr,De) (Rev 1) | 12582912 | 0b050ee0 | 6103/7103 | NDYP | 1 | EEPROM 512B
+main | Diddy Kong Racing (Europe) (En,Fr,De) | 12582912 | 0b050ee0 | 6103/7103 | NDYP | 0 | EEPROM 512B
+main | Diddy Kong Racing (Japan) | 12582912 | 0b050ee0 | 6103/7103 | NDYJ | 0 | EEPROM 512B
+main | Diddy Kong Racing (USA) (En,Fr) (Rev 1) | 12582912 | 0b050ee0 | 6103/7103 | NDYE | 1 | EEPROM 512B
+main | Diddy Kong Racing (USA) (En,Fr) | 12582912 | 0b050ee0 | 6103/7103 | NDYE | 0 | EEPROM 512B
+main | Die Hard 64 (USA) (Proto) (Level 1) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Die Hard 64 (USA) (Proto) (Level 2) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Die Hard 64 (USA) (Proto) (Level 3) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Dinosaur Planet (USA) (Proto) (2000-12-01) | 67108864 | 90bb6cb5 | 6102/7101 | NDPE | 0 | FlashRAM 128K
+main | Dolphin Controller Test (Japan) (Test Program) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Donald Duck - Goin' Quackers (USA) (En,Fr,De,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NDQE | 0 | EEPROM 512B
+main | Donald Duck - Quack Attack (Europe) (En,Fr,De,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NDQP | 0 | EEPROM 512B
+main | Donkey Kong 64 (Europe) (En,Fr,De,Es) | 33554432 | 98bc2c86 | 6105/7105 | NDOP | 0 | EEPROM 2K
+main | Donkey Kong 64 (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NDOJ | 0 | EEPROM 2K
+main | Donkey Kong 64 (USA) (Demo) (Kiosk) | 33554432 | 90bb6cb5 | 6102/7101 | NDPE | 0 | FlashRAM 128K
+main | Donkey Kong 64 (USA) (LodgeNet) | 33554432 | 90bb6cb5 | 6102/7101 | NDOG | 0 | EEPROM 2K
+main | Donkey Kong 64 (USA) | 33554432 | 98bc2c86 | 6105/7105 | NDOE | 0 | EEPROM 2K
+main | Doom 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NDMP | 0 | -
+main | Doom 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NDMJ | 0 | -
+main | Doom 64 (USA) (Beta) (1996-12-10) | 16777216 | 90bb6cb5 | 6102/7101 | NDME | 0 | -
+main | Doom 64 (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NDME | 1 | -
+main | Doom 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NDME | 0 | -
+main | Doraemon - Nobita to 3tsu no Seireiseki (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NDRJ | 0 | EEPROM 512B
+main | Doraemon 2 - Nobita to Hikari no Shinden (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | ND2J | 0 | EEPROM 2K
+main | Doraemon 3 - Nobita no Machi SOS! (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | N3DJ | 0 | EEPROM 2K
+main | Doubutsu Banchou (Japan) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Doubutsu no Mori (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NAFJ | 0 | FlashRAM 128K
+main | Dr. Mario 64 (USA) (LodgeNet) | 4194304 | 90bb6cb5 | 6102/7101 | NN6G | 0 | EEPROM 512B
+main | Dr. Mario 64 (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NN6E | 0 | EEPROM 512B
+main | Dragon King (World) (Pirate) | 3407872 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Dragon Sword 64 (Europe) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | MGVP | 0 | -
+main | Dragon Sword 64 (USA) (Proto) (1999-08-25) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Dual Heroes (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NDHP | 0 | -
+main | Dual Heroes (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NDHJ | 0 | -
+main | Dual Heroes (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NDHE | 0 | -
+main | Duck Dodgers Starring Daffy Duck (USA) (En,Fr,Es) (Beta 1) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Duck Dodgers Starring Daffy Duck (USA) (En,Fr,Es) (Beta 2) (2000-03-07) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Duck Dodgers Starring Daffy Duck (USA) (En,Fr,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NDUE | 0 | EEPROM 512B
+main | Duke Nukem - Zero Hour (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NDZP | 0 | -
+main | Duke Nukem - Zero Hour (France) | 33554432 | 90bb6cb5 | 6102/7101 | NDZF | 0 | -
+main | Duke Nukem - Zero Hour (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NDZE | 0 | -
+main | Duke Nukem - Zero Hour (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NDZE | 0 | -
+main | Duke Nukem 64 (Europe) (Beta) | 8388608 | 90bb6cb5 | 6102/7101 | NMSE | 0 | EEPROM 512B
+main | Duke Nukem 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NDNP | 0 | -
+main | Duke Nukem 64 (France) | 8388608 | 90bb6cb5 | 6102/7101 | NDNF | 0 | -
+main | Duke Nukem 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NDNE | 0 | -
+main | ECW Hardcore Revolution (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NWIP | 0 | -
+main | ECW Hardcore Revolution (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NWID | 0 | -
+main | ECW Hardcore Revolution (USA) (Beta) | 134217728 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | ECW Hardcore Revolution (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NWIE | 0 | -
+main | EEPROM & SRAM Erase Program (USA) (v1.2) (LodgeNet) | 1179648 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Earthworm Jim 3D (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NJMP | 0 | EEPROM 512B
+main | Earthworm Jim 3D (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NJME | 0 | EEPROM 512B
+main | Eikou no Saint Andrews (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NSTJ | 0 | -
+main | Eltale Monsters (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NETJ | 0 | -
+main | Excitebike 64 (Europe) | 16777216 | 0b050ee0 | 6103/7103 | NMXP | 0 | EEPROM 2K
+main | Excitebike 64 (Japan) | 16777216 | 0b050ee0 | 6103/7103 | NMXJ | 0 | EEPROM 2K
+main | Excitebike 64 (USA) (Demo) (Kiosk) | 16777216 | 0b050ee0 | 6103/7103 | NNXE | 0 | -
+main | Excitebike 64 (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NMXG | 0 | EEPROM 2K
+main | Excitebike 64 (USA) (Rev 1) | 16777216 | 0b050ee0 | 6103/7103 | NMXE | 1 | EEPROM 2K
+main | Excitebike 64 (USA) | 16777216 | 0b050ee0 | 6103/7103 | NMXE | 0 | EEPROM 2K
+main | Extreme-G (Europe) (En,Fr,De,Es,It) | 8388608 | 90bb6cb5 | 6102/7101 | NEGP | 0 | -
+main | Extreme-G (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NEGJ | 0 | -
+main | Extreme-G (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NEGE | 0 | -
+main | Extreme-G XG2 (Europe) (En,Fr,De,Es,It) | 12582912 | 90bb6cb5 | 6102/7101 | NG2P | 0 | -
+main | Extreme-G XG2 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NG2J | 0 | -
+main | Extreme-G XG2 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NG2E | 0 | -
+main | F-1 World Grand Prix (Europe) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | NFWP | 0 | EEPROM 512B
+main | F-1 World Grand Prix (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NFWP | 0 | EEPROM 512B
+main | F-1 World Grand Prix (France) | 12582912 | 90bb6cb5 | 6102/7101 | NFWF | 0 | EEPROM 512B
+main | F-1 World Grand Prix (Germany) | 12582912 | 90bb6cb5 | 6102/7101 | NFWD | 0 | EEPROM 512B
+main | F-1 World Grand Prix (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NFWJ | 0 | EEPROM 512B
+main | F-1 World Grand Prix (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NFWE | 0 | EEPROM 512B
+main | F-1 World Grand Prix II (Europe) (En,Fr,De,Es) | 12582912 | 90bb6cb5 | 6102/7101 | NF2P | 0 | EEPROM 512B
+main | F-Zero X (Europe) | 16777216 | acc8580a | 6106/7106 | NFZP | 0 | SRAM 32K
+main | F-Zero X (Japan) | 16777216 | acc8580a | 6106/7106 | CFZJ | 0 | SRAM 32K
+main | F-Zero X (USA) (Beta) (The Legend of Zelda - Ocarina of Time leftover data) | 33554432 | acc8580a | 6106/7106 | CFZE | 0 | SRAM 32K
+main | F-Zero X (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NFZG | 0 | SRAM 32K
+main | F-Zero X (USA) | 16777216 | acc8580a | 6106/7106 | CFZE | 0 | SRAM 32K
+main | F1 Pole Position 64 (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NHGP | 0 | -
+main | F1 Pole Position 64 (USA) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NHGE | 0 | -
+main | F1 Racing Championship (Brazil) (En,Fr) | 16777216 | 90bb6cb5 | 6102/7101 | NFRE | 0 | -
+main | F1 Racing Championship (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NFRP | 0 | -
+main | F1 Racing Championship (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NMGE | 0 | EEPROM 512B
+main | FIFA - Road to World Cup 98 (Europe) (En,Fr,De,Es,It,Nl,Sv) | 12582912 | 90bb6cb5 | 6102/7101 | N8IP | 0 | -
+main | FIFA - Road to World Cup 98 (USA) (En,Fr,De,Es,It,Nl,Sv) | 12582912 | 90bb6cb5 | 6102/7101 | N8IE | 0 | -
+main | FIFA - Road to World Cup 98 - World Cup e no Michi (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | N8IJ | 0 | -
+main | FIFA 64 (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | N7IP | 0 | -
+main | FIFA 99 (Europe) (En,Fr,De,Es,It,Nl,Pt,Sv) | 16777216 | 90bb6cb5 | 6102/7101 | N9FP | 0 | -
+main | FIFA 99 (USA) (En,Fr,De,Es,It,Nl,Pt,Sv) | 16777216 | 90bb6cb5 | 6102/7101 | N9FE | 0 | -
+main | FIFA Soccer 64 (USA) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | N7IE | 0 | -
+main | Famista 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NFSJ | 0 | -
+main | Fighter Destiny 2 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NFGE | 0 | EEPROM 512B
+main | Fighters Destiny (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NKAP | 0 | EEPROM 512B
+main | Fighters Destiny (France) | 12582912 | 90bb6cb5 | 6102/7101 | NKAF | 0 | EEPROM 512B
+main | Fighters Destiny (Germany) | 12582912 | 90bb6cb5 | 6102/7101 | NKAD | 0 | EEPROM 512B
+main | Fighters Destiny (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NKAE | 0 | EEPROM 512B
+main | Fighting Cup (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NKAJ | 0 | EEPROM 512B
+main | Fighting Force 64 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NFFP | 0 | -
+main | Fighting Force 64 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NFFE | 0 | -
+main | Flying Dragon (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NFDP | 0 | -
+main | Flying Dragon (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NFDE | 0 | -
+main | Forsaken (Europe) (En,Fr,Es,It) | 8388608 | 90bb6cb5 | 6102/7101 | NFOP | 0 | -
+main | Forsaken (Germany) | 8388608 | 90bb6cb5 | 6102/7101 | NFOD | 0 | -
+main | Forsaken 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NFOE | 0 | -
+main | Fox Sports College Hoops '99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NF9E | 0 | -
+main | Freak Boy (Unknown) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Frogger 2 (USA) (Proto) (1999-03-xx) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Frogger 2 (USA) (Proto) (1999-06-xx) (MS4) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Frogger 2 (USA) (Proto) (1999-06-xx) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Frogger 2 (USA) (Proto) (1999-12-01) | 12582912 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Fushigi no Dungeon - Fuurai no Shiren 2 - Oni Shuurai! Shiren Jou! (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NSIJ | 0 | SRAM 32K
+main | G.A.S.P!! Fighters' NEXTream (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NGAP | 0 | -
+main | G.A.S.P!! Fighters' NEXTream (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NGAJ | 0 | -
+main | GT 64 - Championship Edition (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NGCP | 0 | EEPROM 2K
+main | GT 64 - Championship Edition (USA) (Beta) (1998-05-25) | 12582912 | 90bb6cb5 | 6102/7101 | NGCE | 0 | EEPROM 2K
+main | GT 64 - Championship Edition (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NGCE | 0 | EEPROM 2K
+main | GameBooster 64 (Europe) (v1.1) (Unl) | 262144 | e8b8467d | unanchored |   98 | 32 | -
+main | GameBooster 64 (USA) (v1.1) (Unl) [b] | 262144 | e8b8467d | unanchored |   98 | 32 | -
+main | GameShark Pro (USA) (v2.0) (Unl) | 262144 | 90bb6cb5 | 6102/7101 |  98. | 0 | -
+main | GameShark Pro (USA) (v3.3) (Unl) | 262144 | e8b8467d | unanchored | 7 .p | 39 | -
+main | Ganbare Goemon - Dero Dero Douchuu Obake Tenkomori (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NG6J | 0 | SRAM 32K
+main | Ganbare Goemon - Neo Momoyama Bakufu no Odori (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NG5J | 0 | -
+main | Ganbare! Nippon! Olympics 2000 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | N3HJ | 0 | -
+main | Gauntlet Legends (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NGXP | 0 | -
+main | Gauntlet Legends (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NGDJ | 0 | -
+main | Gauntlet Legends (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NGXG | 0 | -
+main | Gauntlet Legends (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NGXE | 0 | -
+main | Getter Love!! - Cho Renai Party Game Tanjou (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NGLJ | 0 | EEPROM 512B
+main | Gex 3 - Deep Cover Gecko (Europe) (En,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NX3P | 0 | -
+main | Gex 3 - Deep Cover Gecko (Europe) (Fr,De) | 33554432 | 90bb6cb5 | 6102/7101 | NX3X | 0 | -
+main | Gex 3 - Deep Cover Gecko (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NX3E | 0 | -
+main | Gex 64 - Enter the Gecko (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NX2P | 0 | -
+main | Gex 64 - Enter the Gecko (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NX2E | 0 | -
+main | Glover (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NGVP | 0 | EEPROM 512B
+main | Glover (USA) (1998-07-16) (Beta) [b] | 67108864 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Glover (USA) (1998-09-04) (Beta) | 25165824 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Glover (USA) (En,Fr,De) (Limited Run Games) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 2 | EEPROM 512B
+main | Glover (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 0 | EEPROM 512B
+main | Glover 2 (USA) (Proto 1) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Glover 2 (USA) (Proto 2) | 8388608 | 90bb6cb5 | 6102/7101 | NGVE | 1 | EEPROM 512B
+main | Goemon - Mononoke Sugoroku (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NGPJ | 0 | SRAM 32K
+main | Goemon's Great Adventure (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NGME | 0 | -
+main | Golden Nugget 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NGNE | 0 | -
+main | GoldenEye 007 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NGEP | 0 | EEPROM 512B
+main | GoldenEye 007 (Japan) (Switch Online) | 12582912 | 90bb6cb5 | 6102/7101 | NGEJ | 0 | EEPROM 512B
+main | GoldenEye 007 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NGEJ | 0 | EEPROM 512B
+main | GoldenEye 007 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NGEE | 0 | EEPROM 512B
+main | GoldenEye 007 (USA, Europe) (Switch Online) | 12582912 | 90bb6cb5 | 6102/7101 | NGEE | 0 | EEPROM 512B
+main | HSV Adventure Racing! (Australia) | 16777216 | 90bb6cb5 | 6102/7101 | NNSX | 0 | -
+main | Hamster Monogatari 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NHSJ | 0 | -
+main | Harukanaru Augusta - Masters '98 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NM9J | 0 | -
+main | Harvest Moon 64 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NYWE | 0 | SRAM 32K
+main | Heiwa Pachinko World 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHPJ | 0 | EEPROM 512B
+main | Hercules - The Legendary Journeys (Europe) (En,Fr,De,Es,It,Nl) | 16777216 | 90bb6cb5 | 6102/7101 | NHCP | 0 | -
+main | Hercules - The Legendary Journeys (USA) (Beta 1) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Hercules - The Legendary Journeys (USA) (Beta 2) | 16777216 | 90bb6cb5 | 6102/7101 | NHCE | 0 | -
+main | Hercules - The Legendary Journeys (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NHCE | 0 | -
+main | Hexen (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NHXP | 0 | -
+main | Hexen (France) | 8388608 | 90bb6cb5 | 6102/7101 | NHXF | 0 | -
+main | Hexen (Germany) | 8388608 | 90bb6cb5 | 6102/7101 | NHXD | 0 | -
+main | Hexen (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHXJ | 0 | -
+main | Hexen (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NHXE | 0 | -
+main | Hey You, Pikachu! (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NPGE | 0 | EEPROM 512B
+main | Hiryuu no Ken Twin (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NHKJ | 0 | -
+main | Holy Magic Century (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NETP | 0 | -
+main | Holy Magic Century (France) | 16777216 | 90bb6cb5 | 6102/7101 | NETF | 0 | -
+main | Holy Magic Century (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NETD | 0 | -
+main | Hoshi no Kirby 64 (Japan) (Rev 1) | 33554432 | 0b050ee0 | 6103/7103 | NK4J | 1 | -
+main | Hoshi no Kirby 64 (Japan) (Rev 2) | 33554432 | 0b050ee0 | 6103/7103 | NK4J | 2 | -
+main | Hoshi no Kirby 64 (Japan) (Rev 3) | 33554432 | 0b050ee0 | 6103/7103 | NK4J | 3 | -
+main | Hoshi no Kirby 64 (Japan) | 33554432 | 0b050ee0 | 6103/7103 | NK4J | 0 | -
+main | Hot Wheels - Turbo Racing (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NHWP | 0 | -
+main | Hot Wheels - Turbo Racing (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NHWE | 0 | -
+main | Human Grand Prix - The New Generation (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHGJ | 0 | -
+main | Hybrid Heaven (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NHVP | 0 | -
+main | Hybrid Heaven (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NHYJ | 0 | SRAM 32K
+main | Hybrid Heaven (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NHVE | 0 | -
+main | Hydro Thunder (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NHTP | 0 | -
+main | Hydro Thunder (France) | 33554432 | 90bb6cb5 | 6102/7101 | NHTF | 0 | -
+main | Hydro Thunder (USA) (LodgeNet) | 33554432 | 90bb6cb5 | 6102/7101 | NHTG | 0 | -
+main | Hydro Thunder (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NHTE | 0 | -
+main | Hyper Olympics in Nagano 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NH5J | 0 | -
+main | Ide Yosuke no Mahjong Juku (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NIMJ | 0 | EEPROM 2K
+main | Iggy's Reckin' Balls (Europe) | 4194304 | 90bb6cb5 | 6102/7101 | NWBP | 0 | -
+main | Iggy's Reckin' Balls (USA) (Beta) | 4194304 | 90bb6cb5 | 6102/7101 | NTUE | 0 | -
+main | Iggy's Reckin' Balls (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NWBE | 0 | -
+main | Iggy-kun no Bura Bura Poyon (Japan) | 4194304 | 90bb6cb5 | 6102/7101 | NWBJ | 0 | -
+main | In-Fisherman - Bass Hunter 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NFHP | 0 | EEPROM 512B
+main | In-Fisherman - Bass Hunter 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NFHE | 0 | EEPROM 512B
+main | Indiana Jones and the Infernal Machine (Australia) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | NIJP | 0 | EEPROM 512B
+main | Indiana Jones and the Infernal Machine (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NIJE | 0 | EEPROM 512B
+main | Indy Racing 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NICE | 0 | EEPROM 512B
+main | International Superstar Soccer '98 (Europe) (Beta) (1998-03-02) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | International Superstar Soccer '98 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NWSP | 0 | -
+main | International Superstar Soccer '98 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NWSE | 0 | -
+main | International Superstar Soccer 2000 (Europe) (En,De) | 16777216 | 90bb6cb5 | 6102/7101 | NISX | 0 | -
+main | International Superstar Soccer 2000 (Europe) (Fr,It) | 16777216 | 90bb6cb5 | 6102/7101 | NISY | 0 | -
+main | International Superstar Soccer 2000 (USA) (En,Es) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NISE | 1 | -
+main | International Superstar Soccer 2000 (USA) (En,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NISE | 0 | -
+main | International Superstar Soccer 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NJPP | 0 | -
+main | International Superstar Soccer 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NJPE | 0 | -
+main | International Track & Field - Summer Games (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | N3HP | 0 | -
+main | International Track & Field 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N3HE | 0 | -
+main | Itoi Shigesato no Bass Tsuri No. 1 Kettei Ban! (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NIBJ | 0 | SRAM 32K
+main | J.League Dynamite Soccer 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NDSJ | 0 | -
+main | J.League Eleven Beat 1997 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NJEJ | 0 | -
+main | J.League Live 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NJLJ | 0 | -
+main | J.League Tactics Soccer (Japan) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NSJJ | 1 | -
+main | J.League Tactics Soccer (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NSJJ | 0 | -
+main | Jangou Simulation Mahjong Dou 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NMAJ | 0 | -
+main | Jeopardy! (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NJOE | 0 | -
+main | Jeremy McGrath Supercross 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NCOP | 0 | -
+main | Jeremy McGrath Supercross 2000 (USA) (Beta) | 16777216 | 90bb6cb5 | 6102/7101 | NTUE | 0 | -
+main | Jeremy McGrath Supercross 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NCOE | 0 | -
+main | Jet Force Gemini (Europe) (En,Fr,De,Es) | 33554432 | 98bc2c86 | 6105/7105 | NJFP | 0 | FlashRAM 128K
+main | Jet Force Gemini (USA) (Demo) (Kiosk) | 33554432 | 98bc2c86 | 6105/7105 | NJDE | 0 | -
+main | Jet Force Gemini (USA) | 33554432 | 98bc2c86 | 6105/7105 | NJFE | 0 | FlashRAM 128K
+main | Jikkyou G1 Stable (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NGSJ | 1 | -
+main | Jikkyou G1 Stable (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NGSJ | 0 | -
+main | Jikkyou J.League 1999 - Perfect Striker 2 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NPSJ | 1 | SRAM 32K
+main | Jikkyou J.League 1999 - Perfect Striker 2 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NPSJ | 0 | SRAM 32K
+main | Jikkyou J.League Perfect Striker (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NJPJ | 0 | -
+main | Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NPEJ | 1 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NPEJ | 0 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 2000 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NPAJ | 1 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 2000 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NPAJ | 0 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 4 (Japan) (Beta) (1996-11-30) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Jikkyou Powerful Pro Yakyuu 4 (Japan) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NP4J | 1 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 4 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NP4J | 0 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 5 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NJ5J | 1 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 5 (Japan) (Rev 2) | 16777216 | 90bb6cb5 | 6102/7101 | NJ5J | 2 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 5 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NJ5J | 0 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 6 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NP6J | 1 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 6 (Japan) (Rev 2) | 16777216 | 90bb6cb5 | 6102/7101 | NP6J | 2 | SRAM 32K
+main | Jikkyou Powerful Pro Yakyuu 6 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NP6J | 0 | SRAM 32K
+main | Jikkyou World Soccer - World Cup France '98 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NWSJ | 1 | -
+main | Jikkyou World Soccer - World Cup France '98 (Japan) (Rev 2) | 16777216 | 90bb6cb5 | 6102/7101 | NWSJ | 2 | -
+main | Jikkyou World Soccer - World Cup France '98 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NWSJ | 0 | -
+main | Jikkyou World Soccer 3 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NJ3J | 0 | -
+main | Jikuu Senshi Turok (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NTUJ | 0 | -
+main | Jinsei Game 64 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NJGJ | 0 | SRAM 32K
+main | John Romero's Daikatana (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NDWP | 0 | -
+main | John Romero's Daikatana (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NDWJ | 0 | -
+main | John Romero's Daikatana (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NDWE | 0 | -
+main | Kakutou Denshou - F-Cup Maniax (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NFYJ | 0 | EEPROM 512B
+main | Ken Griffey Jr.'s Slugfest (USA) | 16777216 | 0b050ee0 | 6103/7103 | NKJE | 0 | FlashRAM 128K
+main | Killer Instinct Gold (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NKIP | 0 | EEPROM 512B
+main | Killer Instinct Gold (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NKIE | 1 | EEPROM 512B
+main | Killer Instinct Gold (USA) (Rev 2) | 12582912 | 90bb6cb5 | 6102/7101 | NKIE | 2 | EEPROM 512B
+main | Killer Instinct Gold (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NKIE | 0 | EEPROM 512B
+main | King Hill 64 - Extreme Snowboarding (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NSBJ | 0 | -
+main | Kiratto Kaiketsu! 64 Tanteidan (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | N64J | 0 | -
+main | Kirby 64 - The Crystal Shards (Europe) | 33554432 | 0b050ee0 | 6103/7103 | NK4P | 0 | -
+main | Kirby 64 - The Crystal Shards (USA) (LodgeNet) | 33554432 | 0b050ee0 | 6103/7103 | NK4G | 0 | -
+main | Kirby 64 - The Crystal Shards (USA) | 33554432 | 0b050ee0 | 6103/7103 | NK4E | 0 | -
+main | Knife Edge - Nose Gunner (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NKEP | 0 | -
+main | Knife Edge - Nose Gunner (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NKEJ | 0 | -
+main | Knife Edge - Nose Gunner (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NKEE | 0 | -
+main | Knockout Kings 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NKKP | 0 | -
+main | Knockout Kings 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NKKE | 0 | -
+main | Kobe Bryant in NBA Courtside (Europe) | 12582912 | 0b050ee0 | 6103/7103 | NNBP | 0 | EEPROM 2K
+main | Kobe Bryant in NBA Courtside (USA) | 12582912 | 0b050ee0 | 6103/7103 | NNBE | 0 | EEPROM 2K
+main | LEGO Racers (Europe) (En,Fr,De,Es,It,Nl,Sv,No,Da,Fi) | 16777216 | 90bb6cb5 | 6102/7101 | NLGP | 0 | -
+main | LEGO Racers (USA) (En,Fr,De,Es,It,Nl,Sv,No,Da,Fi) | 16777216 | 90bb6cb5 | 6102/7101 | NLGE | 0 | -
+main | Last Legion UX (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NLLJ | 0 | EEPROM 512B
+main | Legend of Zelda, The - Majora's Mask (Europe) (En,Fr,De,Es) (Rev 1) (Debug) | 67108864 | 98bc2c86 | 6105/7105 | NZSP | 1 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (Europe) (En,Fr,De,Es) (Rev 1) (Wii Virtual Console) | 33554432 | 98bc2c86 | 6105/7105 | NZSP | 1 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (Europe) (En,Fr,De,Es) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | NZSP | 1 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (Europe) (En,Fr,De,Es) | 33554432 | 98bc2c86 | 6105/7105 | NZSP | 0 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (Europe) (Zelda Collection) | 33554432 | 90bb6cb5 | 6102/7101 | NZSP | 2 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (USA) (Demo) (Kiosk) | 33554432 | 98bc2c86 | 6105/7105 | NDLE | 0 | -
+main | Legend of Zelda, The - Majora's Mask (USA) (LodgeNet) | 33554432 | 98bc2c86 | 6105/7105 | NZSG | 0 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (USA) (Zelda Collection) | 33554432 | 90bb6cb5 | 6102/7101 | NZSE | 0 | FlashRAM 128K
+main | Legend of Zelda, The - Majora's Mask (USA) | 33554432 | 98bc2c86 | 6105/7105 | NZSE | 0 | FlashRAM 128K
+main | Legend of Zelda, The - Ocarina of Time (Europe) (Beta) (2003-02-13) (GameCube) | 67108864 | 98bc2c86 | 6105/7105 | NZLP | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (Europe) (Beta) (2003-02-21) (GameCube) (Debug) | 67108864 | 98bc2c86 | 6105/7105 | NZLP | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (Europe) (En,Fr,De) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | NZLP | 1 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (Europe) (En,Fr,De) | 33554432 | 98bc2c86 | 6105/7105 | NZLP | 0 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (Europe) (GameCube) | 33554432 | 98bc2c86 | 6105/7105 | NZLP | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) (Beta) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 0 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) (GameCube) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) (LodgeNet) | 33554432 | 98bc2c86 | 6105/7105 | NZLG | 0 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 1 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) (Rev 2) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 2 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time (USA) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 0 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time - Master Quest (Europe) (En,Fr,De) (Zelda Collection) | 33554432 | 98bc2c86 | 6105/7105 | NZLP | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time - Master Quest (Europe) (GameCube) (Debug) | 67108864 | 98bc2c86 | 6105/7105 | NZLP | 15 | SRAM 32K
+main | Legend of Zelda, The - Ocarina of Time - Master Quest (USA) (GameCube) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 15 | SRAM 32K
+main | Let's Smash (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NTSJ | 0 | -
+main | Lode Runner 3-D (Europe) (En,Fr,De,Es,It) | 8388608 | 90bb6cb5 | 6102/7101 | NLRP | 0 | EEPROM 512B
+main | Lode Runner 3-D (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NLRJ | 0 | EEPROM 512B
+main | Lode Runner 3-D (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NLRE | 0 | EEPROM 512B
+main | Lylat Wars (Australia) (En,Fr,De) | 12582912 | 009e9ea3 | 7102 | NFXU | 0 | EEPROM 512B
+main | Lylatwars (Europe) (En,Fr,De) | 12582912 | 009e9ea3 | 7102 | NFXP | 0 | EEPROM 512B
+main | MRC - Multi-Racing Championship (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NMRP | 0 | EEPROM 512B
+main | MRC - Multi-Racing Championship (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NMRJ | 0 | EEPROM 512B
+main | MRC - Multi-Racing Championship (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMRE | 0 | EEPROM 512B
+main | Mace - The Dark Age (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NMEP | 0 | -
+main | Mace - The Dark Age (USA) (Beta) | 13144800 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Mace - The Dark Age (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMEE | 0 | -
+main | Madden Football 64 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | N8MP | 0 | -
+main | Madden Football 64 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N8ME | 0 | -
+main | Madden NFL 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMDE | 0 | -
+main | Madden NFL 2001 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NFLE | 0 | -
+main | Madden NFL 2002 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N2ME | 0 | -
+main | Madden NFL 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | N9MP | 0 | -
+main | Madden NFL 99 (USA) (1998-08-05) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | N9ME | 0 | -
+main | Madden NFL 99 (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | N9ME | 1 | -
+main | Madden NFL 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N9ME | 0 | -
+main | Magical Tetris Challenge (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NMTP | 0 | -
+main | Magical Tetris Challenge (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NMTD | 0 | -
+main | Magical Tetris Challenge (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NMTE | 0 | -
+main | Magical Tetris Challenge featuring Mickey (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NMTJ | 0 | -
+main | Mahjong 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NMJJ | 0 | -
+main | Mahjong Hourouki Classic (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NMHJ | 0 | -
+main | Mahjong Master (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NMMJ | 0 | -
+main | Major League Baseball Featuring Ken Griffey Jr. (Australia) | 16777216 | 0b050ee0 | 6103/7103 | NKGP | 0 | SRAM 32K
+main | Major League Baseball Featuring Ken Griffey Jr. (USA) | 16777216 | 0b050ee0 | 6103/7103 | NKGE | 0 | SRAM 32K
+main | Manic Miner 64 (World) (Summer64) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | NMME | 0 | -
+main | Mario Golf (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NMFP | 0 | SRAM 32K
+main | Mario Golf (USA) (LodgeNet) | 33554432 | 90bb6cb5 | 6102/7101 | NMFG | 0 | SRAM 32K
+main | Mario Golf (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NMFE | 0 | SRAM 32K
+main | Mario Golf 64 (Japan) (Rev 1) | 33554432 | 90bb6cb5 | 6102/7101 | NMFJ | 1 | SRAM 32K
+main | Mario Golf 64 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NMFJ | 0 | SRAM 32K
+main | Mario Kart 64 (Europe) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NKTP | 1 | EEPROM 512B
+main | Mario Kart 64 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NKTP | 0 | EEPROM 512B
+main | Mario Kart 64 (Japan) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NKTJ | 1 | EEPROM 512B
+main | Mario Kart 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NKTJ | 0 | EEPROM 512B
+main | Mario Kart 64 (USA) (LodgeNet) | 12582912 | 90bb6cb5 | 6102/7101 | NKTG | 0 | EEPROM 512B
+main | Mario Kart 64 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NKTE | 0 | EEPROM 512B
+main | Mario Party (Europe) (En,Fr,De) | 33554432 | 90bb6cb5 | 6102/7101 | NLBP | 0 | EEPROM 512B
+main | Mario Party (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | CLBJ | 0 | EEPROM 512B
+main | Mario Party (USA) | 33554432 | 90bb6cb5 | 6102/7101 | CLBE | 0 | EEPROM 512B
+main | Mario Party 2 (Europe) (En,Fr,De,Es,It) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NMWP | 0 | EEPROM 512B
+main | Mario Party 2 (Europe) (En,Fr,De,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NMWP | 0 | EEPROM 512B
+main | Mario Party 2 (Japan) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NMWJ | 0 | EEPROM 512B
+main | Mario Party 2 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NMWJ | 0 | EEPROM 512B
+main | Mario Party 2 (USA) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NMWE | 0 | EEPROM 512B
+main | Mario Party 2 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NMWE | 0 | EEPROM 512B
+main | Mario Party 3 (Europe) (En,Fr,De,Es) | 33554432 | 90bb6cb5 | 6102/7101 | NMVP | 0 | EEPROM 2K
+main | Mario Party 3 (Japan) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NMVJ | 0 | EEPROM 2K
+main | Mario Party 3 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NMVJ | 0 | EEPROM 2K
+main | Mario Party 3 (USA) (Beta) | 67108864 | 90bb6cb5 | 6102/7101 | NMVE | 0 | EEPROM 2K
+main | Mario Party 3 (USA) (LodgeNet) | 33554432 | 90bb6cb5 | 6102/7101 | NMVG | 0 | EEPROM 2K
+main | Mario Party 3 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NMVE | 0 | EEPROM 2K
+main | Mario Story (Japan) | 41943040 | 0b050ee0 | 6103/7103 | NMQJ | 0 | FlashRAM 128K
+main | Mario Tennis (Europe) (Wii Virtual Console) | 16777216 | 90bb6cb5 | 6102/7101 | NM8P | 0 | EEPROM 2K
+main | Mario Tennis (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NM8P | 0 | EEPROM 2K
+main | Mario Tennis (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NM8G | 0 | EEPROM 2K
+main | Mario Tennis (USA) (Wii Virtual Console) | 16777216 | 90bb6cb5 | 6102/7101 | NM8E | 0 | EEPROM 2K
+main | Mario Tennis (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NM8E | 0 | EEPROM 2K
+main | Mario Tennis 64 (Japan) (Wii Virtual Console) | 16777216 | 90bb6cb5 | 6102/7101 | NM8J | 0 | EEPROM 2K
+main | Mario Tennis 64 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NM8J | 0 | EEPROM 2K
+main | Mario no Photopie (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NMPJ | 0 | -
+main | Mega Man 64 (USA) (Beta) | 67108864 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Mega Man 64 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NM6E | 0 | FlashRAM 128K
+main | Mia Hamm Soccer 64 (USA) (En,Es) (Beta) (2000-08-01) | 16777216 | 90bb6cb5 | 6102/7101 | NHME | 0 | -
+main | Mia Hamm Soccer 64 (USA) (En,Es) (Beta) (2000-09-01) | 16777216 | 90bb6cb5 | 6102/7101 | NHME | 0 | -
+main | Mia Hamm Soccer 64 (USA) (En,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NHME | 0 | -
+main | Michael Owen's WLS 2000 (Europe) (En,Fr,De,Es,It) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Michael Owen's WLS 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NWKX | 0 | -
+main | Mickey no Racing Challenge USA (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NMLJ | 0 | EEPROM 512B
+main | Mickey's Speedway USA (Europe) (En,Fr,De,Es,It) | 33554432 | 98bc2c86 | 6105/7105 | NMLP | 0 | EEPROM 512B
+main | Mickey's Speedway USA (USA) | 33554432 | 98bc2c86 | 6105/7105 | NMLE | 0 | EEPROM 512B
+main | Micro Machines 64 Turbo (Europe) (En,Fr,De,Es,It) | 12582912 | 90bb6cb5 | 6102/7101 | NV3P | 0 | -
+main | Micro Machines 64 Turbo (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NV3E | 0 | -
+main | Midway's Greatest Arcade Hits - Volume 1 (USA) (LodgeNet) | 4194304 | 90bb6cb5 | 6102/7101 | NAIG | 0 | -
+main | Midway's Greatest Arcade Hits - Volume 1 (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NAIE | 0 | -
+main | Mike Piazza's Strike Zone (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMBE | 0 | -
+main | Milo's Astro Lanes (Europe) | 4194304 | 90bb6cb5 | 6102/7101 | NBRP | 0 | -
+main | Milo's Astro Lanes (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NBRE | 0 | -
+main | Mini Racers (USA) (Ja) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Mischief Makers (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NTMP | 0 | EEPROM 512B
+main | Mischief Makers (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NTME | 1 | EEPROM 512B
+main | Mischief Makers (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NTME | 0 | EEPROM 512B
+main | Mission - Impossible (Europe) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | NMIP | 0 | EEPROM 512B
+main | Mission - Impossible (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NMIP | 0 | EEPROM 512B
+main | Mission - Impossible (France) | 12582912 | 90bb6cb5 | 6102/7101 | NMIF | 0 | EEPROM 512B
+main | Mission - Impossible (Germany) | 12582912 | 90bb6cb5 | 6102/7101 | NMID | 0 | EEPROM 512B
+main | Mission - Impossible (Italy) | 12582912 | 90bb6cb5 | 6102/7101 | NMII | 0 | EEPROM 512B
+main | Mission - Impossible (Spain) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NMIS | 1 | EEPROM 512B
+main | Mission - Impossible (Spain) | 12582912 | 90bb6cb5 | 6102/7101 | NMIS | 0 | EEPROM 512B
+main | Mission - Impossible (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMIE | 0 | EEPROM 512B
+main | Monaco Grand Prix (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NMGE | 0 | EEPROM 512B
+main | Monaco Grand Prix - Racing Simulation 2 (Europe) (En,Fr,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NMGP | 0 | EEPROM 512B
+main | Monopoly (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NMOE | 0 | EEPROM 512B
+main | Monster Truck Madness 64 (Europe) (En,Fr,De,Es,It) | 8388608 | 90bb6cb5 | 6102/7101 | NM3P | 0 | -
+main | Monster Truck Madness 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NM3E | 0 | -
+main | Morita Shougi 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NMSJ | 0 | EEPROM 512B
+main | Mortal Kombat 4 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NM4P | 0 | -
+main | Mortal Kombat 4 (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NM4G | 0 | -
+main | Mortal Kombat 4 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NM4E | 0 | -
+main | Mortal Kombat Mythologies - Sub-Zero (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NMYP | 0 | -
+main | Mortal Kombat Mythologies - Sub-Zero (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NMYE | 0 | -
+main | Mortal Kombat Trilogy (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NMKP | 0 | -
+main | Mortal Kombat Trilogy (USA) (1996-05-13) (Beta) | 16777216 | b98ced9a | unanchored | .... | 0 | -
+main | Mortal Kombat Trilogy (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NMKE | 1 | -
+main | Mortal Kombat Trilogy (USA) (Rev 2) | 12582912 | 90bb6cb5 | 6102/7101 | NMKE | 2 | -
+main | Mortal Kombat Trilogy (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NMKE | 0 | -
+main | Ms. Pac-Man - Maze Madness (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NP9E | 0 | -
+main | Mystical Ninja 2 Starring Goemon (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NGMP | 0 | -
+main | Mystical Ninja Starring Goemon (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NG5P | 0 | -
+main | Mystical Ninja Starring Goemon (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NG5E | 0 | -
+main | NASCAR 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NN2E | 0 | -
+main | NASCAR 99 (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | N9CP | 0 | -
+main | NASCAR 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N9CE | 0 | -
+main | NBA Courtside 2 featuring Kobe Bryant (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NCKE | 0 | FlashRAM 128K
+main | NBA Hangtime (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NXGP | 0 | -
+main | NBA Hangtime (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NXGE | 0 | -
+main | NBA Jam 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NJAP | 0 | -
+main | NBA Jam 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NJAE | 0 | -
+main | NBA Jam 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NB9P | 0 | -
+main | NBA Jam 99 (USA) (Beta) (1998-09-25) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | NBA Jam 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NB9E | 0 | -
+main | NBA Live 2000 (Europe) (En,Fr,De,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NNLP | 0 | -
+main | NBA Live 2000 (USA) (En,Fr,De,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NNLE | 0 | -
+main | NBA Live 99 (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | N9BP | 0 | -
+main | NBA Live 99 (USA) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | N9BE | 0 | -
+main | NBA Pro 98 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NBAP | 0 | -
+main | NBA Pro 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NB2P | 0 | -
+main | NBA Showtime - NBA on NBC (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NSOE | 0 | -
+main | NBA in the Zone '98 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NBAJ | 0 | -
+main | NBA in the Zone '98 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NBAE | 0 | -
+main | NBA in the Zone '99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NB2E | 0 | -
+main | NBA in the Zone 2 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NB2J | 0 | -
+main | NBA in the Zone 2000 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NWZP | 0 | -
+main | NBA in the Zone 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NWZE | 0 | -
+main | NFL Blitz (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBZE | 0 | -
+main | NFL Blitz - Special Edition (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NSZE | 0 | -
+main | NFL Blitz 2000 (USA) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NBIE | 1 | -
+main | NFL Blitz 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NBIE | 0 | -
+main | NFL Blitz 2001 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NFBE | 0 | -
+main | NFL QB Club 2001 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NQCE | 0 | -
+main | NFL Quarterback Club 2000 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NQBP | 0 | -
+main | NFL Quarterback Club 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NQBE | 0 | -
+main | NFL Quarterback Club 98 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NQ8P | 0 | -
+main | NFL Quarterback Club 98 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NQ8E | 0 | -
+main | NFL Quarterback Club 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NQ9P | 0 | -
+main | NFL Quarterback Club 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NQ9E | 0 | -
+main | NHL 99 (Europe) (En,De,Sv,Fi) | 12582912 | 90bb6cb5 | 6102/7101 | N9HP | 0 | -
+main | NHL 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N9HE | 0 | -
+main | NHL Blades of Steel '99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NHOE | 0 | -
+main | NHL Breakaway 98 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NHLP | 0 | -
+main | NHL Breakaway 98 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NHLE | 0 | -
+main | NHL Breakaway 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NH9P | 0 | -
+main | NHL Breakaway 99 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NH9E | 0 | -
+main | NHL Pro 99 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NHOP | 0 | -
+main | Nacho 64 (World) (Auto Demo) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Nagano Winter Olympics '98 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NH5P | 0 | -
+main | Nagano Winter Olympics '98 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NH5E | 0 | -
+main | Namco Museum 64 (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NNME | 0 | -
+main | Neon Genesis Evangelion (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NEVJ | 0 | EEPROM 2K
+main | New Tetris, The (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NRIP | 0 | SRAM 32K
+main | New Tetris, The (USA) (LodgeNet) | 12582912 | 90bb6cb5 | 6102/7101 | NRIG | 0 | SRAM 32K
+main | New Tetris, The (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NRIE | 0 | SRAM 32K
+main | Nightmare Creatures (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NNCE | 0 | -
+main | Nintama Rantarou 64 Game Gallery (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHBJ | 0 | -
+main | Nintendo 64 Modem (Japan) (Add-on) | 8388608 | a584e54d | unanchored | CMDJ | 0 | -
+main | Nintendo 64 Test Cartridge (USA) (v1.x) (Reflash) (Test Program) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Nintendo 64 Test Cartridge (USA) (v1.x) (Runtime) (Test Program) | 4837376 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Nintendo All-Star! Dairantou Smash Brothers (Japan) | 16777216 | 0b050ee0 | 6103/7103 | NALJ | 0 | SRAM 32K
+main | Nuclear Strike 64 (Europe) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NCEP | 0 | -
+main | Nuclear Strike 64 (Europe) (En,Fr) | 33554432 | 90bb6cb5 | 6102/7101 | NCEP | 0 | -
+main | Nuclear Strike 64 (Germany) (1999-11-17) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NCED | 0 | -
+main | Nuclear Strike 64 (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NCED | 0 | -
+main | Nuclear Strike 64 (USA) (1999-09-21) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Nuclear Strike 64 (USA) (Beta) (Earlier) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Nuclear Strike 64 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NCEE | 0 | -
+main | Nushi Zuri 64 (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NUTJ | 1 | SRAM 32K
+main | Nushi Zuri 64 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NUTJ | 0 | SRAM 32K
+main | Nushi Zuri 64 - Shiokaze ni Notte (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NUMJ | 0 | SRAM 32K
+main | O.D.T. (Europe) (En,Fr,De,Es,It) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | NTDP | 0 | -
+main | O.D.T. (USA) (En,Fr,Es) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | NTDE | 0 | -
+main | Off Road Challenge (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NOFP | 0 | -
+main | Off Road Challenge (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NOFE | 0 | -
+main | Ogre Battle 64 - Person of Lordly Caliber (Japan) (Rev 1) (Wii Virtual Console) | 41943040 | 90bb6cb5 | 6102/7101 | NOBJ | 1 | SRAM 32K
+main | Ogre Battle 64 - Person of Lordly Caliber (Japan) (Rev 1) | 41943040 | 90bb6cb5 | 6102/7101 | NOBJ | 1 | SRAM 32K
+main | Ogre Battle 64 - Person of Lordly Caliber (USA) (Rev 1) | 41943040 | 90bb6cb5 | 6102/7101 | NOBE | 1 | SRAM 32K
+main | Ogre Battle 64 - Person of Lordly Caliber (USA) | 41943040 | 90bb6cb5 | 6102/7101 | NOBE | 0 | SRAM 32K
+main | Ogre Battle 64 - Person of Lordly Caliber (USA, Europe) (Rev 1) (Wii Virtual Console) | 41943040 | 90bb6cb5 | 6102/7101 | NOBE | 1 | SRAM 32K
+main | Olympic Hockey 98 (Europe) (En,Fr,De,Es) | 8388608 | 90bb6cb5 | 6102/7101 | NHNP | 0 | -
+main | Olympic Hockey 98 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NHNJ | 0 | -
+main | Olympic Hockey 98 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NHNE | 0 | -
+main | Onegai Monsters (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NOMJ | 0 | -
+main | Operation WinBack (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NWDP | 0 | -
+main | PD Ultraman Battle Collection 64 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NUBJ | 0 | EEPROM 2K
+main | PGA European Tour (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NEAE | 0 | EEPROM 512B
+main | PGA European Tour Golf (Europe) (En,De) (Version B.29) (Beta) | 16777216 | 90bb6cb5 | 6102/7101 | NEAP | 0 | EEPROM 512B
+main | PGA European Tour Golf (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NEAP | 0 | EEPROM 512B
+main | Pachinko 365 Nichi (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NPCJ | 0 | -
+main | Paper Mario (Europe) (En,Fr,De,Es) | 50331648 | 0b050ee0 | 6103/7103 | NMQP | 0 | FlashRAM 128K
+main | Paper Mario (USA) (LodgeNet) | 67108864 | 0b050ee0 | 6103/7103 | NMQG | 0 | FlashRAM 128K
+main | Paper Mario (USA) | 41943040 | 0b050ee0 | 6103/7103 | NMQE | 0 | FlashRAM 128K
+main | Paperboy (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NYPP | 0 | -
+main | Paperboy (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NYPE | 0 | -
+main | Parlor! Pro 64 - Pachinko Jikki Simulation Game (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NPPJ | 0 | EEPROM 2K
+main | Penny Racers (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NCRP | 0 | EEPROM 512B
+main | Penny Racers (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NCRE | 0 | EEPROM 512B
+main | Perfect Dark (Europe) (Beta) (2000-04-26) (Debug) | 33554432 | 98bc2c86 | 6105/7105 | NPDP | 0 | EEPROM 2K
+main | Perfect Dark (Europe) (En,Fr,De,Es,It) | 33554432 | 98bc2c86 | 6105/7105 | NPDP | 0 | EEPROM 2K
+main | Perfect Dark (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NPDJ | 0 | EEPROM 2K
+main | Perfect Dark (USA) (Beta) (2000-03-22) (Debug) | 33554432 | 98bc2c86 | 6105/7105 | NPDE | 1 | EEPROM 2K
+main | Perfect Dark (USA) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | NPDE | 1 | EEPROM 2K
+main | Perfect Dark (USA) | 33554432 | 98bc2c86 | 6105/7105 | NPDE | 0 | EEPROM 2K
+main | Pikachuu Genki de Chuu (Japan) (Beta) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Pikachuu Genki de Chuu (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NPGJ | 0 | EEPROM 512B
+main | Pilotwings 64 (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NPWP | 0 | EEPROM 512B
+main | Pilotwings 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPWJ | 0 | EEPROM 512B
+main | Pilotwings 64 (USA) (LodgeNet) | 8388608 | 90bb6cb5 | 6102/7101 | NPWG | 0 | EEPROM 512B
+main | Pilotwings 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NPWE | 0 | EEPROM 512B
+main | Pokemon Puzzle League (Europe) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NPNP | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NPNP | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (France) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NPNF | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (France) | 33554432 | 90bb6cb5 | 6102/7101 | NPNF | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (Germany) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NPND | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NPND | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (USA) (Wii Virtual Console) | 33554432 | 90bb6cb5 | 6102/7101 | NPNE | 0 | FlashRAM 128K
+main | Pokemon Puzzle League (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NPNE | 0 | FlashRAM 128K
+main | Pokemon Snap (Australia) | 16777216 | 0b050ee0 | 6103/7103 | NPFU | 0 | FlashRAM 128K
+main | Pokemon Snap (Europe) | 16777216 | 0b050ee0 | 6103/7103 | NPFP | 0 | FlashRAM 128K
+main | Pokemon Snap (France) | 16777216 | 0b050ee0 | 6103/7103 | NPFF | 0 | FlashRAM 128K
+main | Pokemon Snap (Germany) | 16777216 | 0b050ee0 | 6103/7103 | NPFD | 0 | FlashRAM 128K
+main | Pokemon Snap (Italy) | 16777216 | 0b050ee0 | 6103/7103 | NPFI | 0 | FlashRAM 128K
+main | Pokemon Snap (Japan) (Rev 1) (Wii Virtual Console) | 16777216 | 0b050ee0 | 6103/7103 | NPFJ | 1 | FlashRAM 128K
+main | Pokemon Snap (Japan) | 16777216 | 0b050ee0 | 6103/7103 | NPFJ | 0 | FlashRAM 128K
+main | Pokemon Snap (Spain) | 16777216 | 0b050ee0 | 6103/7103 | NPFS | 0 | FlashRAM 128K
+main | Pokemon Snap (USA) (LodgeNet) | 16777216 | 0b050ee0 | 6103/7103 | NPFG | 0 | FlashRAM 128K
+main | Pokemon Snap (USA) | 16777216 | 0b050ee0 | 6103/7103 | NPFE | 0 | FlashRAM 128K
+main | Pokemon Snap Station (USA) (Demo) (Kiosk) | 16777216 | 0b050ee0 | 6103/7103 | NPHE | 0 | -
+main | Pokemon Stadium (Europe) (Rev 1) | 33554432 | 0b050ee0 | 6103/7103 | NPOP | 1 | FlashRAM 128K
+main | Pokemon Stadium (Europe) | 33554432 | 0b050ee0 | 6103/7103 | NPOP | 0 | FlashRAM 128K
+main | Pokemon Stadium (France) | 33554432 | 0b050ee0 | 6103/7103 | NPOF | 0 | FlashRAM 128K
+main | Pokemon Stadium (Germany) | 33554432 | 0b050ee0 | 6103/7103 | NPOD | 0 | FlashRAM 128K
+main | Pokemon Stadium (Italy) | 33554432 | 0b050ee0 | 6103/7103 | NPOI | 0 | FlashRAM 128K
+main | Pokemon Stadium (Japan) | 16777216 | 0b050ee0 | 6103/7103 | CPSJ | 0 | SRAM 32K
+main | Pokemon Stadium (Spain) | 33554432 | 0b050ee0 | 6103/7103 | NPOS | 0 | FlashRAM 128K
+main | Pokemon Stadium (USA) (Rev 1) | 33554432 | 0b050ee0 | 6103/7103 | NPOE | 1 | FlashRAM 128K
+main | Pokemon Stadium (USA) (Rev 2) | 33554432 | 0b050ee0 | 6103/7103 | NPOE | 2 | FlashRAM 128K
+main | Pokemon Stadium (USA) | 33554432 | 0b050ee0 | 6103/7103 | NPOE | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (Europe) | 67108864 | 0b050ee0 | 6103/7103 | NP3P | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (France) | 67108864 | 0b050ee0 | 6103/7103 | NP3F | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (Germany) | 67108864 | 0b050ee0 | 6103/7103 | NP3D | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (Italy) | 67108864 | 0b050ee0 | 6103/7103 | NP3I | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (Japan) | 33554432 | 0b050ee0 | 6103/7103 | CP2J | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (Spain) | 67108864 | 0b050ee0 | 6103/7103 | NP3S | 0 | FlashRAM 128K
+main | Pokemon Stadium 2 (USA) | 67108864 | 0b050ee0 | 6103/7103 | NP3E | 0 | FlashRAM 128K
+main | Pokemon Stadium Kin Gin (Japan) | 67108864 | 0b050ee0 | 6103/7103 | NP3J | 0 | FlashRAM 128K
+main | Polaris SnoCross (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NPXE | 0 | -
+main | Power League 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPLJ | 0 | -
+main | Power Rangers - Lightspeed Rescue (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NPUP | 0 | -
+main | Power Rangers - Lightspeed Rescue (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NPUE | 0 | -
+main | Powerpuff Girls, The - Chemical X-Traction (USA) (Beta) (2001-09-27) | 8388608 | 90bb6cb5 | 6102/7101 | NPQE | 3 | -
+main | Powerpuff Girls, The - Chemical X-Traction (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NPQE | 0 | -
+main | Premier Manager 64 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NPMP | 0 | SRAM 32K
+main | Pro Mahjong Kiwame 64 (Japan) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NKMJ | 1 | -
+main | Pro Mahjong Kiwame 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NKMJ | 0 | -
+main | Pro Mahjong Tsuwamono 64 - Jansou Battle ni Chousen (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NNRJ | 0 | -
+main | Puyo Puyo Sun 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPYJ | 0 | EEPROM 512B
+main | Puyo Puyoon Party (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NPTJ | 0 | EEPROM 512B
+main | Puzzle Bobble 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPBJ | 0 | -
+main | Puzzle Master 64 (World) (Unl) | 10485760 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Quake (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NQKP | 0 | -
+main | Quake (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NQKE | 0 | -
+main | Quake II (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NQ2P | 0 | -
+main | Quake II (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NQ2E | 0 | -
+main | Quest 64 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NETE | 0 | -
+main | RR64 - Ridge Racer 64 (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NRZP | 0 | EEPROM 2K
+main | RR64 - Ridge Racer 64 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NRZE | 0 | EEPROM 2K
+main | RTL World League Soccer 2000 (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NWKD | 0 | -
+main | Racing Simulation 2 (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NMGD | 0 | EEPROM 512B
+main | Rakugakids (Europe) (Beta 2) (1998-09-16) | 12582912 | 90bb6cb5 | 6102/7101 | NKRP | 0 | -
+main | Rakugakids (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NKRP | 0 | -
+main | Rakugakids (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NKRJ | 0 | -
+main | Rally '99 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NRAJ | 0 | EEPROM 512B
+main | Rally Challenge 2000 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NWQE | 0 | EEPROM 512B
+main | Rampage - World Tour (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NRPP | 0 | -
+main | Rampage - World Tour (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NRPE | 0 | -
+main | Rampage 2 - Universal Tour (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | N2PP | 0 | -
+main | Rampage 2 - Universal Tour (USA) (LodgeNet) | 12582912 | 90bb6cb5 | 6102/7101 | N2PG | 0 | -
+main | Rampage 2 - Universal Tour (USA) | 12582912 | 90bb6cb5 | 6102/7101 | N2PE | 0 | -
+main | Rat Attack (Europe) (En,Fr,De,Es,It,Nl) | 8388608 | 90bb6cb5 | 6102/7101 | NRTP | 0 | -
+main | Rat Attack! (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NRTE | 0 | -
+main | Rayman 2 - The Great Escape (Europe) (En,Fr,De,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NY2P | 0 | -
+main | Rayman 2 - The Great Escape (USA) (En,Fr,De,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NY2E | 0 | -
+main | Razmoket, Les - La Chasse aux Tresors (France) | 16777216 | 90bb6cb5 | 6102/7101 | NRGF | 0 | -
+main | Razor Freestyle Scooter (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NFQE | 0 | -
+main | Re-Volt (Europe) (En,Fr,De,Es) | 12582912 | 90bb6cb5 | 6102/7101 | NRVP | 0 | -
+main | Re-Volt (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NRVE | 0 | -
+main | Ready 2 Rumble Boxing (Europe) (En,Fr,De) | 33554432 | 90bb6cb5 | 6102/7101 | NRDP | 0 | -
+main | Ready 2 Rumble Boxing (USA) (LodgeNet) | 33248096 | 90bb6cb5 | 6102/7101 | NRDG | 0 | -
+main | Ready 2 Rumble Boxing (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NRDE | 0 | -
+main | Ready 2 Rumble Boxing - Round 2 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | N22E | 0 | -
+main | Resident Evil 2 (Europe) (En,Fr) | 67108864 | 90bb6cb5 | 6102/7101 | NREP | 0 | SRAM 32K
+main | Resident Evil 2 (USA) (Rev 1) | 67108864 | 90bb6cb5 | 6102/7101 | NREE | 1 | SRAM 32K
+main | Resident Evil 2 (USA) | 67108864 | 90bb6cb5 | 6102/7101 | NREE | 0 | SRAM 32K
+main | Riqa (Europe) (Proto) (2000-02-14) | 16258640 | b98ced9a | unanchored | .... | 0 | -
+main | Riqa (Europe) (Proto) (2000-03-24) | 33554432 | b98ced9a | unanchored | .... | 0 | -
+main | Riqa (Europe) (Proto) (2000-03-27) | 33554432 | b98ced9a | unanchored | .... | 0 | -
+main | Riqa (Europe) (Proto) (2000-05-28) | 33554432 | b98ced9a | unanchored | .... | 0 | -
+main | Road Rash 64 (Europe) (Beta) (1999-10-12) | 33554432 | 90bb6cb5 | 6102/7101 | NROP | 0 | -
+main | Road Rash 64 (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NROP | 0 | -
+main | Road Rash 64 (USA) (Beta 1) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Road Rash 64 (USA) (Beta 2) | 33554432 | 90bb6cb5 | 6102/7101 | NROE | 0 | -
+main | Road Rash 64 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NROE | 0 | -
+main | Roadsters (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NRRP | 0 | -
+main | Roadsters (USA) (En,Fr,Es) | 12582912 | 90bb6cb5 | 6102/7101 | NRRE | 0 | -
+main | Robot Poncots 64 - 7tsu no Umi no Caramel (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NR7J | 0 | EEPROM 2K
+main | Robotech - Crystal Dreams (USA) (Proto 1) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Robotech - Crystal Dreams (USA) (Proto 2) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Robotron 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NRXP | 0 | -
+main | Robotron 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NRXE | 0 | -
+main | Rocket - Robot on Wheels (Europe) (En,Fr,De) (Beta) (1999-09-29) | 16777216 | 90bb6cb5 | 6102/7101 | NSUP | 0 | EEPROM 512B
+main | Rocket - Robot on Wheels (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NSUP | 0 | EEPROM 512B
+main | Rocket - Robot on Wheels (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NSUE | 0 | EEPROM 512B
+main | Rockman Dash - Hagane no Boukenshin (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NRHJ | 0 | FlashRAM 128K
+main | Ronaldinho's Soccer 64 (Brazil) (Pirate) | 8388608 | 90bb6cb5 | 6102/7101 | NJPE | 0 | -
+main | Rugrats - Die grosse Schatzsuche (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NRGD | 0 | -
+main | Rugrats - Scavenger Hunt (USA) (Beta) (1999-04-02) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Rugrats - Scavenger Hunt (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NRGE | 0 | -
+main | Rugrats - Treasure Hunt (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NRGP | 0 | -
+main | Rugrats in Paris - The Movie (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NRKP | 0 | -
+main | Rugrats in Paris - The Movie (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NRKE | 0 | -
+main | Rush 2 - Extreme Racing USA (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NR2P | 0 | -
+main | Rush 2 - Extreme Racing USA (USA) (LodgeNet) | 12582912 | 90bb6cb5 | 6102/7101 | NR2G | 0 | -
+main | Rush 2 - Extreme Racing USA (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NR2E | 0 | -
+main | S.C.A.R.S. (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NCSP | 0 | -
+main | S.C.A.R.S. (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NCSE | 0 | -
+main | SD Hiryuu no Ken Densetsu (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NDCJ | 0 | -
+main | Saikyou Habu Shougi (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NSHJ | 0 | -
+main | San Francisco Rush - Extreme Racing (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NSFP | 0 | -
+main | San Francisco Rush - Extreme Racing (USA) (En,Fr,De) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NSFE | 1 | -
+main | San Francisco Rush - Extreme Racing (USA) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NSFE | 0 | -
+main | San Francisco Rush 2049 (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NRUP | 0 | -
+main | San Francisco Rush 2049 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NRUE | 0 | -
+main | Scooby-Doo! - Classic Creep Capers (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NSYP | 0 | -
+main | Scooby-Doo! - Classic Creep Capers (USA) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NSYE | 1 | -
+main | Scooby-Doo! - Classic Creep Capers (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NSYE | 0 | -
+main | Sesame Street - Elmo's Letter Adventure (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NELE | 0 | -
+main | Sesame Street - Elmo's Number Journey (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NENE | 0 | -
+main | Shadow Man (Brazil) | 33554432 | 90bb6cb5 | 6102/7101 | NSDB | 0 | -
+main | Shadow Man (Europe) (En,Es,It) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NBCE | 0 | EEPROM 512B
+main | Shadow Man (Europe) (En,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NSDP | 0 | -
+main | Shadow Man (France) | 33554432 | 90bb6cb5 | 6102/7101 | NSDF | 0 | -
+main | Shadow Man (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NSDD | 0 | -
+main | Shadow Man (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NSDE | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (Europe) (Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NSGY | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (Europe) (Fr,De,Nl) | 16777216 | 90bb6cb5 | 6102/7101 | NSGX | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NSGP | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NSGJ | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (USA) (En,Es) (Beta 1) | 16777216 | 90bb6cb5 | 6102/7101 | NSGE | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (USA) (En,Es) (Beta 2) | 16777216 | 90bb6cb5 | 6102/7101 | NSGE | 0 | -
+main | Shadowgate 64 - Trials of the Four Towers (USA) (En,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NSGE | 0 | -
+main | Shin Nihon Pro Wrestling Toukon Road - Brave Spirits (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NTOJ | 0 | -
+main | Shin Nihon Pro Wrestling Toukon Road 2 - The Next Generation (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NT3J | 0 | SRAM 32K
+main | SimCity 2000 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NS2J | 0 | -
+main | SimCopter 64 (USA) (Proto) (E3 1997) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Snobo Kids (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NSKJ | 0 | -
+main | Snow Speeder (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NSNJ | 0 | EEPROM 512B
+main | Snowboard Kids (Europe, Australia) | 8388608 | 90bb6cb5 | 6102/7101 | NSKP | 0 | -
+main | Snowboard Kids (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NSKE | 0 | -
+main | Snowboard Kids 2 (Australia) | 16777216 | 90bb6cb5 | 6102/7101 | NK2P | 0 | EEPROM 512B
+main | Snowboard Kids 2 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NK2E | 0 | EEPROM 512B
+main | Sonic Wings Assault (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NSAJ | 0 | EEPROM 512B
+main | South Park (Brazil) | 16777216 | 90bb6cb5 | 6102/7101 | NDTB | 0 | -
+main | South Park (Europe) (En,Fr,Es) | 16777216 | 90bb6cb5 | 6102/7101 | NDTP | 0 | -
+main | South Park (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NDTD | 0 | -
+main | South Park (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NDTE | 0 | -
+main | South Park - Chef's Luv Shack (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NCYP | 0 | -
+main | South Park - Chef's Luv Shack (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NCYE | 0 | -
+main | South Park Rally (Europe) (Beta) (2000-01-08) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | South Park Rally (Europe) (Beta) (2000-01-17) | 16777216 | 90bb6cb5 | 6102/7101 | NTUE | 0 | -
+main | South Park Rally (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NPRP | 0 | -
+main | South Park Rally (USA) (Beta) (2000-01-14) | 16777216 | 90bb6cb5 | 6102/7101 | NSPE | 0 | -
+main | South Park Rally (USA) (Beta) (2000-01-27) | 16777216 | 90bb6cb5 | 6102/7101 | NTUE | 0 | -
+main | South Park Rally (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NPRE | 0 | -
+main | Space Dynamites (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NDKJ | 0 | EEPROM 512B
+main | Space Invaders (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NIVE | 0 | -
+main | SpaceStation Silicon Valley (Europe) (En,Fr,De,Es,It,Nl,Pt) | 8388608 | 90bb6cb5 | 6102/7101 | NSVP | 0 | EEPROM 512B
+main | SpaceStation Silicon Valley (Japan) (Proto) | 8388608 | 90bb6cb5 | 6102/7101 | NSVJ | 0 | EEPROM 512B
+main | SpaceStation Silicon Valley (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NSVE | 1 | EEPROM 512B
+main | SpaceStation Silicon Valley (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NSVE | 0 | EEPROM 512B
+main | Spacer (World) (Unl) | 2683944 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Spider-Man (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NSLE | 0 | -
+main | Sporting Clays (World) (Demo) (Unl) | 1310720 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Star Fox 64 (Japan) (Rev 1) (Wii Virtual Console) | 12582912 | 6170a4a1 | 6101 | NFXJ | 1 | EEPROM 512B
+main | Star Fox 64 (Japan) | 12582912 | 6170a4a1 | 6101 | NFXJ | 0 | EEPROM 512B
+main | Star Fox 64 (USA) (LodgeNet) | 12582912 | 90bb6cb5 | 6102/7101 | NFXG | 0 | EEPROM 512B
+main | Star Fox 64 (USA) (Rev 1) | 12582912 | 6170a4a1 | 6101 | NFXE | 1 | EEPROM 512B
+main | Star Fox 64 (USA) | 12582912 | 6170a4a1 | 6101 | NFXE | 0 | EEPROM 512B
+main | Star Soldier - Vanishing Earth (Japan) (En) (Beta) (1998-03-10) | 12582912 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Star Soldier - Vanishing Earth (Japan) (En) | 12582912 | 90bb6cb5 | 6102/7101 | NS6J | 0 | EEPROM 512B
+main | Star Soldier - Vanishing Earth (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NS6E | 0 | EEPROM 512B
+main | Star Twins (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NJFJ | 0 | FlashRAM 128K
+main | Star Wars - Rogue Squadron (Europe) (En,Fr,De) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NRSP | 1 | EEPROM 512B
+main | Star Wars - Rogue Squadron (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NRSP | 0 | EEPROM 512B
+main | Star Wars - Rogue Squadron (USA) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NRSG | 0 | EEPROM 512B
+main | Star Wars - Rogue Squadron (USA) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NRSE | 1 | EEPROM 512B
+main | Star Wars - Rogue Squadron (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NRSE | 0 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NSWP | 0 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (USA) (Beta) (1996-10-15) | 12582912 | 90bb6cb5 | 6102/7101 | NSWE | 0 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NSWE | 1 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (USA) (Rev 2) | 12582912 | 90bb6cb5 | 6102/7101 | NSWE | 2 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (USA) (Rev 3) (Limited Run Games) | 16777216 | 90bb6cb5 | 6102/7101 | NSWE | 3 | EEPROM 512B
+main | Star Wars - Shadows of the Empire (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NSWE | 0 | EEPROM 512B
+main | Star Wars - Shutsugeki! Rogue Chuutai (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NRSJ | 0 | EEPROM 512B
+main | Star Wars - Teikoku no Kage (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NSWJ | 0 | EEPROM 512B
+main | Star Wars Episode I - Battle for Naboo (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NNAP | 0 | EEPROM 512B
+main | Star Wars Episode I - Battle for Naboo (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | NNAE | 0 | EEPROM 512B
+main | Star Wars Episode I - Battle for Naboo (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NNAE | 0 | EEPROM 512B
+main | Star Wars Episode I - Racer (Europe) (En,Fr,De) | 33554432 | 90bb6cb5 | 6102/7101 | NEPP | 0 | EEPROM 2K
+main | Star Wars Episode I - Racer (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NEPJ | 0 | EEPROM 2K
+main | Star Wars Episode I - Racer (USA) (Rev 1) (Limited Run Games) | 33554432 | 90bb6cb5 | 6102/7101 | NEPE | 1 | EEPROM 2K
+main | Star Wars Episode I - Racer (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NEPE | 0 | EEPROM 2K
+main | StarCraft 64 (Australia) | 33554432 | 90bb6cb5 | 6102/7101 | NSQP | 0 | FlashRAM 128K
+main | StarCraft 64 (Germany) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | NSQD | 0 | FlashRAM 128K
+main | StarCraft 64 (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | 1..7 | 73 | -
+main | StarCraft 64 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NSQE | 0 | FlashRAM 128K
+main | Starshot - Space Circus Fever (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NSCP | 0 | EEPROM 512B
+main | Starshot - Space Circus Fever (USA) (En,Fr,Es) | 12582912 | 90bb6cb5 | 6102/7101 | NSCE | 0 | EEPROM 512B
+main | Stunt Racer 64 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NR3E | 0 | -
+main | Super B-Daman - Battle Phoenix 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NB6J | 0 | EEPROM 512B
+main | Super Bowling (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NBWJ | 0 | -
+main | Super Bowling (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NBWE | 0 | -
+main | Super Mario 64 (Europe) (En,Fr,De) | 8388608 | 90bb6cb5 | 6102/7101 | NSMP | 0 | -
+main | Super Mario 64 (Japan) (Rev 3) (Shindou Edition) | 8388608 | 90bb6cb5 | 6102/7101 | NSMJ | 3 | -
+main | Super Mario 64 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NSMJ | 0 | -
+main | Super Mario 64 (USA) (LodgeNet) | 8388608 | 90bb6cb5 | 6102/7101 | NSMG | 0 | -
+main | Super Mario 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NSME | 0 | -
+main | Super Robot Spirits (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NSSJ | 0 | EEPROM 512B
+main | Super Robot Taisen 64 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NS4J | 0 | SRAM 32K
+main | Super Smash Bros. (Australia) | 16777216 | 0b050ee0 | 6103/7103 | NALU | 0 | SRAM 32K
+main | Super Smash Bros. (Europe) (En,Fr,De) | 33554432 | 0b050ee0 | 6103/7103 | NALP | 0 | SRAM 32K
+main | Super Smash Bros. (USA) (LodgeNet) | 16777216 | 0b050ee0 | 6103/7103 | NALG | 0 | SRAM 32K
+main | Super Smash Bros. (USA) | 16777216 | 0b050ee0 | 6103/7103 | NALE | 0 | SRAM 32K
+main | Super Speed Race 64 (Japan) | 4194304 | 90bb6cb5 | 6102/7101 | NLCJ | 0 | -
+main | Supercross 2000 (Europe) (En,Fr,De) | 16777216 | 90bb6cb5 | 6102/7101 | NSXP | 0 | -
+main | Supercross 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NSXE | 0 | -
+main | Superman (Europe) (En,Fr,De,Es,It,Nl) | 8388608 | 90bb6cb5 | 6102/7101 | NSPP | 0 | -
+main | Superman (USA) (Beta) (1998-09-06) | 12582912 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Superman - The New Superman Aventures (USA) (En,Fr,Es) | 8388608 | 90bb6cb5 | 6102/7101 | NSPE | 0 | -
+main | Susume! Taisen Puzzle Dama - Toukon! Marutama Chou (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NPZJ | 0 | -
+main | Sydney 2000 (Europe) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Sydney 2000 (USA) (Proto) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | TG Rally 2 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NL2X | 0 | -
+main | Tamiya Racing 64 (USA) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Tarzan (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NTAP | 0 | -
+main | Tarzan (France) | 16777216 | 90bb6cb5 | 6102/7101 | NTAF | 0 | -
+main | Tarzan (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NTAD | 0 | -
+main | Tarzan (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NTAE | 0 | -
+main | Taz Express (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NTXP | 0 | EEPROM 512B
+main | Taz Express (USA) (Proto) (2000-05-15) | 16777216 | 90bb6cb5 | 6102/7101 | NTXE | 0 | EEPROM 512B
+main | Telefoot Soccer 2000 (France) | 16777216 | 90bb6cb5 | 6102/7101 | NWKF | 0 | -
+main | Tetris (World) (Demo) (Presence of Mind '98) (Unl) | 1310720 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Tetris 64 (Japan) (En) | 8388608 | 90bb6cb5 | 6102/7101 | NT6J | 0 | EEPROM 512B
+main | Tetrisphere (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NTPP | 0 | EEPROM 512B
+main | Tetrisphere (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NTPE | 0 | EEPROM 512B
+main | Tigger's Honey Hunt (Europe) (En,Fr,De,Es,It,Nl,Da) | 16777216 | 90bb6cb5 | 6102/7101 | NT9P | 0 | FlashRAM 128K
+main | Tigger's Honey Hunt (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NT9E | 0 | FlashRAM 128K
+main | Tom Clancy's Rainbow Six (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NR6P | 0 | -
+main | Tom Clancy's Rainbow Six (France) | 16777216 | 90bb6cb5 | 6102/7101 | NR6F | 0 | -
+main | Tom Clancy's Rainbow Six (Germany) | 16777216 | 90bb6cb5 | 6102/7101 | NR6D | 0 | -
+main | Tom Clancy's Rainbow Six (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NR6E | 0 | -
+main | Tom and Jerry in Fists of Furry (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NTJP | 0 | EEPROM 512B
+main | Tom and Jerry in Fists of Furry (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NTJE | 0 | EEPROM 512B
+main | Tommy Thunder (USA) (Proto) (1997-10-01) | 8388608 | 90bb6cb5 | 6102/7101 | NNiE | 0 | -
+main | Tonic Trouble (Europe) (Beta) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Tonic Trouble (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NTTP | 0 | -
+main | Tonic Trouble (USA) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NTTE | 1 | -
+main | Tony Hawk's Pro Skater (USA) (Beta) | 25165824 | 90bb6cb5 | 6102/7101 | NTFE | 0 | -
+main | Tony Hawk's Pro Skater (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NTFE | 1 | -
+main | Tony Hawk's Pro Skater (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NTFE | 0 | -
+main | Tony Hawk's Pro Skater 2 (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NTQP | 0 | -
+main | Tony Hawk's Pro Skater 2 (USA) (Beta) (2001-04-20) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Tony Hawk's Pro Skater 2 (USA) (v012) (Beta) (2001-06-04) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Tony Hawk's Pro Skater 2 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NTQE | 0 | -
+main | Tony Hawk's Pro Skater 3 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | N3TE | 0 | -
+main | Tony Hawk's Skateboarding (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NTFP | 0 | -
+main | Toon Panic (Japan) (Proto) | 12582912 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Top Gear Hyper Bike (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NGBP | 0 | -
+main | Top Gear Hyper Bike (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NGBJ | 0 | -
+main | Top Gear Hyper-Bike (USA) (Beta) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Top Gear Hyper-Bike (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NGBE | 0 | -
+main | Top Gear Overdrive (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NRCP | 0 | EEPROM 512B
+main | Top Gear Overdrive (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NRCJ | 0 | EEPROM 512B
+main | Top Gear Overdrive (USA) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Top Gear Overdrive (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NRCE | 0 | EEPROM 512B
+main | Top Gear Rally (Asia) (En) | 8388608 | 90bb6cb5 | 6102/7101 | NGRX | 0 | -
+main | Top Gear Rally (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NTRP | 0 | EEPROM 512B
+main | Top Gear Rally (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NTRJ | 0 | EEPROM 512B
+main | Top Gear Rally (USA) (Beta) (1997-08-15) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Top Gear Rally (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NGRE | 0 | -
+main | Top Gear Rally 2 (Europe) (Beta) (1999-08-31) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Top Gear Rally 2 (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NL2P | 0 | -
+main | Top Gear Rally 2 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NL2J | 0 | -
+main | Top Gear Rally 2 (USA) (Beta) | 12582912 | 90bb6cb5 | 6102/7101 | NL2E | 0 | -
+main | Top Gear Rally 2 (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NL2E | 0 | -
+main | Toy Story 2 - Buzz Lightyear to the Rescue! (Europe) (Rev 1) (Proto) | 12582912 | 90bb6cb5 | 6102/7101 | NTHP | 1 | -
+main | Toy Story 2 - Buzz Lightyear to the Rescue! (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NTHP | 0 | -
+main | Toy Story 2 - Buzz Lightyear to the Rescue! (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NTHE | 1 | -
+main | Toy Story 2 - Buzz Lightyear to the Rescue! (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NTHE | 0 | -
+main | Toy Story 2 - Buzz l'Eclair a la Rescousse! (France) | 12582912 | 90bb6cb5 | 6102/7101 | NTHF | 0 | -
+main | Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (Germany) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NTHD | 1 | -
+main | Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (Germany) | 12582912 | 90bb6cb5 | 6102/7101 | NTHD | 0 | -
+main | Transformers - Beast Wars Metals 64 (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NTBJ | 0 | EEPROM 512B
+main | Transformers - Beast Wars Transmetals (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NOHE | 0 | -
+main | Triple Play 2000 (USA) | 16777216 | 90bb6cb5 | 6102/7101 | N3PE | 0 | -
+main | Tsumi to Batsu - Hoshi no Keishousha (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NGUJ | 0 | EEPROM 512B
+main | Turok - Dinosaur Hunter (Europe) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NTUP | 1 | -
+main | Turok - Dinosaur Hunter (Europe) (Rev 2) | 8388608 | 90bb6cb5 | 6102/7101 | NTUP | 2 | -
+main | Turok - Dinosaur Hunter (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NTUP | 0 | -
+main | Turok - Dinosaur Hunter (Germany) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NTUD | 1 | -
+main | Turok - Dinosaur Hunter (Germany) (Rev 2) | 8388608 | 90bb6cb5 | 6102/7101 | NTUD | 2 | -
+main | Turok - Dinosaur Hunter (Germany) | 8388608 | 90bb6cb5 | 6102/7101 | NTUD | 0 | -
+main | Turok - Dinosaur Hunter (USA) (Demo) (Kiosk, E3 1997) | 10019568 | b98ced9a | unanchored | .... | 0 | -
+main | Turok - Dinosaur Hunter (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NTUE | 1 | -
+main | Turok - Dinosaur Hunter (USA) (Rev 2) | 8388608 | 90bb6cb5 | 6102/7101 | NTUE | 2 | -
+main | Turok - Dinosaur Hunter (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NTUE | 0 | -
+main | Turok - Legenden des Verlorenen Landes (Germany) | 8388608 | 90bb6cb5 | 6102/7101 | NRWD | 0 | -
+main | Turok - Rage Wars (Europe) (En,Fr,It) | 8388608 | 90bb6cb5 | 6102/7101 | NRWX | 0 | -
+main | Turok - Rage Wars (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NRWP | 0 | -
+main | Turok - Rage Wars (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NRWE | 1 | -
+main | Turok - Rage Wars (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NRWE | 0 | -
+main | Turok 2 - Seeds of Evil (Europe) (Demo) (Kiosk) | 12582912 | 90bb6cb5 | 6102/7101 | NTYP | 0 | -
+main | Turok 2 - Seeds of Evil (Europe) (En,Fr,Es,It) | 33554432 | 90bb6cb5 | 6102/7101 | NT2X | 0 | -
+main | Turok 2 - Seeds of Evil (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NT2P | 0 | -
+main | Turok 2 - Seeds of Evil (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NT2D | 0 | -
+main | Turok 2 - Seeds of Evil (USA) (Demo) (Kiosk) | 12582912 | 90bb6cb5 | 6102/7101 | NTYE | 0 | -
+main | Turok 2 - Seeds of Evil (USA) (Rev 1) | 33554432 | 90bb6cb5 | 6102/7101 | NT2E | 1 | -
+main | Turok 2 - Seeds of Evil (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NT2E | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-05-31) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-06-06) [b] | 33554432 | 90bb6cb5 | 6102/7101 | ABCD | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-07-10) [b] | 33554432 | 90bb6cb5 | 6102/7101 | NSED | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-07-16T211412) | 33554432 | 90bb6cb5 | 6102/7101 | NSHT | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-07-16T220245) | 33554432 | 90bb6cb5 | 6102/7101 | NSHT | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-07-18) | 33554432 | 90bb6cb5 | 6102/7101 | ABCD | 0 | -
+main | Turok 3 - Shadow of Oblivion (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NTKP | 0 | -
+main | Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-05-03) | 33554432 | e8b8467d | unanchored | .... | 0 | -
+main | Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-06-26) | 33554432 | 90bb6cb5 | 6102/7101 | ABCD | 0 | -
+main | Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-07-16) | 33554432 | 90bb6cb5 | 6102/7101 | NSHT | 0 | -
+main | Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-07-18) | 33554432 | 90bb6cb5 | 6102/7101 | ABCD | 0 | -
+main | Turok 3 - Shadow of Oblivion (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NTKE | 0 | -
+main | Twintris (World) (Demo) (Presence of Mind '98) (Unl) | 3145728 | 90bb6cb5 | 6102/7101 | NSME | 0 | -
+main | Twisted Edge - Extreme Snowboarding (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NSBE | 0 | -
+main | Twisted Edge - Snowboarding (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NSBP | 0 | -
+main | Utchan Nanchan no Hono no Challenger - Denryuu Ira Ira Bou (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NIRJ | 0 | EEPROM 512B
+main | V-Rally Edition 99 (Europe) (En,Fr,De) | 12582912 | 90bb6cb5 | 6102/7101 | NVLP | 0 | EEPROM 512B
+main | V-Rally Edition 99 (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NVYJ | 0 | EEPROM 512B
+main | V-Rally Edition 99 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NVLE | 0 | EEPROM 512B
+main | Viewpoint 2064 (Japan) (Proto) (1999-12-17) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Viewpoint 2064 (Japan) (Proto) (2000-04-13) | 16777216 | 90bb6cb5 | 6102/7101 | NJKJ | 0 | EEPROM 512B
+main | Vigilante 8 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NV8P | 0 | -
+main | Vigilante 8 (France) | 8388608 | 90bb6cb5 | 6102/7101 | NV8F | 0 | -
+main | Vigilante 8 (Germany) | 8388608 | 90bb6cb5 | 6102/7101 | NV8D | 0 | -
+main | Vigilante 8 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NV8E | 0 | -
+main | Vigilante 8 - 2nd Offense (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NVGP | 0 | -
+main | Vigilante 8 - 2nd Offense (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NVGE | 0 | -
+main | Violence Killer - Turok New Generation (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NT2J | 0 | -
+main | Virtual Chess 64 (Europe) (En,Fr,De,Es,It,Nl) | 4194304 | 90bb6cb5 | 6102/7101 | NVCP | 0 | -
+main | Virtual Chess 64 (USA) (En,Fr,Es) (LodgeNet) | 4194304 | 90bb6cb5 | 6102/7101 | NVCG | 0 | -
+main | Virtual Chess 64 (USA) (En,Fr,Es) | 4194304 | 90bb6cb5 | 6102/7101 | NVCE | 0 | -
+main | Virtual Pool 64 (Europe) | 4194304 | 90bb6cb5 | 6102/7101 | NVRP | 0 | -
+main | Virtual Pool 64 (USA) (LodgeNet) | 4194304 | 90bb6cb5 | 6102/7101 | NVRG | 0 | -
+main | Virtual Pool 64 (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NVRE | 0 | -
+main | Virtual Pro Wrestling 2 - Oudou Keishou (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NA2J | 0 | SRAM 32K
+main | Virtual Pro Wrestling 64 (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NVPJ | 0 | SRAM 32K
+main | WCW Backstage Assault (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NWVE | 0 | -
+main | WCW Mayhem (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NWMP | 0 | -
+main | WCW Mayhem (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NWME | 0 | -
+main | WCW Nitro (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NW3E | 0 | -
+main | WCW vs. nWo - World Tour (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NWNP | 0 | -
+main | WCW vs. nWo - World Tour (USA) (Rev 1) | 12582912 | 90bb6cb5 | 6102/7101 | NWNE | 1 | -
+main | WCW vs. nWo - World Tour (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NWNE | 0 | -
+main | WCW-nWo Revenge (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NW2P | 0 | SRAM 32K
+main | WCW-nWo Revenge (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NW2E | 0 | SRAM 32K
+main | WWF Attitude (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NTIP | 0 | -
+main | WWF Attitude (Germany) | 33554432 | 90bb6cb5 | 6102/7101 | NTID | 0 | -
+main | WWF Attitude (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NTIE | 0 | -
+main | WWF No Mercy (Europe) (Rev 1) | 33554432 | 90bb6cb5 | 6102/7101 | NW4P | 1 | FlashRAM 128K
+main | WWF No Mercy (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NW4P | 0 | FlashRAM 128K
+main | WWF No Mercy (USA) (Beta) (2000-06-xx) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | WWF No Mercy (USA) (Beta) (2000-07-19) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | WWF No Mercy (USA) (Beta) (2000-08-xx) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | WWF No Mercy (USA) (Beta) (2000-09-11) | 33554432 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | WWF No Mercy (USA) (Rev 1) | 33554432 | 90bb6cb5 | 6102/7101 | NW4E | 1 | FlashRAM 128K
+main | WWF No Mercy (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NW4E | 0 | FlashRAM 128K
+main | WWF War Zone (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NWWP | 0 | -
+main | WWF War Zone (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NWWE | 0 | -
+main | WWF WrestleMania 2000 (Europe) | 33554432 | 90bb6cb5 | 6102/7101 | NWXP | 0 | SRAM 32K
+main | WWF WrestleMania 2000 (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NWXJ | 0 | SRAM 32K
+main | WWF WrestleMania 2000 (USA) | 33554432 | 90bb6cb5 | 6102/7101 | NWXE | 0 | SRAM 32K
+main | Waialae Country Club - True Golf Classics (Europe) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NWLP | 1 | SRAM 32K
+main | Waialae Country Club - True Golf Classics (Europe) | 16777216 | 90bb6cb5 | 6102/7101 | NWLP | 0 | SRAM 32K
+main | Waialae Country Club - True Golf Classics (USA) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NWLE | 1 | SRAM 32K
+main | Waialae Country Club - True Golf Classics (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NWLE | 0 | SRAM 32K
+main | War Gods (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NWAP | 0 | -
+main | War Gods (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NWAE | 0 | -
+main | Wave Race 64 - Kawasaki Jet Ski (Europe) (En,De) | 8388608 | 90bb6cb5 | 6102/7101 | NWRP | 0 | -
+main | Wave Race 64 - Kawasaki Jet Ski (Japan) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NWRJ | 1 | -
+main | Wave Race 64 - Kawasaki Jet Ski (Japan) (Rev 2) (Shindou Edition) | 8388608 | 90bb6cb5 | 6102/7101 | NWRJ | 2 | -
+main | Wave Race 64 - Kawasaki Jet Ski (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NWRJ | 0 | -
+main | Wave Race 64 - Kawasaki Jet Ski (USA) (LodgeNet) | 8388608 | 90bb6cb5 | 6102/7101 | NWRG | 1 | -
+main | Wave Race 64 - Kawasaki Jet Ski (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NWRE | 1 | -
+main | Wave Race 64 - Kawasaki Jet Ski (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NWRE | 0 | -
+main | Wayne Gretzky's 3D Hockey '98 (Europe) (En,Fr,De,Es) | 8388608 | 90bb6cb5 | 6102/7101 | NW8P | 0 | -
+main | Wayne Gretzky's 3D Hockey '98 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NW8E | 0 | -
+main | Wayne Gretzky's 3D Hockey (Europe) (En,Fr,De,Es) | 8388608 | 90bb6cb5 | 6102/7101 | NWGP | 0 | -
+main | Wayne Gretzky's 3D Hockey (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NWGJ | 0 | -
+main | Wayne Gretzky's 3D Hockey (USA) (Rev 1) | 8388608 | 90bb6cb5 | 6102/7101 | NWGE | 1 | -
+main | Wayne Gretzky's 3D Hockey (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NWGE | 0 | -
+main | Wetrix (Europe) (En,Fr,De,Es,It,Nl) | 8388608 | 90bb6cb5 | 6102/7101 | NWTP | 0 | -
+main | Wetrix (Japan) | 4194304 | 90bb6cb5 | 6102/7101 | NWTJ | 0 | -
+main | Wetrix (USA) (En,Fr,De,Es,It,Nl) | 8388608 | 90bb6cb5 | 6102/7101 | NWTE | 0 | -
+main | Whack 'n' Roll (USA) (v0.8.2) (Beta) (1998-02-05) | 3823288 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Wheel of Fortune (USA) | 4194304 | 90bb6cb5 | 6102/7101 | NWFE | 0 | -
+main | Wide-Boy64 AGB (World) (v0.00b) (Beta) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Wide-Boy64 AGB (World) (v0.02c) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Wide-Boy64 AGB (World) (v0.04c) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Wide-Boy64 CGB (World) (v1.02) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Wild Choppers (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NWCJ | 0 | EEPROM 512B
+main | Wildwaters (USA) (1999-06-15) (Proto) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | WinBack (Japan) (Rev 1) | 16777216 | 90bb6cb5 | 6102/7101 | NWDJ | 1 | -
+main | WinBack (Japan) | 16777216 | 90bb6cb5 | 6102/7101 | NWDJ | 0 | -
+main | WinBack - Covert Operations (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NWDE | 0 | -
+main | Wipeout 64 (Europe) (Beta) | 16777216 | 90bb6cb5 | 6102/7101 | NWPP | 0 | -
+main | Wipeout 64 (Europe) | 8388608 | 90bb6cb5 | 6102/7101 | NWPP | 0 | -
+main | Wipeout 64 (USA) | 8388608 | 90bb6cb5 | 6102/7101 | NWPE | 0 | -
+main | Wonder Project J2 - Koruro no Mori no Jozet (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NJ2J | 0 | -
+main | World Cup 98 (Europe) (En,Fr,De,Es,It,Nl,Sv,Da) | 12582912 | 90bb6cb5 | 6102/7101 | N8WP | 0 | -
+main | World Cup 98 (USA) (En,Fr,De,Es,It,Nl,Sv,Da) | 12582912 | 90bb6cb5 | 6102/7101 | N8WE | 0 | -
+main | World Driver Championship (Europe) (En,Fr,De,Es,It) | 16777216 | 90bb6cb5 | 6102/7101 | NWOP | 0 | -
+main | World Driver Championship (USA) | 16777216 | 90bb6cb5 | 6102/7101 | NWOE | 0 | -
+main | Worms Armageddon (Europe) (En,Fr,De,Es,It,Nl) | 12582912 | 90bb6cb5 | 6102/7101 | NWUP | 0 | EEPROM 512B
+main | Worms Armageddon (USA) (En,Fr,Es) (Limited Run Games) | 12582912 | 90bb6cb5 | 6102/7101 | NADE | 0 | EEPROM 512B
+main | Worms Armageddon (USA) (En,Fr,Es) | 12582912 | 90bb6cb5 | 6102/7101 | NADE | 0 | EEPROM 512B
+main | X'treme Roller (USA) (Proto) | 25165824 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+main | Xena - Warrior Princess - The Talisman of Fate (Europe) | 12582912 | 90bb6cb5 | 6102/7101 | NXFP | 0 | -
+main | Xena - Warrior Princess - The Talisman of Fate (USA) | 12582912 | 90bb6cb5 | 6102/7101 | NXFE | 0 | -
+main | Xplorer 64 (Germany) (v1.067) (Unl) | 262144 | 2e46b62b | unanchored | .... | 0 | -
+main | Yakouchuu II - Satsujin Kouro (Japan) | 33554432 | 90bb6cb5 | 6102/7101 | NYKJ | 0 | EEPROM 512B
+main | Yoshi Story (Japan) | 16777216 | acc8580a | 6106/7106 | NYSJ | 0 | EEPROM 2K
+main | Yoshi's Story (Europe) (En,Fr,De) | 16777216 | acc8580a | 6106/7106 | NYSP | 0 | EEPROM 2K
+main | Yoshi's Story (USA) (En,Ja) (LodgeNet) | 16777216 | 90bb6cb5 | 6102/7101 | NYSG | 0 | EEPROM 2K
+main | Yoshi's Story (USA) (En,Ja) | 16777216 | acc8580a | 6106/7106 | NYSE | 0 | EEPROM 2K
+main | Yuke Yuke!! Trouble Makers (Japan) | 8388608 | 90bb6cb5 | 6102/7101 | NTMJ | 0 | EEPROM 512B
+main | Zelda no Densetsu - Mujura no Kamen (Japan) (GameCube) | 33554432 | 90bb6cb5 | 6102/7101 | NZSJ | 2 | FlashRAM 128K
+main | Zelda no Densetsu - Mujura no Kamen (Japan) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | NZSJ | 1 | FlashRAM 128K
+main | Zelda no Densetsu - Mujura no Kamen (Japan) | 33554432 | 98bc2c86 | 6105/7105 | NZSJ | 0 | FlashRAM 128K
+main | Zelda no Densetsu - Toki no Ocarina (Japan) (GameCube, Zelda Collection) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 15 | SRAM 32K
+main | Zelda no Densetsu - Toki no Ocarina (Japan) (Rev 1) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 1 | SRAM 32K
+main | Zelda no Densetsu - Toki no Ocarina (Japan) (Rev 2) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 2 | SRAM 32K
+main | Zelda no Densetsu - Toki no Ocarina (Japan) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 0 | SRAM 32K
+main | Zelda no Densetsu - Toki no Ocarina GC (Japan) (GameCube) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 15 | SRAM 32K
+main | Zelda no Densetsu - Toki no Ocarina GC Ura (Japan) (GameCube) | 33554432 | 98bc2c86 | 6105/7105 | CZLJ | 15 | SRAM 32K
+main | Zool - Majuu Tsukai Densetsu (Japan) | 12582912 | 90bb6cb5 | 6102/7101 | NMZJ | 0 | EEPROM 512B
+(Aftermarket) | 2048 (World) (En,Fr,Es) (Aftermarket) (Unl) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | 64Noid (World) (Demo) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 1052680 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Alien Sun (World) (Proto) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 2162688 | 90bb6cb5 | 6102/7101 | .ED. | 2 | -
+(Aftermarket) | Asteroid Shooter (World) (Demo) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Asteroids 64 (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | NATE | 0 | -
+(Aftermarket) | Belushi Speed Ball - What, Us Worry (World) (Audio) (Aftermarket) (Unl) | 53714352 | 90bb6cb5 | 6102/7101 | NEDE | 0 | -
+(Aftermarket) | Big Burger (World) (N64brew Game Jam 2020) (NTSC) (Aftermarket) (Unl) | 1052680 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Big Burger (World) (N64brew Game Jam 2020) (PAL) (Aftermarket) (Unl) | 1052680 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Bird Kart (World) (Demo 1) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | NMQE | 0 | FlashRAM 128K
+(Aftermarket) | Bird Kart (World) (Demo 2) (Aftermarket) (Unl) | 2632992 | 90bb6cb5 | 6102/7101 | NMQE | 0 | FlashRAM 128K
+(Aftermarket) | Brew Volley (World) (Demo) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 1638400 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Bug Game (World) (Demo) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 6730240 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Castle 64 (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Cave Story 64 (World) (v1.0.0.6) (Demo) (Aftermarket) (Unl) | 1125001 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Chip8 C64 Emulator (World) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Commander Keen in Goodbye, Galaxy (World) (2022-07-31) (Proto) (Aftermarket) (Unl) | 1802240 | 90bb6cb5 | 6102/7101 | .ED. | 66 | -
+(Aftermarket) | Dead Ritual (World) (Demo) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 2625504 | 90bb6cb5 | 6102/7101 | N    | 32 | -
+(Aftermarket) | Donsol (World) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Evil Australians (World) (Demo) (Aftermarket) (Unl) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Fanger's Lightmare (World) (Demo) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 6602752 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Featherlight (World) (v1.0) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Featherlight (World) (v1.1) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Featherlight (World) (v1.2) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Featherlight (World) (v1.3) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Fission Failure 64 (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 15335424 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flappy Bird (World) (v1.0) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flappy Bird (World) (v1.1) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flappy Bird (World) (v1.2) (Aftermarket) (Unl) | 1415168 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flappy Bird (World) (v1.3) (Aftermarket) (Unl) | 1415168 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flappy Bird (World) (v1.4) (Aftermarket) (Unl) | 1415168 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Flood64 (World) (En,Fr,Es) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Funnel Cube (World) (Demo) (Aftermarket) (Unl) | 1048576 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Glamorous Zombie Flakes (World) (v1.2) (Aftermarket) (Unl) | 3340016 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Judy's Adventure DX (World) (v33.6) (Aftermarket) (Unl) | 2298768 | 90bb6cb5 | 6102/7101 | .ED. | 80 | -
+(Aftermarket) | Juic'n 64 (World) (N64brew Game Jam 2020) (NTSC) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | NEDE | 16 | -
+(Aftermarket) | Juic'n 64 (World) (N64brew Game Jam 2020) (PAL) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | NEDP | 16 | -
+(Aftermarket) | Jumping Fox (World) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | .ED. | 80 | -
+(Aftermarket) | Kumi-Daiko Beatoff 64 (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 3126896 | b98ced9a | unanchored | .... | 0 | -
+(Aftermarket) | Legend of Zelda, The - The Sealed Palace (World) (v1.01) (Aftermarket) (Pirate) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 0 | SRAM 32K
+(Aftermarket) | Legend of Zelda, The - The Sealed Palace (World) (v1.21) (Aftermarket) (Pirate) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 0 | SRAM 32K
+(Aftermarket) | Legend of Zelda, The - The Sealed Palace (World) (v1.3) (Aftermarket) (Pirate) | 33554432 | 98bc2c86 | 6105/7105 | CZLE | 0 | SRAM 32K
+(Aftermarket) | Lunar Assault 64 (World) (v1.0) (N64brew Game Jam 2020) (NTSC) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | ...E | 0 | -
+(Aftermarket) | Lunar Assault 64 (World) (v1.0) (N64brew Game Jam 2020) (PAL) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | ...P | 0 | -
+(Aftermarket) | Lunar Assault 64 (World) (v1.1) (NTSC) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | ...E | 0 | -
+(Aftermarket) | Lunar Assault 64 (World) (v1.1) (PAL) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | ...P | 0 | -
+(Aftermarket) | Lunar Assault 64 (World) (v1.2) (NTSC) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | ...E | 0 | -
+(Aftermarket) | Magic & Legend - Time Knights (World) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .ED. | 80 | -
+(Aftermarket) | Magic & Legend - Time Knights (World) (Demo) (Aftermarket) (Unl) | 1250192 | 90bb6cb5 | 6102/7101 | .ED. | 80 | -
+(Aftermarket) | Megatextures (World) (Demo) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 48373160 | 90bb6cb5 | 6102/7101 | N    | 48 | -
+(Aftermarket) | Mission Lost Control (World) (Itch.io) (Aftermarket) (Unl) | 10829120 | 90bb6cb5 | 6102/7101 | NED  | 16 | -
+(Aftermarket) | Mission Lost Control (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 10829280 | 90bb6cb5 | 6102/7101 | NED  | 16 | -
+(Aftermarket) | Mission Lost Control (World) (v1.1) (Aftermarket) (Unl) | 10829776 | 90bb6cb5 | 6102/7101 | NED  | 16 | -
+(Aftermarket) | Power Struggle (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 10485760 | 90bb6cb5 | 6102/7101 | NEDE | 18 | -
+(Aftermarket) | Pyoro 64 (Unknown) (MPAL) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | BPYB | 0 | -
+(Aftermarket) | Pyoro 64 (Unknown) (NTSC) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | BPYE | 0 | -
+(Aftermarket) | Pyoro 64 (Unknown) (PAL) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | BPYI | 0 | -
+(Aftermarket) | Retro Dash (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | SUGGOH (World) (v1.0) (Demo) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | N    | 0 | -
+(Aftermarket) | SUGGOH (World) (v1.1) (Demo) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | N    | 0 | -
+(Aftermarket) | Sand Castle Clamour (World) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 2883584 | 90bb6cb5 | 6102/7101 | .ED. | 16 | -
+(Aftermarket) | Sand City (World) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 56868864 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Sblobber 64 (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 5819136 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Shrunk in the Wash (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Shufflepuck 64 (World) (Aftermarket) (Unl) | 3932160 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Simpson Kart 64 (World) (Aftermarket) (Pirate) | 16777216 | 90bb6cb5 | 6102/7101 | NKTE | 0 | EEPROM 512B
+(Aftermarket) | Slasher Kart 64 (World) (Aftermarket) (Pirate) | 16777216 | 90bb6cb5 | 6102/7101 | NKTE | 0 | EEPROM 512B
+(Aftermarket) | Slime Heist (World) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | NEDE | 0 | -
+(Aftermarket) | Spirit Harvest (World) (Demo) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 16777216 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Styx (World) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 6767408 | 90bb6cb5 | 6102/7101 | NED  | 48 | -
+(Aftermarket) | Sub Mare Imperium - Derelict 64 (World) (Proto) (Aftermarket) (Unl) | 1064960 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Summer's Story (World) (N64brew Game Jam 2023) (Aftermarket) (Unl) | 20086784 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Super Snooper Spookers (World) (Proto) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 8060928 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Swamp Hero 64 (World) (Proto) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 1125001 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Swoop 64, The (World) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 11912592 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Tandem Trouble (World) (Demo) (N64brew Game Jam 2021) (NTSC) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | NEDE | 0 | -
+(Aftermarket) | Tandem Trouble (World) (Demo) (N64brew Game Jam 2021) (PAL) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | NEDP | 0 | -
+(Aftermarket) | Tecto (World) (v1.0) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | NT0E | 0 | -
+(Aftermarket) | Tecto (World) (v1.1) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | NT0E | 0 | -
+(Aftermarket) | Telocation - Gemini (World) (64Brew Game Jam 2020) (Aftermarket) (Unl) | 3080192 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Test 3rd Person Demo (World) (Demo) (N64brew Game Jam 2020) (Aftermarket) (Unl) | 4194304 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Thornmarked (World) (Demo) (N64brew Game Jam 2020) (NTSC) (Aftermarket) (Unl) | 2591882 | 90bb6cb5 | 6102/7101 | NEDE | 0 | -
+(Aftermarket) | Thornmarked (World) (Demo) (N64brew Game Jam 2020) (PAL) (Aftermarket) (Unl) | 2591882 | 90bb6cb5 | 6102/7101 | NEDP | 0 | -
+(Aftermarket) | Tic Tac Toe 64 (World) (Aftermarket) (Unl) | 1064960 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Tiny Nightmare (World) (Demo) (N64brew Game Jam 2022) (Aftermarket) (Unl) | 1052672 | 90bb6cb5 | 6102/7101 | NU2E | 0 | -
+(Aftermarket) | Voidblade (World) (Aftermarket) (Unl) | 9364480 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Voidblade (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 9371648 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | Wizard of the Board (World) (N64brew Game Jam 2021) (NTSC) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | N  E | 0 | -
+(Aftermarket) | Wizard of the Board (World) (N64brew Game Jam 2021) (PAL) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | N  P | 0 | -
+(Aftermarket) | Wizard of the Board - Sicko Mode (World) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | N  E | 0 | -
+(Aftermarket) | Yeti3D Pro (World) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Aftermarket) | ZZ Gunner (World) (N64brew Game Jam 2021) (Aftermarket) (Unl) | 3096576 | 90bb6cb5 | 6102/7101 | .ED. | 50 | -
+(Private) | Big2Small (World) (Aftermarket) (Unl) | 1048576 | 90bb6cb5 | 6102/7101 | .ED. | 48 | -
+(Private) | Portal 64 (World) (Proto 1) (Aftermarket) (Unl) | 43964416 | 90bb6cb5 | 6102/7101 | NEDA | 50 | -
+(Private) | Portal 64 (World) (Proto 2) (Aftermarket) (Unl) | 48372224 | 90bb6cb5 | 6102/7101 | NEDA | 50 | -
+(Private) | Remute - R64 (World) (Audio) (Aftermarket) (Unl) | 8388608 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Private) | Telocation - Gemini (World) (v1.2) (Aftermarket) (Unl) | 3030016 | 90bb6cb5 | 6102/7101 | .... | 0 | -
+(Private) | Tomte Trouble (World) (Aftermarket) (Unl) | 2097152 | 90bb6cb5 | 6102/7101 | .ED. | 48 | -
+(Private) | Xeno Crisis (World) (En,Ja,Fr,Es,It,Nl,Pt) (Aftermarket) (Unl) | 67108864 | c59d2f67 | unanchored | NXCA | 0 | -
