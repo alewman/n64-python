@@ -64,7 +64,7 @@ def write_png(path, width: int, height: int, rows: list[bytes]) -> None:
 
 
 def read_png(path) -> tuple[int, int, list[bytes]]:
-    """8-bit RGB or palette PNGs, non-interlaced (what krom's pictures are): RGB rows."""
+    """8-bit RGB, RGBA or palette PNGs, non-interlaced (what krom's pictures are): RGB rows."""
     data = open(path, "rb").read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path}: not a PNG")
@@ -75,7 +75,7 @@ def read_png(path) -> tuple[int, int, list[bytes]]:
         body = data[pos + 8 : pos + 8 + length]
         if kind == b"IHDR":
             width, height, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", body)
-            if depth != 8 or colour not in (2, 3) or interlace:
+            if depth != 8 or colour not in (2, 3, 6) or interlace:
                 raise ValueError(f"{path}: depth {depth} colour {colour} not handled")
         elif kind == b"PLTE":
             palette = body
@@ -83,7 +83,7 @@ def read_png(path) -> tuple[int, int, list[bytes]]:
             idat += body
         pos += 12 + length
     raw = zlib.decompress(idat)
-    bpp = 3 if colour == 2 else 1
+    bpp = {2: 3, 3: 1, 6: 4}[colour]
     stride = width * bpp
     rows, previous, p = [], bytearray(stride), 0
     for _ in range(height):
@@ -106,6 +106,8 @@ def read_png(path) -> tuple[int, int, list[bytes]]:
         previous = line
         if colour == 3:
             rows.append(b"".join(palette[3 * i : 3 * i + 3] for i in line))
+        elif colour == 6:  # RGBA: the alpha is dropped (krom's pictures are opaque)
+            rows.append(b"".join(line[x : x + 3] for x in range(0, stride, 4)))
         else:
             rows.append(bytes(line))
     return width, height, rows
