@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Seeded one-line faults: each copied into a fresh copy of src/ (new timestamps), the M1
+gate run against the copy (``N64_SRC``), and each must be caught (methodology: a gate that
+cannot fail proves nothing).
+
+    python3 scripts/seeded_faults.py --python .venv-pypy/bin/python
+
+The gate per fault: the unit tests; the PI DMA dumps (needs ``EMU_TOOLS_GPL``, skipped with
+a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's IPL3 checks
+1 MiB loaded by PI DMA). Under two minutes on PyPy.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+FAULTS = [
+    (
+        "PI DMA length off by one",
+        "pi.py",
+        "self._dma_from_cart((value & 0xFFFFFF) + 1, now)",
+        "self._dma_from_cart((value & 0xFFFFFF) + 2, now)",
+    ),
+    (
+        "9th bit dropped",
+        "rdram.py",
+        "return 0 if where is None else where[0].hidden[where[1]]",
+        "return 0",
+    ),
+    (
+        "MI interrupt mask inverted",
+        "mi.py",
+        "return bool(self.interrupt & self.mask)",
+        "return bool(self.interrupt & ~self.mask & 0x3F)",
+    ),
+    (
+        "PI DMA counting bug removed (first block written whole)",
+        "pi.py",
+        "count = base + end - start",
+        "count = size",
+    ),
+    (
+        "RDRAM: a disabled chip still answers",
+        "rdram.py",
+        "if not (chip.enabled and self._sin(index)):",
+        "if not self._sin(index):",
+    ),
+]
+
+
+def gate(src: Path, python: str) -> list[str]:
+    """The checks that failed (empty: the fault was not caught)."""
+    env = dict(os.environ, N64_SRC=str(src), PYPY_GC_NURSERY="1M")
+    failed = []
+    checks = [("unit tests", [python, "-m", "pytest", "-q", "-x", str(ROOT / "tests")])]
+    if os.environ.get("EMU_TOOLS_GPL"):
+        checks.append(("PI DMA dumps", [python, str(ROOT / "validation/pi_dma_dumps.py")]))
+    checks.append(
+        ("Dillon basic", [python, str(ROOT / "validation/run_dillon.py"), "--one", "basic.z64"])
+    )
+    for name, command in checks:
+        done = subprocess.run(
+            ["nice", "taskset", "-c", "0-19,21-31", "timeout", "600", *command],
+            capture_output=True, text=True, env=env, cwd=ROOT, check=False,
+        )  # fmt: skip
+        if done.returncode or " FAIL" in done.stdout:
+            failed.append(name)
+    return failed
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--python", default=sys.executable)
+    args = parser.parse_args()
+    clean = gate(ROOT / "src", args.python)
+    if clean:
+        print(f"the unmutated tree fails: {clean}")
+        return 2
+    if not os.environ.get("EMU_TOOLS_GPL"):
+        print("note: EMU_TOOLS_GPL unset, the PI DMA dumps are not part of this run")
+    caught = 0
+    for name, module, old, new in FAULTS:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            shutil.copytree(ROOT / "src", src, copy_function=shutil.copy)  # fresh timestamps
+            path = src / "n64_python" / module
+            text = path.read_text()
+            if text.count(old) != 1:
+                print(f"{name}: the line to mutate is not unique in {module}")
+                return 2
+            path.write_text(text.replace(old, new))
+            failed = gate(src, args.python)
+        caught += bool(failed)
+        print(f"{'caught' if failed else 'MISSED'}: {name} ({', '.join(failed) or 'no check'})")
+    print(f"{caught} / {len(FAULTS)} caught")
+    return 0 if caught == len(FAULTS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

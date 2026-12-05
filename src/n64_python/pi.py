@@ -18,16 +18,19 @@ RDRAM misalignment, lengths 1-383, every distance to a 2 KiB RDRAM page end; the
 "Internal process" is the same reading, DOC). An internal 128-byte buffer; blocks:
 
 - The buffer is filled from index ``p``: the RDRAM misalignment (DRAM_ADDR & 7) at the
-  start, and it stays there, block after block, until a block reaches the buffer's end;
-  from then on ``p`` is 0. A block is the smallest of the remaining length, 128 - p and
+  start; it stays there, block after block, until a block's fill passes the buffer's
+  first doubleword (p + size > 8); from then on ``p`` is 0. So a first block cut short by
+  the RDRAM page within its first doubleword leaves the next block 128 - p long, with a
+  hole of ``p`` bytes after it (TEST ROM: RDRAM offsets 0x7FA, 0x7FC, 0x7FE). A block is the smallest of the remaining length, 128 - p and
   the bytes left in the RDRAM page; the cart side reads whole halfwords, so an odd block
   fetches one byte more and the cart address advances by the even length.
-- While ``p`` is the misalignment ("first-block" mode) the RDRAM write is masked to start
-  at index ``p`` but its length is counted from the aligned doubleword (the wiki's
-  counting bug), so it ends at ``size`` bytes past DRAM_ADDR & ~7 -- one byte further
-  when the block's halfword fetch reaches the buffer's last byte. Out of that mode an odd
-  block writes its extra fetched byte.
-- After every block, DRAM_ADDR becomes (DRAM_ADDR & ~7) + p + size rounded up to 8.
+- The first block's RDRAM write is masked to start at index ``p`` but its length is
+  counted from the aligned doubleword (the wiki's counting bug), so it ends ``size`` bytes
+  past DRAM_ADDR & ~7, one byte further when the block's halfword fetch reaches the
+  buffer's last byte. Every later block writes what it fetched from DRAM_ADDR on, an odd
+  block's extra byte included.
+- After every block, DRAM_ADDR becomes (DRAM_ADDR & ~7) + size rounded up to 8: the
+  length counted from the aligned doubleword again, whatever ``p`` is.
 - PI_WR_LEN reads back 0x7F, or 0x7F minus the misalignment when the transfer was one
   block of at most 8 bytes (TEST ROM; the wiki says "smaller than 8 bytes": the dumps
   include 8). The dumps show nothing about lengths above 383 or other domains' timings.
@@ -67,9 +70,13 @@ HALF_PCLOCKS_PER_RCP = 3
 
 #: FITTED to n64_pi_dma_test's tick ranges with the default domain-1 timing (LAT 0x40,
 #: PWD 0x12, PGS 7, RLS 3), the only timing the dumps hold: RCP cycles per block beyond the
-#: bus strobes, and per transfer. validation/pi_dma_dumps.py --timing.
-BLOCK_OVERHEAD = 18
-START_OVERHEAD = 40
+#: strobes, and per transfer. A grid over 0-158 (start) x 0-78 (block) cycles put 24,509
+#: of the 24,512 cases inside the ROM's own tolerance at 50 and 0 (validation/
+#: pi_dma_dumps.py --timing). The start cost includes the test's own measuring code (its
+#: register writes and polling between the two Count reads), which the board cannot
+#: separate from the PI: so it is a fit of what the ROM sees, not of the PI alone.
+BLOCK_OVERHEAD = 0
+START_OVERHEAD = 50
 
 BUFFER = 128
 RDRAM_PAGE = 0x800
@@ -212,11 +219,12 @@ class PI:
                 self._deposit(dram, data[:fetch])
             cycles += self._block_cycles(cart, fetch // 2)
             cart = (cart + fetch) & 0xFFFFFFFF
-            dram = (base + p + size + 7) & ~7 & 0xFFFFFF
+            dram = (base + size + 7) & ~7 & 0xFFFFFF  # counted from the aligned base too
             remaining -= size
             blocks += 1
-            if p + size >= BUFFER:
-                p, first = 0, False
+            first = False
+            if p + size > 8:
+                p = 0
         self.regs[DRAM_ADDR], self.regs[CART_ADDR] = dram, cart
         self.len_readback = 0x7F - misalign if (blocks == 1 and length <= 8) else 0x7F
         self.dma_until = now + cycles * HALF_PCLOCKS_PER_RCP
