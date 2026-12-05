@@ -32,3 +32,17 @@ into the public domain under the Unlicense; credited here though no notice is re
 
 Facts from the pinned revisions (`scripts/pinned_wiki.json`) are cited page by page in the
 modules; no text is copied.
+
+## nemu64-test (MIT)
+
+`tests/test_m2a.py` and `src/n64_python/sp.py` restate facts (expected values) from
+nemu64-test's hardware-run programs (`src/tests/rsp/registers.rs`, `src/tests/rsp/mod.rs`,
+`src/tests/sp_memory/dma.rs`, commit 9a8b9f7); no code is copied.
+
+    Copyright (c) 2021 lemmy-64, MIT License
+
+## krom's N64 tests (Unlicense)
+
+`validation/run_krom.py`, `validation/run_krom_rsp.py` and `src/n64_python/sp.py` use the
+programs' screen layouts and DMAAlignment-SP's expected register values (PeterLemon/N64,
+commit 7085543), released under the Unlicense; credited here though no notice is required.

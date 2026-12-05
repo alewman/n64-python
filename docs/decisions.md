@@ -49,4 +49,18 @@ Counts: 10 taken (provisional), 3 Aubrey.
 | The VI counts lines from the moment it is turned on; FIELD stays 0 | vi.py | HYPOTHESIS | krom's VI tests, M3 |
 | IPL2's other general registers are 0 at the IPL3's entry | boot.py | HYPOTHESIS (MAME shows checksum intermediates) | the player-supplied PIF ROM run (M7) |
 | The PIF's command bits are acknowledged at once | regfiles.py | HYPOTHESIS | M5's joybus judges |
-| SP DMA completes at once; RSP halted at power-on | sp.py | HYPOTHESIS / OBSERVED (MAME) | M2 |
+| SP DMA completes at once; RSP halted at power-on | sp.py | HYPOTHESIS / OBSERVED (MAME) | M2 (still open after M2a: below) |
+
+## Chip-level choices made in M2a (each provisional, each in sp.py)
+
+| Choice | Evidence | What would settle it |
+| --- | --- | --- |
+| The RSP executes one instruction per RCP cycle (3 half-PClocks), from the time of the CLR_HALT write | DOC (the RCP clock), HYPOTHESIS (one a cycle: rsp-python rung 6 adds dual issue and stalls) | nemu64-test `rsp_timing`; M6 |
+| The RSP is brought to the CPU's time after every CPU instruction and before every CPU access to RCP space, not before RDRAM accesses | design (the order of record); HYPOTHESIS that no program sees the RSP's DMA into RDRAM one CPU instruction late | a program racing the CPU against an RSP DMA into RDRAM |
+| SP DMA completes at once: DMA_BUSY and DMA_FULL never set, no second transfer queued | HYPOTHESIS ("about 3.7 bytes per PClock" is DOC, not modelled) | nemu64-test `timing`; M6 |
+| After a multi-row DMA, RAMADDR has no SKIP added after the last row | TEST ROM (krom DMAAlignment-SP-FROM's expected value; capture unverified) | the same program on a console |
+| The semaphore clears on any write, whatever the value | TEST ROM (nemu64-test registers.rs) over DOC ("behaves normally on writes") | settled for the programs we hold |
+| COP0 c16-c31 alias c0-c15 | HYPOTHESIS (rsp-python decisions.md P7) | a program that reads c16-c31 on a console |
+| Single step halts after each instruction; its two reported bugs (branches, MFC0 writing (PC+4)/4, MTC0 lost) are not modelled | DOC for the mode; the bugs DOC but unattributed | a single-step probe program |
+| SP_PC reads the core's PC even while the RSP runs (DOC: garbage); IBIST reads 0 | HYPOTHESIS | not needed by any judge |
+| CPU and RSP accesses to SP memory never collide (the order of record serialises them) | HYPOTHESIS (DOC: the CPU usually wins a collision) | M2b, a collision probe |

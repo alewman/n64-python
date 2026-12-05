@@ -2,8 +2,9 @@
 # The RSP, from the board's side
 
 The RSP is a CPU (a cut-down MIPS scalar core with a vector unit as COP2), so by the CPU
-rule it gets its own core: **rsp-python** (`../rsp-python`, Phase 0 documents
-only, written beside this board's). This page is the board's half of the boundary.
+rule it gets its own core: **rsp-python** (`../rsp-python`, pinned in pyproject.toml; its
+rung 1, the scalar unit, runs on this board since M2a). This page is the board's half of
+the boundary; `src/n64_python/sp.py` is its code.
 
 ## What the board owns
 

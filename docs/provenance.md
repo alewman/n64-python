@@ -29,9 +29,22 @@ nothing from them is used beyond `sp`, which MAME's register snapshot also shows
 **No GPL, LGPL or other closed-box source was opened** during M1. No emulator source other
 than ares's two RDRAM files (ISC) was open while code was written.
 
+## What was read while writing M2a (2026-12-04, era3-29)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Signal Processor/Interface" rev 5376, "/CPU Core" rev 5539 (pinned in rsp-python) | CC BY-SA 4.0 | facts (SP_STATUS layouts, DMA rules, double buffering, SP_PC), cited in sp.py | clean |
+| nemu64-test `src/tests/rsp/registers.rs`, `mod.rs` (PCRegMasking, ParallelRunning), `op_break.rs`, `src/tests/sp_memory/dma.rs` (9a8b9f7) | MIT | read for their expected values (facts from hardware-run programs), restated in `tests/test_m2a.py` in this repository's own form; nothing copied | cite (NOTICE.md) |
+| krom's RSPTest .asm files (CPU, MEM/IMEM, DMAAlignment-SP, LIB/N64_RSP.INC) (PeterLemon/N64 7085543) | Unlicense | the programs' layout (result areas, final `Loop:`) and DMAAlignment-SP's expected register values | clean |
+| rsp-python (sibling, MIT, same family) | MIT | pinned core | clean |
+
+**Not opened:** `reference/src/rsp-ruination` (no licence; rsp-python rung 4's detector,
+LICENCE-ISSUES row 43); ares and cen64 (permissive detectors, not needed); MAME; any GPL
+emulator. No emulator source was open while M2a's code was written.
+
 ## Author respect
 
-No fact, constant, rule or verdict in M1 comes through a set-aside lineage (furrtek and his
+No fact, constant, rule or verdict in M1 or M2a comes through a set-aside lineage (furrtek and his
 lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
 docs/sources.md "set aside (author's wishes)").
 
@@ -39,8 +52,9 @@ docs/sources.md "set aside (author's wishes)").
 
 - `reference/` is git-ignored; `reference/src/n64_pi_dma_test` (unlicensed) moved aside to
   `/data/backup/n64-python-reference-unlicensed-2026-12-04/` and its pin removed
-  (LICENCE-ISSUES row 43); `reference/src/rsp-ruination` (unlicensed, M2's judge) is still
-  on disk, unused by M1: M2 moves it to emu-tools-gpl the same way.
+  (LICENCE-ISSUES row 43); `reference/src/rsp-ruination` (unlicensed, rsp-python rung 4's
+  detector) is still on disk, unused and unopened by M1 and M2a: it moves to emu-tools-gpl
+  the same way when rung 4 starts.
 - `reference/build/nemu64-test-9a8b9f7.z64` (MIT, built here; libdragon's IPL3, Unlicense) is
   ignored, never committed.
 - `provenance_check.py` (pcengine-python) was not run in M1: the repository stays local until

@@ -32,7 +32,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | M | Content | Exit test |
 | --- | --- | --- |
 | M1 | the bus responder (memory-map.md, incl. freezes and open bus), RDRAM with the 9th bit, PI serving a ROM (DMA and direct, the measured corners), MI, a functional boot (HLE IPL1-2, real IPL3 or libdragon's), a frame-buffer reader | vr4300-python rungs 1-2 pass through it; n64_pi_dma_test's dumps reproduced exactly; nemu64-test `cart_memory`, `rdram`, `mi`, `startup` |
-| M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
+| M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit (M2a: the SP interface and the scalar unit, done 2026-12-04; M2b on: the vector unit by rsp-python's rungs) | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
 | M3 | VI (scan-out with the filters) and AI | krom's VI-dependent tests against their photos; the VI errata as test cases |
 | M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
 | M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM | mimi, n64_controller_test, SaveTest-N64; nemu64-test `pif_memory` |
@@ -68,6 +68,33 @@ doubleword (a first block cut short by the RDRAM page inside its first doublewor
 the next block 128 - p long and a p-byte hole); only block 0 has the counting bug; the
 "0x7F minus the misalignment" readback holds for one-block transfers of up to 8 bytes
 (the wiki says "smaller than 8").
+
+## M2a results (2026-12-04, era3-29)
+
+Measured on the tree of `d8cb90d` ([status.md](status.md)), PyPy 7.3.23, 4 jobs. M2 is split:
+**M2a** is the SP interface and rsp-python's scalar unit (its rung 1); M2b-M2e follow the
+core's rungs 2-6 (vector unit, then the RSP's timing with M6).
+
+| Judge | What runs | Result |
+| --- | --- | --- |
+| krom's RSPTest/CPU (14 ROMs) | the boot, then the CPU DMAs RSP code to IMEM, writes operands to DMEM, sets SP_PC, starts the RSP (CLR_HALT), and while it prints its labels the RSP computes, stores to DMEM and BREAKs; the CPU then reads DMEM and prints each result with PASS or FAIL | **14 / 14 PASS**; **14 / 14** match their picture's verdict text (`validation/run_krom_rsp.py`) |
+| krom's RSPTest/MEM/IMEM | RSP code started at 0xFF8 (a J at 0xFFC whose delay slot is IMEM 0x000) and at 0xFFC (the PC wrapping to 0x000) | **PASS**, pixel-identical |
+| krom's RSPTest/DMAAlignment-SP-FROM, -TO | SP DMA alone: unaligned SP and RDRAM addresses and lengths, latched addresses invisible until a length write, a second length write reusing them, COUNT and SKIP | **2 / 2 PASS**, pixel-identical (pictures line-doubled) |
+| nemu64-test `rsp` (scalar), `sp_memory` | not run | no runner yet (era3-28); restated as unit tests (rsp-python `tests/test_scalar.py`, this repository's `tests/test_m2a.py`) |
+| M1's judges | as M1 | unchanged: 26 / 26, 44 / 45, 24,512 / 24,512 |
+| Seeded faults | `scripts/seeded_faults.py` | **13 / 13 caught** (8 new on the SP side; the RSP core's own 10 / 10 are rsp-python's) |
+
+What these settled (TEST ROM unless marked): after an SP DMA of several rows, RAMADDR reads
+one past the last byte of the last row, with no SKIP after it (DMAAlignment-SP-FROM, 0x20438
+after three rows of 8 with SKIP 16 from 0x20400); SKIP's low three bits are not stored (its
+SKIP 2 and SKIP 4 rows give the same data as SKIP 0); RDLEN and WRLEN read the same value
+after a transfer, 0xFF8 with COUNT 0 and SKIP kept (DOC; DMAAlignment-SP's 0x01000FF8). What
+they could not settle: anything about time. Every RSPTest/CPU program gives the RSP
+thousands of cycles before the CPU reads DMEM, and RSPIMEM's two dozen CPU cycles are still
+more than its five RSP instructions need under the board's placeholder bus costs; the DMA
+programs poll DMA_BUSY, which the board never sets. The RSP's speed relative to the CPU
+(one instruction per RCP cycle) and SP DMA's duration stay HYPOTHESIS until nemu64-test's
+`rsp_timing` and `timing` groups run (M6).
 
 ### nemu64-test build (decision 10)
 

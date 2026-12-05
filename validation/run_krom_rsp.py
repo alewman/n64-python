@@ -23,10 +23,10 @@ Verdicts:
 - the picture beside each program (``RSPCPUADD.png`` ...): the same area's text in the
   picture against ours, as its sequence of distinct pixel lines (run_krom.py's
   ``result_column``: runs of identical lines collapsed, trailing blank lines dropped, so a
-  picture that repeats a line and sits a line lower from there on, as RSPCPUADD.png does
-  at y = 40, still compares by its PASS and FAIL words), and the exact pixel match row by
-  row. As for CPUTest (run_krom.py), the pictures are the author's expected screens, tier
-  3, capture unverified.
+  picture that repeats a line and sits lower from there on, as RSPCPUADD.png does from
+  y = 40 and RSPCPUOR.png from y = 120, still compares by its PASS and FAIL words), and
+  the exact pixel match row by row. As for CPUTest (run_krom.py), the pictures are the
+  author's expected screens, tier 3, capture unverified.
 
     python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python    # all 17, 4 jobs
     python3 validation/run_krom_rsp.py --one CPU/ADD/RSPCPUADD.N64 --png out.png
