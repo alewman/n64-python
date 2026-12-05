@@ -55,8 +55,23 @@ TEST ROM, capture unverified, docs/validation.md).
   RSP's effects in time order. A CPU access to RDRAM is not a sync point: the RSP's DMA
   into RDRAM is seen at most one CPU instruction late (HYPOTHESIS that nothing depends on
   that; the -fast tiers' sync points come from this list: domains-and-speed.md).
-  Collisions between the CPU and the RSP in DMEM/IMEM (DOC: the CPU usually wins) are not
-  modelled: the order of record serialises them (M2b).
+- **CPU/RSP collisions in DMEM and IMEM** (M2b; the rule lives in ``BoardRSP`` and
+  ``SPInterface.sync`` and nowhere else). DOC (Interface rev 5376, "DMEM and IMEM"): the
+  memory is single-ported with no arbiter; when both processors access it at the same time
+  "typically ... VR4300 wins the race, so the RSP write is lost, or the RSP read returns the
+  same data read by the VR4300 (even if the address was different)". Here (HYPOTHESIS for
+  every timing and width detail, chosen as the simplest reading): a CPU access to SP memory
+  while the RSP runs happens at the CPU's time; the RSP instruction whose RCP cycle holds
+  that time (the next one the board steps, since ``sync`` has run every one completed by
+  then) collides if it uses the same bank: in DMEM, each of its byte writes is lost and each
+  of its byte reads returns the CPU's word's byte in the same lane (``address & 3``); in
+  IMEM, its fetch returns the CPU's word. The CPU's access proceeds as if alone. Only the
+  CPU's last access in that cycle counts. Not modelled: the access's real cycle within the
+  RSP's pipeline (rung 6), the CPU's bus timing (M6), a CPU access during an SP DMA moving
+  the DMA's address (transfers are instantaneous here), the RDP's XBUS reads (M4). What
+  would settle it: a console program that races a CPU store against an RSP loop of loads
+  and stores at known cycles (nemu64-test ``sp_memory`` does not, as far as its sources
+  show; no hardware here).
 """
 
 from __future__ import annotations
@@ -73,6 +88,49 @@ STATUS_IO_BUSY, STATUS_SSTEP, STATUS_INTBREAK = 16, 32, 64
 #: Half-PClocks per RSP instruction: one RCP cycle (DOC), one instruction a cycle until
 #: rsp-python's rung 6 (HYPOTHESIS).
 RSP_CYCLE = 3
+
+
+class BoardRSP(RSP):
+    """The RSP core with its instruction fetch and DMEM accesses taken by the board, for
+    the collision rule (module notes). ``collision`` is ``None``, or the colliding CPU
+    access ``(time, bank, offset, word)`` while the board steps the instruction it meets."""
+
+    def __init__(self, dmem, imem, cop0_read, cop0_write, on_break) -> None:
+        super().__init__(dmem, imem, cop0_read, cop0_write, on_break)
+        self.collision = None
+
+    def _fetch(self, pc: int) -> int:
+        c = self.collision
+        if c is not None and c[1] == IMEM:
+            return c[3]  # the RSP's read returns the CPU's data (DOC)
+        imem = self.imem
+        return (imem[pc] << 24) | (imem[pc + 1] << 16) | (imem[pc + 2] << 8) | imem[pc + 3]
+
+    def _dmem_read8(self, address: int) -> int:
+        c = self.collision
+        if c is not None and c[1] == DMEM:
+            return (c[3] >> (24 - 8 * (address & 3))) & 0xFF  # the CPU's data (DOC)
+        return self.dmem[address & 0xFFF]
+
+    def _dmem_read16(self, address: int) -> int:
+        return (self._dmem_read8(address) << 8) | self._dmem_read8(address + 1)
+
+    def _dmem_read32(self, address: int) -> int:
+        return (self._dmem_read16(address) << 16) | self._dmem_read16(address + 2)
+
+    def _dmem_write8(self, address: int, value: int) -> None:
+        c = self.collision
+        if c is not None and c[1] == DMEM:
+            return  # the RSP's write is lost (DOC)
+        self.dmem[address & 0xFFF] = value & 0xFF
+
+    def _dmem_write16(self, address: int, value: int) -> None:
+        self._dmem_write8(address, value >> 8)
+        self._dmem_write8(address + 1, value)
+
+    def _dmem_write32(self, address: int, value: int) -> None:
+        self._dmem_write16(address, value >> 16)
+        self._dmem_write16(address + 2, value)
 
 
 class SPInterface:
@@ -93,7 +151,8 @@ class SPInterface:
         self.semaphore = 0
         self.dpc = None  # the DPC registers (c8-c15), wired by the board
         self.time = 0  # the RSP's time, in half-PClocks
-        self.rsp = RSP(self.dmem, self.imem, self.cop0_read, self.cop0_write, self.on_break)
+        self.cpu_access = None  # the CPU's last SP memory access while the RSP ran (M2b)
+        self.rsp = BoardRSP(self.dmem, self.imem, self.cop0_read, self.cop0_write, self.on_break)
 
     # -- the RSP in the timeline -------------------------------------------------------------
 
@@ -105,9 +164,15 @@ class SPInterface:
         rsp = self.rsp
         t = self.time
         while t + RSP_CYCLE <= now:
+            c = self.cpu_access
+            if c is not None:  # the collision rule (module notes): in this cycle or never
+                self.cpu_access = None
+                if t <= c[0] < t + RSP_CYCLE:
+                    rsp.collision = c
             t += RSP_CYCLE
             self.time = t
             rsp.step()
+            rsp.collision = None
             if self.status & STATUS_HALTED:
                 break
             if self.status & STATUS_SSTEP:  # single step: halt after one instruction (DOC)
@@ -125,16 +190,26 @@ class SPInterface:
     # -- memory, from the CPU side ---------------------------------------------------------
 
     def read_word(self, paddr: int) -> int:
-        self.sync(self.now())
-        bank = self.mem[(paddr >> 12) & 1]
+        now = self.now()
+        self.sync(now)
+        which = (paddr >> 12) & 1
+        bank = self.mem[which]
         offset = paddr & 0xFFC
-        return int.from_bytes(bank[offset : offset + 4], "big")
+        value = int.from_bytes(bank[offset : offset + 4], "big")
+        if not self.status & STATUS_HALTED:
+            self.cpu_access = (now, which, offset, value)  # the collision rule
+        return value
 
     def write_word(self, paddr: int, value: int) -> None:
-        self.sync(self.now())
-        bank = self.mem[(paddr >> 12) & 1]
+        now = self.now()
+        self.sync(now)
+        which = (paddr >> 12) & 1
+        bank = self.mem[which]
         offset = paddr & 0xFFC
-        bank[offset : offset + 4] = (value & 0xFFFFFFFF).to_bytes(4, "big")
+        value &= 0xFFFFFFFF
+        bank[offset : offset + 4] = value.to_bytes(4, "big")
+        if not self.status & STATUS_HALTED:
+            self.cpu_access = (now, which, offset, value)  # the collision rule
 
     # -- registers from the CPU (0x04040000, mirror mask 0x7FFE0; SP_PC at 0x04080000) ----
 
@@ -263,4 +338,4 @@ class SPInterface:
         self.dma_length = 0xFF8 | (value & 0xFF800000)  # COUNT 0, SKIP kept (DOC)
 
 
-__all__ = ["RSP_CYCLE", "SPInterface"]
+__all__ = ["RSP_CYCLE", "BoardRSP", "SPInterface"]

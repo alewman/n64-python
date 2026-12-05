@@ -4,11 +4,14 @@
 CPU uploads RSP code by SP DMA, starts the RSP, and prints what the RSP left in DMEM; their
 verdicts are read from the frame buffer, as validation/run_krom.py reads CPUTest's.
 
-The smoke list (era3-29), 17 programs: RSPTest/CPU (all 14: ADD, ADDU, AND, NOR, OR, SUB,
-SUBU, XOR and the six shifts; the RSP code uses only the scalar unit), RSPTest/MEM/IMEM
-(the PC wrapping in IMEM, a delay slot across the wrap) and the two DMAAlignment-SP
-programs (SP DMA only: no RSP code runs). CP2 and XBUS need the vector unit and the RDP
-(rsp-python rungs 2-5, n64-python M4) and are not run here.
+The smoke list, 20 programs: RSPTest/CPU (all 14: ADD, ADDU, AND, NOR, OR, SUB, SUBU, XOR
+and the six shifts; the RSP code uses only the scalar unit), RSPTest/MEM/IMEM (the PC
+wrapping in IMEM, a delay slot across the wrap) and the two DMAAlignment-SP programs (SP DMA
+only: no RSP code runs), era3-29's 17 (M2a); and RSPTest/CP2/LOADSTORE's LTV (LTV and STV),
+LWV (LWV and SWV) and TransposeMatrix (LTV and SWV as the transpose idiom), era3-42's 3
+(M2b, rsp-python rung 2). Not run: LOADSTORE/TransposeMatrixVMOV (its RSP code is VMOV,
+rsp-python rung 5), the rest of CP2 (the vector unit's computational rows, rungs 3-5) and
+XBUS (the RDP, M4).
 
 Each program ends in ``Loop: j Loop; nop`` (their .asm files); the run stops the first time
 the PC reaches it (run_krom.py's ``final_loop``), then reads the frame buffer at VI_ORIGIN.
@@ -17,7 +20,8 @@ Verdicts:
 - our screen: the red (FAIL, 0xFF0000) and green (PASS, 0x008000) 8x8 text cells in the
   family's result area (the .asm files: CPU from x = 512, below the header line; IMEM from
   x = 256 on its two result lines, y = 32 and 56, since its red test titles reach past
-  x = 256 on the lines above them; DMAAlignment from x = 536, the two verdict columns at
+  x = 256 on the lines above them; CP2 from x = 576, the "Test Result" column, from
+  y = 24 below the header line; DMAAlignment from x = 536, the two verdict columns at
   SCREEN_X - 104 and SCREEN_X - 64, where a mismatching hash is printed in red); a
   program passes when the area has no red cell and at least one green;
 - the picture beside each program (``RSPCPUADD.png`` ...): the same area's text in the
@@ -28,7 +32,7 @@ Verdicts:
   the exact pixel match row by row. As for CPUTest (run_krom.py), the pictures are the
   author's expected screens, tier 3, capture unverified.
 
-    python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python    # all 17, 4 jobs
+    python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python    # all 20, 4 jobs
     python3 validation/run_krom_rsp.py --one CPU/ADD/RSPCPUADD.N64 --png out.png
 
 The ROMs are read in place from ``KROM_N64`` (default: this repository's git-ignored
@@ -53,7 +57,12 @@ FAMILIES = {
     "CPU": (480, 64, 2, None),
     "MEM": (240, 32, 2, (4, 7)),
     "DMAAlignment-SP": (240, 67, 1, None),
+    "CP2": (480, 72, 3, None),
 }
+
+#: RSPTest/CP2 programs whose RSP code the core runs (rsp-python rung 2: moves, loads and
+#: stores; LQV/SQV around them). TransposeMatrixVMOV waits for VMOV (rung 5).
+CP2_SMOKE = ("LOADSTORE/LTV", "LOADSTORE/LWV", "LOADSTORE/TransposeMatrix")
 
 
 def rsptest_dir() -> Path:
@@ -65,6 +74,8 @@ def smoke_list() -> list[str]:
     roms = sorted(str(p.relative_to(base)) for p in (base / "CPU").glob("**/*.N64"))
     roms += sorted(str(p.relative_to(base)) for p in (base / "MEM").glob("**/*.N64"))
     roms += sorted(str(p.relative_to(base)) for p in (base / "DMAAlignment-SP").glob("*.N64"))
+    for name in CP2_SMOKE:
+        roms += sorted(str(p.relative_to(base)) for p in (base / "CP2" / name).glob("*.N64"))
     return roms
 
 

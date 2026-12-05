@@ -9,8 +9,9 @@ cannot fail proves nothing).
 The gate per fault: the unit tests; the PI DMA dumps (needs ``EMU_TOOLS_GPL``, skipped with
 a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's IPL3 checks
 1 MiB loaded by PI DMA); krom's RSPCPUADD and RSPIMEM through the board (M2a: SP DMA, the
-RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's (sp.py); the RSP
-core's own faults are rsp-python's scripts/seeded_faults.py. About four minutes on PyPy.
+RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18 M2b's (sp.py:
+the collision rule and the RSP's accesses through the board); the RSP core's own faults are
+rsp-python's scripts/seeded_faults.py. About six minutes on PyPy.
 """
 
 from __future__ import annotations
@@ -103,6 +104,37 @@ FAULTS = [
         "sp.py",
         "            if t and not c:\n                s |= bit",
         "            if t:\n                s |= bit",
+    ),
+    # M2b (era3-42): the collision rule in SP memory, and the RSP's accesses through the board
+    (
+        "collision: the RSP's write is not lost",
+        "sp.py",
+        "            return  # the RSP's write is lost (DOC)\n",
+        "            pass\n",
+    ),
+    (
+        "collision: the RSP's read returns memory, not the CPU's data",
+        "sp.py",
+        "            return (c[3] >> (24 - 8 * (address & 3))) & 0xFF  # the CPU's data (DOC)",
+        "            return self.dmem[address & 0xFFF]",
+    ),
+    (
+        "collision: the RSP's fetch ignores the CPU's IMEM access",
+        "sp.py",
+        "            return c[3]  # the RSP's read returns the CPU's data (DOC)",
+        "            pass",
+    ),
+    (
+        "collision met one RSP instruction late",
+        "sp.py",
+        "                if t <= c[0] < t + RSP_CYCLE:",
+        "                if t - RSP_CYCLE <= c[0] < t:",
+    ),
+    (
+        "the RSP's memory accesses bypass the board (the plain core)",
+        "sp.py",
+        "        self.rsp = BoardRSP(self.dmem,",
+        "        self.rsp = RSP(self.dmem,",
     ),
 ]
 
