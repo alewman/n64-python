@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 """krom's CPUTest programs (PeterLemon/N64 7085543, Unlicense) through the whole board,
 their verdicts read from the frame buffer: the CPU folder (45 ROMs, rung 1) and, with
-``--folder CP0`` or ``--folder Exceptions``, the 2 + 17 programs of vr4300-python's rung 2.
+``--folder CP0`` or ``--folder Exceptions``, the 2 + 17 programs of vr4300-python's rung 2;
+with ``--folder CP1``, the 46 programs of its rung 3 (COP1FullMode and the FPUCompare
+matrices print tables of values, so their verdict is the whole screen against the picture).
 
 Each program prints a table of cases, each ending in PASS (green) or FAIL (red), then
 waits in its final ``Loop:`` (every CPUTest program ends ``Loop: ... j Loop; nop``: their
@@ -61,7 +63,17 @@ LAUNCHER_ENTRYHI = 0xFFFFFFFFDEF5E0AB & 0xC00000FFFFFFE0FF
 #: The first cell column of each folder's PASS/FAIL words (the .asm files: CPU x = 512,
 #: Exceptions x = 340, COP0Cause x = 252; COP0Register prints them at x = 88 and 252 and
 #: has no red labels).
-VERDICT_COLUMN = {"CPU": 64, "Exceptions": 42, "CP0/COP0Cause": 31, "CP0/COP0Register": 0}
+VERDICT_COLUMN = {
+    "CPU": 64,
+    "Exceptions": 42,
+    "CP0/COP0Cause": 31,
+    "CP0/COP0Register": 0,
+    "CP1": 64,
+}
+#: CP1 programs that print a table of values instead of PASS/FAIL words (COP1FullMode's
+#: registers; FPUCompare's FCR31 after each compare, coloured red when C is 0 and green
+#: when it is 1): their verdict is the whole screen against their picture.
+TABLES = ("COP1FullMode", "FPUCompare-")
 
 
 def launcher_state(cpu) -> None:
@@ -205,6 +217,12 @@ def one(
             f"; picture green {len(theirs['green'])} red {len(theirs['red'])}"
             f" verdict-text {'MATCH' if same_text else 'DIFFER'}; rows identical {exact}/{ph}"
         )
+        table = folder == "CP1" and any(t in rel for t in TABLES)
+        if table:
+            # a table of values (TABLES): every line of the screen against the picture
+            same_text = pw == width and exact == ph
+            text = text.replace(f"{rel} {verdict}", f"{rel} {'PASS' if same_text else 'FAIL'}")
+            text += " (table: whole screen)"
         if not same_text:
             text = text.replace(f"{rel} {verdict}", f"{rel} FAIL")
     return text + f" ({machine.instructions} instructions)"
@@ -218,10 +236,11 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--timeout", type=int, default=5400)
     parser.add_argument("--python", default=sys.executable)
-    parser.add_argument("--folder", default="CPU", choices=("CPU", "CP0", "Exceptions"))
+    parser.add_argument("--folder", default="CPU", choices=("CPU", "CP0", "Exceptions", "CP1"))
     parser.add_argument(
         "--no-launcher", action="store_true", help="CP0/Exceptions: no launcher state"
     )
+    parser.add_argument("--only", nargs="*", help="ROMs whose path contains one of these")
     args = parser.parse_args()
     if args.one:
         print(one(args.one, args.png, args.limit, args.folder, not args.no_launcher))
@@ -229,6 +248,8 @@ def main() -> int:
     base = krom_dir() / "CPUTest" / args.folder
     roms = sorted(str(p.relative_to(base)) for p in base.glob("*/*.[Nn]64"))
     roms += sorted(str(p.relative_to(base)) for p in base.glob("*/*/*.[Nn]64"))
+    if args.only:
+        roms = [r for r in roms if any(o in r for o in args.only)]
     extra = ["--folder", args.folder] + (["--no-launcher"] if args.no_launcher else [])
     argv = [
         [args.python, __file__, "--one", rom, "--limit", str(args.limit), *extra] for rom in roms
