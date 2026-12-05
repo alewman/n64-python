@@ -150,6 +150,7 @@ class Bus:
             upper = self.mi.upper
             return self.rdram.read_register(paddr & ~3, upper), RCP_SCLOCKS
         if paddr < 0x05000000:
+            self.sp.sync(self.now())  # the RSP brought to the CPU's time (machine.py)
             return self._rcp_read(paddr & ~3), RCP_SCLOCKS
         if PIF_ROM_BASE <= paddr < 0x1FD00000:
             if PIF_RAM_BASE <= paddr < PIF_RAM_BASE + 64:
@@ -166,6 +167,7 @@ class Bus:
                 self.mi.repeat_done()
             return RCP_SCLOCKS
         if paddr < 0x05000000:
+            self.sp.sync(self.now())  # the RSP brought to the CPU's time (machine.py)
             self._rcp_write(paddr & ~3, word)
             return RCP_SCLOCKS
         if PIF_ROM_BASE <= paddr < 0x1FD00000:

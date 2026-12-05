@@ -8,7 +8,9 @@ cannot fail proves nothing).
 
 The gate per fault: the unit tests; the PI DMA dumps (needs ``EMU_TOOLS_GPL``, skipped with
 a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's IPL3 checks
-1 MiB loaded by PI DMA). Under two minutes on PyPy.
+1 MiB loaded by PI DMA); krom's RSPCPUADD and RSPIMEM through the board (M2a: SP DMA, the
+RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's (sp.py); the RSP
+core's own faults are rsp-python's scripts/seeded_faults.py. About four minutes on PyPy.
 """
 
 from __future__ import annotations
@@ -54,6 +56,54 @@ FAULTS = [
         "if not (chip.enabled and self._sin(index)):",
         "if not self._sin(index):",
     ),
+    (
+        "BREAK does not set HALT and BROKE",
+        "sp.py",
+        "self.status |= STATUS_HALTED | STATUS_BROKE",
+        "self.status |= 0",
+    ),
+    (
+        "BREAK raises the SP interrupt without INTBREAK",
+        "sp.py",
+        "        if self.status & STATUS_INTBREAK:\n            self.mi.raise_(MI_SP)",
+        "        if True:\n            self.mi.raise_(MI_SP)",
+    ),
+    (
+        "the RSP never runs (sync does nothing)",
+        "sp.py",
+        "        while t + RSP_CYCLE <= now:",
+        "        while t + RSP_CYCLE <= now and False:",
+    ),
+    (
+        "SP DMA skips after the last row too",
+        "sp.py",
+        "        self.dma_ramaddr = ram\n",
+        "        self.dma_ramaddr = (ram + skip) & 0xFFFFF8 if count > 1 else ram\n",
+    ),
+    (
+        "SP DMA addresses not latched (a written SPADDR reads back at once)",
+        "sp.py",
+        "            self.next_spaddr = value & 0x1FF8  # bit 12 selects IMEM (DOC)",
+        "            self.next_spaddr = self.dma_spaddr = value & 0x1FF8",
+    ),
+    (
+        "SP DMA crosses from DMEM into IMEM",
+        "sp.py",
+        "                sp = (sp + 8) & 0xFF8",
+        "                sp = (sp + 8) & 0x1FF8",
+    ),
+    (
+        "semaphore: a read does not set it",
+        "sp.py",
+        "        self.semaphore = 1\n        return value",
+        "        return value",
+    ),
+    (
+        "SP_STATUS: set and clear together set the flag",
+        "sp.py",
+        "            if t and not c:\n                s |= bit",
+        "            if t:\n                s |= bit",
+    ),
 ]
 
 
@@ -67,6 +117,11 @@ def gate(src: Path, python: str) -> list[str]:
     checks.append(
         ("Dillon basic", [python, str(ROOT / "validation/run_dillon.py"), "--one", "basic.z64"])
     )
+    for rom in ("CPU/ADD/RSPCPUADD.N64", "MEM/IMEM/RSPIMEM.N64"):
+        checks.append(
+            (f"krom {rom.split('/')[-1]}",
+             [python, str(ROOT / "validation/run_krom_rsp.py"), "--one", rom])
+        )  # fmt: skip
     for name, command in checks:
         done = subprocess.run(
             ["nice", "taskset", "-c", "0-19,21-31", "timeout", "600", *command],

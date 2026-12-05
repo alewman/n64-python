@@ -6,16 +6,16 @@ build-backend = "hatchling.build"
 [project]
 name = "n64-python"
 version = "0.1.0.dev0"
-description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1)"
+description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1), the SP interface and the RSP (M2a)"
 readme = "README.md"
 # The floor is the newest Python PyPy supports (3.11); raise it when PyPy does.
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "alewman" }]
-# vr4300-python is local (no remote yet): it is pinned by commit in [tool.n64-python] below
-# and installed from the sibling checkout with git+file by scripts/setup_env.py, so no
-# machine path is written here.
-dependencies = ["vr4300-python"]
+# vr4300-python and rsp-python are local (no remotes yet): each is pinned by commit in
+# [tool.n64-python] below and installed from its sibling checkout with git+file by
+# scripts/setup_env.py, so no machine path is written here.
+dependencies = ["vr4300-python", "rsp-python"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff==0.16.8"]
@@ -24,6 +24,8 @@ dev = ["pytest>=8", "ruff==0.16.8"]
 # The core this board is built and gated against (decision 1; handoff-brief "The import
 # boundary"). Repin by changing this line and re-running scripts/setup_env.py.
 vr4300-python = "03e5131be20f60a9c31e29cff842a5b8ecd6058a"
+# The RSP core (M2a: its rung 1, the scalar unit).
+rsp-python = "9794500a35e6f01c80798656bd55dbaf9c95b4cc"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/n64_python"]

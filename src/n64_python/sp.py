@@ -1,27 +1,67 @@
 # SPDX-License-Identifier: MIT
-"""The SP interface's board side, as much as M1 needs: DMEM and IMEM, the SP registers,
-SP DMA (M2 completes it, with the RSP core).
+"""The SP interface, the board's side of the RSP (M2a): DMEM and IMEM, the SP registers (to
+the CPU at 0x04040000 and 0x04080000, to the RSP as COP0 c0-c7, with the DPC registers as
+c8-c15), SP DMA, HALT/BROKE/single-step, the SP interrupt through the MI, and the RSP core
+(rsp-python, pinned in pyproject.toml) stepped in the board's timeline.
 
-Source: n64brew: Reality Signal Processor/Interface, Memory map (pinned revisions,
-CC BY-SA 4.0, facts only, tier 3).
-
-Why it is here before M2: every boot runs through it. IPL2 leaves IPL3 in DMEM and the
-CPU runs it from there (DOC: Initial Program Load); IPL3s halt the RSP, clear its
-interrupt and wipe DMEM/IMEM, and libdragon's open IPL3 does that with SP DMA (DOC:
-nemu64-test's README, "the bootcode will run a RSP DMA ..."). The RSP itself does not run
-in M1: it stays halted (SP_STATUS.HALTED set at power-on: HYPOTHESIS, MAME 0.285 reads
-SP_STATUS 1 at the IPL3's entry, OBSERVED).
+Sources: n64brew "Reality Signal Processor/Interface" rev 5376 and "Memory map" (pinned
+revisions, CC BY-SA 4.0, facts only, tier 3: DOC); nemu64-test ``src/tests/rsp`` (MIT,
+9a8b9f7; programs run on consoles: TEST ROM, facts only) where it decides a rule; krom's
+RSPTest ``DMAAlignment-SP`` (Unlicense; its expected values in the source and its picture:
+TEST ROM, capture unverified, docs/validation.md).
 
 - DMEM 0x04000000 and IMEM 0x04001000, 4 KiB each, mirrored over 0x04000000-0x0403FFFF
   (DOC). CPU accesses are 32-bit (the RCP rule, bus.py).
-- SP DMA: 8-byte aligned addresses and lengths (the low 3 bits ignored, DOC); RDLEN
-  RDRAM to SP memory, WRLEN SP memory to RDRAM; ``count`` rows of ``length`` bytes with
-  ``skip`` between rows on the RDRAM side; the SP side wraps within its 4 KiB bank (DOC).
-  The transfer is done at once and the registers read as after it (HYPOTHESIS for the
-  timing, M6: "about 3.7 bytes per PClock" is DOC and not modelled yet).
+- SP_STATUS: written as set/clear pairs; both bits of a pair, or neither, leave the flag
+  (DOC; TEST ROM: nemu64-test registers.rs, for the interrupt, INTBREAK, the signals and
+  HALT). CLR_BROKE clears BROKE; SET_INTR and CLR_INTR raise and lower the MI's SP line.
+- BREAK sets HALTED and BROKE, and raises the SP interrupt if INTBREAK is set (DOC). The RSP
+  can halt itself by writing SET_HALT through c4, which leaves BROKE clear (TEST ROM:
+  registers.rs, its lessons).
+- SP_SEMAPHORE: a read returns the bit and sets it; any write clears it, whatever the value
+  (TEST ROM: registers.rs ``SemaphoreRegisterCPUOnly``, writes of 0, 1 and 0xFFFFFFFF all
+  read back 0 then 1; the wiki's "behaves normally on writes" read as DOC is overruled on
+  this observable). The CPU and the RSP share it (TEST ROM: the same file).
+- SP_PC (0x04080000) is the core's PC: written, the core takes bits 11-2 and discards its
+  pending branch (DOC); read, the next instruction's address (DOC: garbage while running;
+  here the core's PC, HYPOTHESIS). IBIST (0x04080004) reads 0 (HYPOTHESIS: M2b).
+- **Single step** (SSTEP): the RSP halts itself after each instruction (DOC). The two bugs
+  the wiki reports (branches sometimes wrong; MFC0 writing (PC+4)/4, MTC0 lost) are not
+  modelled (HYPOTHESIS: no program we hold depends on them; a probe that single-steps an
+  MFC0 would settle the second).
+- **SP DMA** (DOC unless marked): RDLEN RDRAM to SP memory, WRLEN SP memory to RDRAM;
+  8-byte units (the low 3 bits of addresses and lengths are not stored); ``COUNT + 1`` rows
+  of ``LENGTH + 1`` bytes rounded up to 8, ``SKIP`` bytes between rows on the RDRAM side
+  only; the SP side wraps within its 4 KiB bank (never crosses to the other bank); RDRAM
+  addresses are 24 bits. SPADDR and RAMADDR are double-buffered: a written value waits
+  until a length register starts a transfer, and reads give the current (or last) transfer's
+  addresses (DOC; TEST ROM: krom DMAAlignment-SP-FROM, "If only RDRAM/SPMEM is written to,
+  the values aren't visible when read", and its double write, which reuses the latched
+  addresses). After a transfer the addresses read one past the last byte moved, with no
+  SKIP after the last row (TEST ROM: DMAAlignment-SP-FROM, RAMADDR 0x20438 after three
+  rows of 8 with SKIP 16 from 0x20400), and both length registers read the same value,
+  ``0xFF8`` with COUNT 0 and SKIP kept (DOC; TEST ROM: nemu64-test
+  ``SPRegisterReadAccessOnRSP`` reads 0xFF8 from both after a read transfer).
+  **Timing**: a transfer is done at once, so DMA_BUSY, DMA_FULL and the queue of a second
+  transfer are never seen (HYPOTHESIS for the timing, M6: "about 3.7 bytes per PClock" is
+  DOC and not modelled yet). DMA past the installed RDRAM reads zeros and drops writes
+  (rdram.py; DOC: nemu64-test's README on its IPL3).
+- **The RSP in the timeline** (the order of record): the RSP runs at the RCP's clock,
+  62.5 MHz (DOC), one instruction a cycle until rsp-python's rung 6 adds the pipeline
+  (HYPOTHESIS). Board time is the VR4300's half-PClocks; one RCP cycle is 3 of them (DOC:
+  PClock 93.75 MHz = 1.5 x 62.5 MHz). ``sync(now)`` runs every RSP instruction that
+  completes by ``now``; the machine calls it after every CPU instruction, and the bus before
+  every CPU access to RCP space (SP memory and registers, MI, DP...), so the CPU sees the
+  RSP's effects in time order. A CPU access to RDRAM is not a sync point: the RSP's DMA
+  into RDRAM is seen at most one CPU instruction late (HYPOTHESIS that nothing depends on
+  that; the -fast tiers' sync points come from this list: domains-and-speed.md).
+  Collisions between the CPU and the RSP in DMEM/IMEM (DOC: the CPU usually wins) are not
+  modelled: the order of record serialises them (M2b).
 """
 
 from __future__ import annotations
+
+from rsp_python import RSP
 
 from .mi import SP as MI_SP
 
@@ -30,46 +70,119 @@ DMEM, IMEM = 0, 1
 STATUS_HALTED, STATUS_BROKE, STATUS_DMA_BUSY, STATUS_DMA_FULL = 1, 2, 4, 8
 STATUS_IO_BUSY, STATUS_SSTEP, STATUS_INTBREAK = 16, 32, 64
 
+#: Half-PClocks per RSP instruction: one RCP cycle (DOC), one instruction a cycle until
+#: rsp-python's rung 6 (HYPOTHESIS).
+RSP_CYCLE = 3
+
 
 class SPInterface:
-    def __init__(self, rdram, mi) -> None:
+    def __init__(self, rdram, mi, now=lambda: 0) -> None:
         self.rdram = rdram
         self.mi = mi
-        self.mem = (bytearray(0x1000), bytearray(0x1000))  # DMEM, IMEM
-        self.status = STATUS_HALTED
+        self.now = now
+        self.dmem = bytearray(0x1000)
+        self.imem = bytearray(0x1000)
+        self.mem = (self.dmem, self.imem)
+        self.status = STATUS_HALTED  # HYPOTHESIS: MAME 0.285 reads 1 at IPL3's entry
+        # DMA: the latched (written) addresses, and the current/last transfer's registers
+        self.next_spaddr = 0
+        self.next_ramaddr = 0
         self.dma_spaddr = 0
         self.dma_ramaddr = 0
-        self.dma_rdlen = 0
-        self.dma_wrlen = 0
+        self.dma_length = 0  # what RDLEN and WRLEN both read
         self.semaphore = 0
-        self.pc = 0
+        self.dpc = None  # the DPC registers (c8-c15), wired by the board
+        self.time = 0  # the RSP's time, in half-PClocks
+        self.rsp = RSP(self.dmem, self.imem, self.cop0_read, self.cop0_write, self.on_break)
+
+    # -- the RSP in the timeline -------------------------------------------------------------
+
+    def sync(self, now: int) -> None:
+        """Run the RSP until ``now``: every instruction that completes by then."""
+        if self.status & STATUS_HALTED:
+            self.time = now
+            return
+        rsp = self.rsp
+        t = self.time
+        while t + RSP_CYCLE <= now:
+            t += RSP_CYCLE
+            self.time = t
+            rsp.step()
+            if self.status & STATUS_HALTED:
+                break
+            if self.status & STATUS_SSTEP:  # single step: halt after one instruction (DOC)
+                self.status |= STATUS_HALTED
+                break
+        if self.status & STATUS_HALTED:
+            self.time = now
+
+    def on_break(self) -> None:
+        """BREAK (DOC): HALTED and BROKE, and the SP interrupt if INTBREAK is set."""
+        self.status |= STATUS_HALTED | STATUS_BROKE
+        if self.status & STATUS_INTBREAK:
+            self.mi.raise_(MI_SP)
 
     # -- memory, from the CPU side ---------------------------------------------------------
 
     def read_word(self, paddr: int) -> int:
+        self.sync(self.now())
         bank = self.mem[(paddr >> 12) & 1]
         offset = paddr & 0xFFC
         return int.from_bytes(bank[offset : offset + 4], "big")
 
     def write_word(self, paddr: int, value: int) -> None:
+        self.sync(self.now())
         bank = self.mem[(paddr >> 12) & 1]
         offset = paddr & 0xFFC
         bank[offset : offset + 4] = (value & 0xFFFFFFFF).to_bytes(4, "big")
 
-    # -- registers (0x04040000, mirror mask 0x7FFE0; SP_PC at 0x04080000) -----------------
+    # -- registers from the CPU (0x04040000, mirror mask 0x7FFE0; SP_PC at 0x04080000) ----
 
     def read(self, paddr: int) -> int:
+        now = self.now()
+        self.sync(now)
         if paddr & 0x40000 == 0 and paddr & 0x80000:  # 0x04080000: SP_PC (and IBIST)
-            return self.pc if (paddr & 0x1C) == 0 else 0
-        number = (paddr >> 2) & 7
+            return self.rsp.pc if (paddr & 0x1C) == 0 else 0
+        return self.register(paddr >> 2 & 7)
+
+    def write(self, paddr: int, value: int) -> None:
+        now = self.now()
+        self.sync(now)
+        value &= 0xFFFFFFFF
+        if paddr & 0x40000 == 0 and paddr & 0x80000:
+            if (paddr & 0x1C) == 0:
+                self.rsp.set_pc(value)
+            return
+        self.set_register(paddr >> 2 & 7, value, now)
+
+    # -- the same registers as the RSP's COP0 ---------------------------------------------
+
+    def cop0_read(self, number: int) -> int:
+        """MFC0: c0-c7 the SP registers, c8-c15 the DPC registers (DOC). c16-c31 alias
+        c0-c15 (HYPOTHESIS, rsp-python decisions.md P7: the RSP decodes 5 bits, the
+        register file has 16; a program reading c16 on a console would settle it)."""
+        number &= 15
+        if number < 8:
+            return self.register(number)
+        return self.dpc.read((number - 8) << 2)
+
+    def cop0_write(self, number: int, value: int) -> None:
+        """MTC0: as ``cop0_read``. The DPC registers are storage until M4."""
+        number &= 15
+        if number < 8:
+            self.set_register(number, value, self.time)
+        else:
+            self.dpc.write((number - 8) << 2, value)
+
+    # -- the register file, shared by both sides -------------------------------------------
+
+    def register(self, number: int) -> int:
         if number == 0:
             return self.dma_spaddr
         if number == 1:
             return self.dma_ramaddr
-        if number == 2:
-            return self.dma_rdlen
-        if number == 3:
-            return self.dma_wrlen
+        if number in (2, 3):
+            return self.dma_length  # RDLEN and WRLEN read the same (DOC)
         if number == 4:
             return self.status
         if number in (5, 6):
@@ -78,30 +191,24 @@ class SPInterface:
         self.semaphore = 1
         return value
 
-    def write(self, paddr: int, value: int) -> None:
-        value &= 0xFFFFFFFF
-        if paddr & 0x40000 == 0 and paddr & 0x80000:
-            if (paddr & 0x1C) == 0:
-                self.pc = value & 0xFFC
-            return
-        number = (paddr >> 2) & 7
+    def set_register(self, number: int, value: int, now: int) -> None:
         if number == 0:
-            self.dma_spaddr = value & 0x1FF8  # bit 12 selects IMEM (DOC)
+            self.next_spaddr = value & 0x1FF8  # bit 12 selects IMEM (DOC)
         elif number == 1:
-            self.dma_ramaddr = value & 0xFFFFF8
+            self.next_ramaddr = value & 0xFFFFF8
         elif number == 2:
-            self.dma_rdlen = value
             self._dma(value, to_sp=True)
         elif number == 3:
-            self.dma_wrlen = value
             self._dma(value, to_sp=False)
         elif number == 4:
-            self._write_status(value)
+            self._write_status(value, now)
         elif number == 7:
-            self.semaphore = 0  # writing releases it (DOC: "simply write 0")
+            self.semaphore = 0  # any write releases it (TEST ROM: registers.rs)
+        # DMA_FULL and DMA_BUSY are read-only (DOC)
 
-    def _write_status(self, value: int) -> None:
+    def _write_status(self, value: int, now: int) -> None:
         s = self.status
+        was_halted = s & STATUS_HALTED
         pairs = (  # (clear bit, set bit, status bit)  DOC: SP_STATUS write layout
             (0, 1, STATUS_HALTED),
             (5, 6, STATUS_SSTEP),
@@ -122,37 +229,38 @@ class SPInterface:
             elif c and not t:
                 s &= ~(1 << (7 + n))
         self.status = s
+        if was_halted and not s & STATUS_HALTED:
+            self.time = now  # the RSP starts from the time of the write
         if (value >> 3) & 1 and not (value >> 4) & 1:
             self.mi.lower(MI_SP)
         elif (value >> 4) & 1 and not (value >> 3) & 1:
             self.mi.raise_(MI_SP)
 
     def _dma(self, value: int, *, to_sp: bool) -> None:
+        """One transfer, at once (module notes): the latched addresses become the current
+        ones, ``count`` rows of ``length`` bytes move, the registers read as after it."""
+        self.dma_spaddr = self.next_spaddr
+        self.dma_ramaddr = self.next_ramaddr
         length = (value & 0xFF8) + 8
         count = ((value >> 12) & 0xFF) + 1
         skip = (value >> 20) & 0xFF8
         bank = self.mem[(self.dma_spaddr >> 12) & 1]
         sp = self.dma_spaddr & 0xFF8
         ram = self.dma_ramaddr
-        for _ in range(count):
-            for n in range(0, length, 8):
+        rdram = self.rdram
+        for row in range(count):
+            if row:
+                ram = (ram + skip) & 0xFFFFF8  # SKIP between rows only (TEST ROM, notes)
+            for _ in range(0, length, 8):
                 if to_sp:
-                    word = self.rdram.read(ram + n, 8)
-                    bank[(sp + n) & 0xFF8 : ((sp + n) & 0xFF8) + 8] = word.to_bytes(8, "big")
+                    bank[sp : sp + 8] = rdram.read(ram, 8).to_bytes(8, "big")
                 else:
-                    offset = (sp + n) & 0xFF8
-                    self.rdram.write(ram + n, 8, int.from_bytes(bank[offset : offset + 8], "big"))
-            sp = (sp + length) & 0xFF8
-            ram = (ram + length + skip) & 0xFFFFF8
-        # registers after the transfer (DOC: they advance as the transfer progresses; the
-        # length reads 0xFF8 after it: HYPOTHESIS)
+                    rdram.write(ram, 8, int.from_bytes(bank[sp : sp + 8], "big"))
+                sp = (sp + 8) & 0xFF8
+                ram = (ram + 8) & 0xFFFFF8
         self.dma_spaddr = (self.dma_spaddr & 0x1000) | sp
         self.dma_ramaddr = ram
-        final = 0xFF8 | (value & 0xFF800000) | ((0) << 12)
-        if to_sp:
-            self.dma_rdlen = final
-        else:
-            self.dma_wrlen = final
+        self.dma_length = 0xFF8 | (value & 0xFF800000)  # COUNT 0, SKIP kept (DOC)
 
 
-__all__ = ["SPInterface"]
+__all__ = ["RSP_CYCLE", "SPInterface"]
