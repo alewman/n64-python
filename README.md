@@ -33,6 +33,11 @@ collision rule in SP memory (DOC for what happens, HYPOTHESIS for when). Measure
 `2ea6983`: krom's RSPTest/CP2/LOADSTORE **3 / 3** pixel-identical (LTV, LWV,
 TransposeMatrix), M2a's 17 and M1's judges unchanged; seeded faults 18 / 18.
 
+**M2c (2026-12-04):** rsp-python pinned at `9759b15` (its rung 3: the multiplies, the
+48-bit accumulator, the clamps, VRNDP/VRNDN, VMACQ, VSAR). krom's RSPTest/CP2 VMULF, VMACF,
+VMUDL, VMUDN, VMADL, VMADN and VSAR **7 / 7** pixel-identical; the 20 earlier krom RSP
+programs and M1's judges unchanged ([docs/status.md](docs/status.md)).
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -42,7 +47,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 ```sh
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
-python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a and M2b judges
+python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a, M2b and M2c judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

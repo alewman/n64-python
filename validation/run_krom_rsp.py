@@ -4,14 +4,16 @@
 CPU uploads RSP code by SP DMA, starts the RSP, and prints what the RSP left in DMEM; their
 verdicts are read from the frame buffer, as validation/run_krom.py reads CPUTest's.
 
-The smoke list, 20 programs: RSPTest/CPU (all 14: ADD, ADDU, AND, NOR, OR, SUB, SUBU, XOR
+The smoke list, 27 programs: RSPTest/CPU (all 14: ADD, ADDU, AND, NOR, OR, SUB, SUBU, XOR
 and the six shifts; the RSP code uses only the scalar unit), RSPTest/MEM/IMEM (the PC
 wrapping in IMEM, a delay slot across the wrap) and the two DMAAlignment-SP programs (SP DMA
 only: no RSP code runs), era3-29's 17 (M2a); and RSPTest/CP2/LOADSTORE's LTV (LTV and STV),
 LWV (LWV and SWV) and TransposeMatrix (LTV and SWV as the transpose idiom), era3-42's 3
-(M2b, rsp-python rung 2). Not run: LOADSTORE/TransposeMatrixVMOV (its RSP code is VMOV,
-rsp-python rung 5), the rest of CP2 (the vector unit's computational rows, rungs 3-5) and
-XBUS (the RDP, M4).
+(M2b, rsp-python rung 2); and RSPTest/CP2's VMULF (VMULF, VMULU), VMACF (VMACF, VMACU),
+VMUDL (VMUDL, VMUDM), VMUDN (VMUDN, VMUDH), VMADL (VMADL, VMADM), VMADN (VMADN, VMADH)
+and VSAR (VMADN, VSAR), era3-43's 7 (M2c, rsp-python rung 3). Not run:
+LOADSTORE/TransposeMatrixVMOV (its RSP code is VMOV, rsp-python rung 5), the rest of CP2
+(the vector unit's other computational rows, rungs 4-5) and XBUS (the RDP, M4).
 
 Each program ends in ``Loop: j Loop; nop`` (their .asm files); the run stops the first time
 the PC reaches it (run_krom.py's ``final_loop``), then reads the frame buffer at VI_ORIGIN.
@@ -32,7 +34,7 @@ Verdicts:
   the exact pixel match row by row. As for CPUTest (run_krom.py), the pictures are the
   author's expected screens, tier 3, capture unverified.
 
-    python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python    # all 20, 4 jobs
+    python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python    # all 27, 4 jobs
     python3 validation/run_krom_rsp.py --one CPU/ADD/RSPCPUADD.N64 --png out.png
 
 The ROMs are read in place from ``KROM_N64`` (default: this repository's git-ignored
@@ -60,9 +62,14 @@ FAMILIES = {
     "CP2": (480, 72, 3, None),
 }
 
-#: RSPTest/CP2 programs whose RSP code the core runs (rsp-python rung 2: moves, loads and
-#: stores; LQV/SQV around them). TransposeMatrixVMOV waits for VMOV (rung 5).
-CP2_SMOKE = ("LOADSTORE/LTV", "LOADSTORE/LWV", "LOADSTORE/TransposeMatrix")
+#: RSPTest/CP2 programs whose RSP code the core runs: rsp-python rung 2 (moves, loads and
+#: stores; LQV/SQV around them) and rung 3 (the multiplies and VSAR; each program's RSP
+#: code is LQV, the two multiplies of its name, VSAR, SQV and CFC2). TransposeMatrixVMOV
+#: waits for VMOV (rung 5); the other CP2 programs for rungs 4-5.
+CP2_SMOKE = (
+    "LOADSTORE/LTV", "LOADSTORE/LWV", "LOADSTORE/TransposeMatrix",
+    "VMULF", "VMACF", "VMUDL", "VMUDN", "VMADL", "VMADN", "VSAR",
+)  # fmt: skip
 
 
 def rsptest_dir() -> Path:
