@@ -36,7 +36,9 @@ The effects, each with its source:
 6. **CPU state at the jump** (DOC for the meaning, OBSERVED in MAME 0.285 for the values):
    s3 = 0 (ROM type: cartridge), s4 = 1 (TV type: NTSC), s5 = 0 (reset type: cold),
    s6 = the IPL3 seed, s7 = 0 (version), sp = 0xA4001FF0 (the top of IMEM less 16),
-   t3 = 0xA4000040 (the jump register); Status = 0x34000000 (CU0, CU1, FR). The other
+   t3 = 0xA4000040 (the jump register); Status = 0x34000000 (CU0, CU1, FR); Config's
+   writable bits from IPL1's 0x0006E463 (DOC: Initial Program Load, IPL1 segment 1: K0 = 3,
+   kseg0 cached; BE; found by krom's COP0Register through vr4300-python rung 2). The other
    general registers hold what IPL2's code left in them (MAME shows checksum
    intermediates); they are 0 here: HYPOTHESIS that no IPL3 reads them before writing.
    The PC goes to 0xA4000040, the IPL3's first instruction in DMEM.
@@ -56,6 +58,8 @@ from .cartridge import ROM_BASE, Cartridge
 IPL3_ENTRY = 0xFFFFFFFFA4000040
 SP_BOOT = 0xFFFFFFFFA4001FF0
 STATUS_BOOT = 0x34000000
+CONFIG_BOOT = 0x0006E463  # IPL1's MTC0 Config (DOC); EC stays the core's (read-only)
+CONFIG_WRITABLE = 0x0F00800F  # EP, BE, K0/CU (vr4300-python cp0.py)
 
 # GPR numbers (MIPS ABI names)
 T3, S3, S4, S5, S6, S7, SP = 11, 19, 20, 21, 22, 23, 29
@@ -87,6 +91,7 @@ def functional_boot(machine, cart: Cartridge, *, tv_type: int = 1, preinit_rdram
     cpu.gpr[SP] = SP_BOOT
     cpu.gpr[T3] = IPL3_ENTRY
     cpu.cp0[12] = STATUS_BOOT
+    cpu.cp0[16] = (cpu.cp0[16] & ~CONFIG_WRITABLE) | (CONFIG_BOOT & CONFIG_WRITABLE)
     cpu.pc = IPL3_ENTRY
     if preinit_rdram:
         board.rdram.initialised()

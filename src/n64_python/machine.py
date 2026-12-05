@@ -58,6 +58,8 @@ class N64:
         self.row = row
         self.board = Board(row, self.now)
         self.cpu = VR4300(self.board.bus, prid=row.vr4300_prid)
+        # the MI's line drives the VR4300's Int0 (mi.py); the other pins are not wired (M1)
+        self.board.mi.listener = lambda level: self.cpu.set_interrupt_pins(1 if level else 0)
         self.cartridge: Cartridge | None = None
         self.frozen: Freeze | None = None
         self.instructions = 0

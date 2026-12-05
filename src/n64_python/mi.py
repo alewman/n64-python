@@ -10,9 +10,9 @@ Source: n64brew: MIPS Interface (pinned revision, CC BY-SA 4.0, facts only, tier
 - MI_VERSION: 0x02020102, "most consoles report" it (DOC); a machine-row value.
 - MI_INTERRUPT (read-only) and MI_MASK: six sources, SP SI AI VI PI DP in bits 0-5
   (DOC). Masking gates only the CPU line; unmasking a pending source raises the line at
-  once (DOC: interfaces.md). The line drives the VR4300's Int0; the core takes interrupts
-  from rung 2, so until then the board keeps the line's level (``line``) and a host can
-  read it.
+  once (DOC: interfaces.md). The line drives the VR4300's Int0: every change of the
+  interrupt or mask state calls ``listener`` with the line's level (the machine passes it
+  to the core's ``set_interrupt_pins``, vr4300-python rung 2).
 - The registers decode only the low four address bits (mirror mask 0x1FFFF0, DOC).
 """
 
@@ -36,6 +36,7 @@ class MI:
         self.mode = 0  # bits 0-6 repeat count, 7 repeat, 8 EBus, 9 upper (read layout)
         self.interrupt = 0
         self.mask = 0
+        self.listener = None  # called with the Int0 level whenever it may have changed
 
     # -- the interrupt controller --------------------------------------------------------
 
@@ -46,9 +47,15 @@ class MI:
 
     def raise_(self, source: int) -> None:
         self.interrupt |= source
+        self._changed()
 
     def lower(self, source: int) -> None:
         self.interrupt &= ~source
+        self._changed()
+
+    def _changed(self) -> None:
+        if self.listener is not None:
+            self.listener(self.line)
 
     # -- registers -----------------------------------------------------------------------
 
@@ -77,6 +84,7 @@ class MI:
             for n in range(6):  # pairs: clear in bit 2n, set in bit 2n+1 (DOC)
                 mask = _set_clear(mask, value, set_bit=2 * n + 1, clear_bit=2 * n, target=1 << n)
             self.mask = mask
+            self._changed()
         # MI_VERSION and MI_INTERRUPT are read-only (DOC)
 
     # -- what the bus asks -----------------------------------------------------------------
