@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "n64-python"
+version = "0.1.0.dev0"
+description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1)"
+readme = "README.md"
+# The floor is the newest Python PyPy supports (3.11); raise it when PyPy does.
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "alewman" }]
+# vr4300-python is local (no remote yet): it is pinned by commit in [tool.n64-python] below
+# and installed from the sibling checkout with git+file by scripts/setup_env.py, so no
+# machine path is written here.
+dependencies = ["vr4300-python"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff==0.16.8"]
+
+[tool.n64-python.pins]
+# The core this board is built and gated against (decision 1; handoff-brief "The import
+# boundary"). Repin by changing this line and re-running scripts/setup_env.py.
+vr4300-python = "03e5131be20f60a9c31e29cff842a5b8ecd6058a"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/n64_python"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["reference", "trash"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
