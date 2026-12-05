@@ -51,6 +51,35 @@ DMA timing (done at once: DMA_BUSY and DMA_FULL never seen, no queued second tra
 RSP instruction per RCP cycle, c16-c31 aliasing, CPU/RSP collisions in SP memory not
 modelled, single step's two hardware bugs not modelled, SP_PC readable while running.
 
+## M2b: rsp-python's rung 2 on the board, the CPU/RSP collision rule (era3-42)
+
+Measured on the tree of `2ea6983` (2026-12-04), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
+3 jobs, shared machine (load 25-30). Cores: vr4300-python `03e5131`, rsp-python `4d69e27`
+(its rung 2: the COP2 moves and every vector load and store; `_fetch` for the board).
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| krom's RSPTest/CP2/LOADSTORE: LTV (LTV, STV), LWV (LWV, SWV), TransposeMatrix (the LTV/SWV and STV/LTV transposes) | `python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python` (about 25 s; all 20) | **3 / 3 PASS**, each pixel-identical to its picture (480 / 480 rows) |
+| M2a's 17 krom programs (RSPTest/CPU, MEM/IMEM, DMAAlignment-SP) | the same | **17 / 17 PASS**, 17 / 17 match their pictures' verdict text (13 pixel-identical, as at M2a); all 20: **20 / 20**, 16 pixel-identical |
+| krom's LOADSTORE/TransposeMatrixVMOV, the rest of CP2, XBUS | not run | VMOV and the computational rows (rsp-python rungs 3-5); the RDP (M4) |
+| nemu64-test `op_vector_loads`, `op_vector_stores`, `op_mfc2_mtc2`, `op_cfc2_ctc2`, the scalar `rsp` group | not run on the board | era3-28's `validation/run_nemu64.py` has not landed (checked 2026-12-04). Their expectations run as rsp-python's unit tests on the core (`tests/test_loadstore.py`, 59; `tests/test_scalar.py`, 84) |
+| M1's judges, unchanged | M1's commands above | Dillon **26 / 26**; krom CPUTest **44 / 45** (44 / 44 pictures, 41 pixel-identical); PI DMA **24,512 / 24,512**, timing **24,509 / 24,512** |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **47 passed** (15 M1 + 23 M2a + 9 M2b), CPython 3.14.4 and PyPy |
+| Seeded faults | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python` (about 6 min) | **18 / 18 caught** (M1's 5, M2a's 8, M2b's 5: the RSP's write not lost, its read not the CPU's data, its fetch ignoring the CPU's IMEM access, the collision one instruction late, the plain core bypassing the board) |
+
+What M2b built: `BoardRSP` in `sp.py` (the core's `_fetch` and `_dmem_*` overridden: DMEM
+accesses of every width, the vector unit's byte by byte, go through the board) and the
+collision rule (decisions.md, "Chip-level choices made in M2b"); the CP2 family in
+`validation/run_krom_rsp.py`; rsp-python repinned; `reference/src/rsp-ruination` moved
+aside unopened and its pin dropped (LICENCE-ISSUES row 43, the MIT half).
+
+Verified versus assumed: verified are krom's LOADSTORE verdicts and pictures (tier 3,
+capture unverified) on the board, and nemu64-test's rung-2 facts on the core. Assumed: the
+collision rule's timing (the RSP instruction in the CPU access's RCP cycle) and byte lanes
+(HYPOTHESIS; no program we hold races the two processors in SP memory, and every judge
+above reads DMEM only after the RSP halts), the RSP's DMEM access width (rsp-python P13),
+everything about DMA and RSP timing (M6).
+
 ## Environment
 
 ```sh
@@ -62,7 +91,8 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 
 The cores: vr4300-python pinned at `03e5131` (its `ad92786` plus CACHE with no effect until
 rung 4, a fix this board raised: a 6102 IPL3 stops at its first CACHE otherwise);
-rsp-python pinned at `9794500a35e6f01c80798656bd55dbaf9c95b4cc` (rung 1, the scalar unit).
+rsp-python pinned at `4d69e27cc2feb001a8a66c29ae885fb85a93076e` (rung 2: the scalar unit, the
+COP2 moves, the vector loads and stores; M2b).
 krom's RSPTest is read from this repository's `reference/src/krom-n64` (vr4300-python's copy
 has none), or `KROM_N64`.
 
@@ -86,18 +116,25 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   an interface corner to raise with vr4300-python when nemu64-test's memory tests run).
 - **vr4300 rung 2's open item** (a load raising Address Error must leave rt unchanged): not
   met by any M1 judge; left to rung 2.
-- `reference/src/rsp-ruination` (no licence): not opened; it is rsp-python rung 4's
-  detector and moves to emu-tools-gpl when that rung starts (LICENCE-ISSUES row 43).
+- `reference/src/rsp-ruination` (no licence): moved aside unopened on 2026-12-04 (M2b) to
+  `/data/backup/n64-python-reference-unlicensed-2026-12-04/rsp-ruination`, its pin dropped;
+  rsp-python rung 4 reads it only through emu-tools-gpl `tools/rsp-ruination` (era3-44).
 - M2a's open corners: SP DMA timing, DMA_BUSY/DMA_FULL and the double-buffered queue (M6
   with nemu64-test `timing`); CPU/RSP collisions in DMEM/IMEM (M2b); single step's bugs;
   the RSP's IBIST register. nemu64-test's `rsp` scalar group and `sp_memory` through
   era3-28's runner when it exists.
+- M2b's open corners: the collision rule's timing and byte lanes (a racing probe would
+  settle them; none held); a CPU access during an SP DMA moving the DMA's address (needs
+  DMA timing, M6); nemu64-test `op_vector_loads`, `op_vector_stores`, `op_mfc2_mtc2`,
+  `op_cfc2_ctc2` and the scalar `rsp` group through the board when era3-28's runner lands
+  (`python3 validation/run_nemu64.py`, not written yet).
 - The bus costs, the RDRAM model's current threshold, U18 and C3: provisional
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
 
-M2b: rsp-python rung 2 (vector moves, loads and stores) on the board, krom RSPTest/CP2
-LOADSTORE, and nemu64-test's `rsp` and `sp_memory` groups once era3-28's runner exists
-(`python3 validation/run_nemu64.py`, not written yet). Then rungs 3-5 (krom CP2, XBUS with
-M4) and the DMA timing (M6).
+M2c: rsp-python rung 3 (multiplies and the accumulator) on the board, krom's RSPTest/CP2
+multiply programs (VMULF, VMACF, VMADL, VMADN, VMUDL, VMUDN...); then rungs 4-5 (the
+rest of CP2, LOADSTORE/TransposeMatrixVMOV with VMOV, rsp-ruination's outputs through
+emu-tools-gpl), XBUS with M4, the RSP and DMA timing with M6. nemu64-test's `rsp` groups
+and `sp_memory` once era3-28's runner exists.

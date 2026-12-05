@@ -27,6 +27,12 @@ RSPTest/MEM/IMEM and both DMAAlignment-SP programs pass (all 17 match their pict
 verdict text); M1's judges unchanged; seeded faults 13 / 13. Decisions:
 [docs/decisions.md](docs/decisions.md). Local git only, no remote.
 
+**M2b (2026-12-04):** rsp-python pinned at `4d69e27` (its rung 2: the COP2 moves and every
+vector load and store), the RSP's DMEM accesses through the board, and the CPU/RSP
+collision rule in SP memory (DOC for what happens, HYPOTHESIS for when). Measured at
+`2ea6983`: krom's RSPTest/CP2/LOADSTORE **3 / 3** pixel-identical (LTV, LWV,
+TransposeMatrix), M2a's 17 and M1's judges unchanged; seeded faults 18 / 18.
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -36,7 +42,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 ```sh
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
-python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a judges
+python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a and M2b judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

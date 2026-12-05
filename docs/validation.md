@@ -18,7 +18,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | krom (PeterLemon/N64): RSPTest, RDPTest, RDRAMTest, Interrupt, PI DMA | 3 | Unlicense | `7085543` | results on screen; pictures beside many ROMs (clean 640x480 images with ImageMagick metadata, 2018-11-03: the author's expected screens; that they are console captures is not shown by the files: two of them, CPUSB and CPUSH, repeat a line as a capture would) | needs the VI picture for VI-dependent tests |
 | libdragon `tests/` and `boot/` | 3 | Unlicense | `e356bf3` | rdpq/RSP/joybus tests run on hardware by its developers; the open IPL3 | its expectations for corner cases are libdragon's |
 | tex_sampling_rom, mimi, n64_controller_test, SaveTest-N64, n64memtest | 3 | MIT, MIT, MIT, Unlicense, Unlicense | see `scripts/pinned_repos.json` | texture sampling, controllers, save detection, RDRAM | |
-| rsp-ruination (Dillonb) | 3 | none stated: run only | `511b838` | RSP vector torture | |
+| rsp-ruination (Dillonb) | 3 | none stated: run only, from emu-tools-gpl `tools/rsp-ruination` (era3-44) through `$EMU_TOOLS_GPL`; not kept here (moved aside unopened 2026-12-04) | `511b838` | RSP vector torture | |
 | Nintendo test programs in No-Intro ("Nintendo 64 Test Cartridge", "64GB Checker", controller testers) | 3 (Nintendo's own) | Nintendo's: run in place, never copied or read | `$NO_INTRO_DIR` | their screens' verdicts | |
 | parallel-rdp | 5 | MIT | `1cecd04` | per-pixel RDP detector | nothing alone |
 | ares `ares/n64` | 5 | ISC | `6e67c8b` | detector for every block | not independent of parallel-rdp for the RDP |
@@ -32,7 +32,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | M | Content | Exit test |
 | --- | --- | --- |
 | M1 | the bus responder (memory-map.md, incl. freezes and open bus), RDRAM with the 9th bit, PI serving a ROM (DMA and direct, the measured corners), MI, a functional boot (HLE IPL1-2, real IPL3 or libdragon's), a frame-buffer reader | vr4300-python rungs 1-2 pass through it; n64_pi_dma_test's dumps reproduced exactly; nemu64-test `cart_memory`, `rdram`, `mi`, `startup` |
-| M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit (M2a: the SP interface and the scalar unit, done 2026-12-04; M2b on: the vector unit by rsp-python's rungs) | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
+| M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit (M2a: the SP interface and the scalar unit, done 2026-12-04; M2b: the vector loads, stores and moves (rsp-python rung 2) and the CPU/RSP collision rule, done 2026-12-04; M2c on: the rest of the vector unit by rsp-python's rungs) | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
 | M3 | VI (scan-out with the filters) and AI | krom's VI-dependent tests against their photos; the VI errata as test cases |
 | M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
 | M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM | mimi, n64_controller_test, SaveTest-N64; nemu64-test `pif_memory` |
@@ -95,6 +95,28 @@ more than its five RSP instructions need under the board's placeholder bus costs
 programs poll DMA_BUSY, which the board never sets. The RSP's speed relative to the CPU
 (one instruction per RCP cycle) and SP DMA's duration stay HYPOTHESIS until nemu64-test's
 `rsp_timing` and `timing` groups run (M6).
+
+## M2b results (2026-12-04, era3-42)
+
+Measured on the tree of `2ea6983` ([status.md](status.md)), PyPy 7.3.23, 3 jobs,
+shared machine. rsp-python pinned at `4d69e27` (its rung 2).
+
+| Judge | What runs | Result |
+| --- | --- | --- |
+| krom's RSPTest/CP2/LOADSTORE/LTV | eight LTVs (elements 0-14, one per 16-byte row) into the register group v0-v7, stored by SQV; then eight STVs from the group back to DMEM | **PASS**, pixel-identical (480 / 480 rows) |
+| krom's RSPTest/CP2/LOADSTORE/LWV | eight LWVs (no effect: the registers keep their LQV data) and eight SWVs at elements 0-14 (each row rotated) | **PASS**, pixel-identical |
+| krom's RSPTest/CP2/LOADSTORE/TransposeMatrix | the transpose idioms: eight LTVs then eight SWVs; eight STVs then seven LTVs | **PASS**, pixel-identical |
+| krom's RSPTest/CP2/LOADSTORE/TransposeMatrixVMOV | not run | its RSP code is VMOV (rsp-python rung 5) |
+| M2a's 17 krom programs | as M2a | unchanged: 17 / 17, all matching their pictures' verdict text |
+| nemu64-test `op_vector_loads`, `op_vector_stores`, `op_mfc2_mtc2`, `op_cfc2_ctc2`, the scalar `rsp` group | not run on the board | era3-28's `validation/run_nemu64.py` has not landed; their expectations are rsp-python's unit tests (`tests/test_loadstore.py`, `tests/test_scalar.py`) on the core |
+| The collision rule | `tests/test_m2b.py` | the board's chosen reading pinned by unit tests (not hardware evidence); four seeded faults on it caught |
+
+What these settled: the LOADSTORE programs judge the rung-2 instructions krom uses (LQV, SQV,
+LTV, STV, LWV, SWV) end to end through SP DMA, the RSP in the timeline and the CPU reading
+DMEM; their pictures agree with nemu64-test's models (rsp-python decisions.md P2, P4). They
+cannot judge the collision rule: every CPU access to DMEM in them comes after the RSP has
+halted. Nothing we hold races the CPU against the RSP in SP memory, so the rule's timing and
+byte lanes stay HYPOTHESIS (decisions.md, "Chip-level choices made in M2b").
 
 ### nemu64-test build (decision 10)
 

@@ -23,7 +23,7 @@ except where marked.
 | r64emu (rasky) | GPL-3.0 | closed box only | |
 | MiSTer N64_MiSTer (Robert Peip) | GPL-3.0 | closed box only (tier 4) | |
 | Dillonb/n64 (dgb-n64) | no licence file | excluded as source; closed box only | |
-| Dillonb/n64-tests, Dillonb/rsp-ruination, rasky/n64_pi_dma_test, Mr-Wiseguy/N64-Cache-Emulation-Tests | no licence stated | run only, nothing committed | test ROMs (not emulators); n64_pi_dma_test's dumps are hardware measurements (facts) |
+| Dillonb/n64-tests, Dillonb/rsp-ruination, rasky/n64_pi_dma_test, Mr-Wiseguy/N64-Cache-Emulation-Tests | no licence stated | run only, nothing committed; the source repositories are not kept in MIT repositories (rasky's and Dillonb's rsp-ruination moved aside 2026-12-04, run from emu-tools-gpl `tools/n64-pi-dma-test` and `tools/rsp-ruination`) | test ROMs (not emulators); n64_pi_dma_test's dumps are hardware measurements (facts) |
 | bigbass1997/n64-tests | BSD-2-Clause | code OK (with notice) | |
 | wermipls/mimi, Ryzee119/n64_controller_test, Mr-Wiseguy/tex_sampling_rom | MIT | code OK (with notice) | test ROMs |
 | meeq/SaveTest-N64, rasky/n64memtest | Unlicense | code OK | test ROMs |

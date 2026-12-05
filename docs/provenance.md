@@ -39,12 +39,23 @@ than ares's two RDRAM files (ISC) was open while code was written.
 | rsp-python (sibling, MIT, same family) | MIT | pinned core | clean |
 
 **Not opened:** `reference/src/rsp-ruination` (no licence; rsp-python rung 4's detector,
-LICENCE-ISSUES row 43); ares and cen64 (permissive detectors, not needed); MAME; any GPL
+LICENCE-ISSUES row 43; moved aside unopened in M2b); ares and cen64 (permissive detectors, not needed); MAME; any GPL
 emulator. No emulator source was open while M2a's code was written.
+
+## What was read while writing M2b (2026-12-04, era3-42)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Signal Processor/Interface" rev 5376, "DMEM and IMEM" | CC BY-SA 4.0 | the collision rule (facts), cited in sp.py and decisions.md | clean |
+| krom's RSPTest/CP2/LOADSTORE .asm files (LTV, LWV, TransposeMatrix, TransposeMatrixVMOV) | Unlicense | the programs' RSP code and where their verdicts print (`validation/run_krom_rsp.py`'s CP2 family) | clean |
+| rsp-python (sibling, MIT, same family) at `4d69e27` | MIT | pinned core; `BoardRSP` overrides its `_fetch` and `_dmem_*` methods | clean |
+
+**Not opened:** rsp-ruination (moved aside unopened), ares, cen64, MAME, any GPL emulator.
+No emulator source was open while M2b's code was written.
 
 ## Author respect
 
-No fact, constant, rule or verdict in M1 or M2a comes through a set-aside lineage (furrtek and his
+No fact, constant, rule or verdict in M1, M2a or M2b comes through a set-aside lineage (furrtek and his
 lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
 docs/sources.md "set aside (author's wishes)").
 
@@ -53,8 +64,11 @@ docs/sources.md "set aside (author's wishes)").
 - `reference/` is git-ignored; `reference/src/n64_pi_dma_test` (unlicensed) moved aside to
   `/data/backup/n64-python-reference-unlicensed-2026-12-04/` and its pin removed
   (LICENCE-ISSUES row 43); `reference/src/rsp-ruination` (unlicensed, rsp-python rung 4's
-  detector) is still on disk, unused and unopened by M1 and M2a: it moves to emu-tools-gpl
-  the same way when rung 4 starts.
+  detector) moved aside unopened to the same folder (`.../rsp-ruination`) by M2b (era3-42,
+  2026-12-04; `mv`, never opened before or while moving) and its pin dropped
+  (`Dillonb/rsp-ruination` `511b8385f922591b976122beeb95a210590d707e`, recorded in the
+  commit message). It is run only from emu-tools-gpl `tools/rsp-ruination` (era3-44)
+  through `$EMU_TOOLS_GPL`; this repository reads only that tool's documented outputs.
 - `reference/build/nemu64-test-9a8b9f7.z64` (MIT, built here; libdragon's IPL3, Unlicense) is
   ignored, never committed.
 - `provenance_check.py` (pcengine-python) was not run in M1: the repository stays local until
