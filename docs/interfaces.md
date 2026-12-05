@@ -34,7 +34,8 @@ tier 3), digested 2026-11-25. Registers are listed by offset from each block's b
   domain 1 from header bytes 1-3; official ROMs use LAT 0x40, PWD 0x12, PGS 7, RLS 3. **No
   page gives a full timing formula** (U3): the board derives one from these definitions plus
   the pinout's ALE minimum widths, and n64_pi_dma_test's timing dumps judge it.
-- **DMA corners (MEASURED by rasky on hardware: `reference/src/n64_pi_dma_test`, dumps for
+- **DMA corners (MEASURED by rasky on hardware: n64_pi_dma_test, read from emu-tools-gpl
+  `tools/n64-pi-dma-test` through `$EMU_TOOLS_GPL`; dumps for
   every misalignment, lengths 1-384, page-end distances 0-128, and timings)**: defined only
   for an 8-aligned RDRAM address, a 2-aligned cart address and an even length; internally a
   128-byte buffer, blocks limited by the remaining length, the 2 KiB RDRAM page and 128;

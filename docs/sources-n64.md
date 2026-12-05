@@ -31,3 +31,11 @@ except where marked.
 | GenericHeroGuy/pif-sm5-rom, UltraCIC_C (jago85), UltraPIF_MCU, jago85/PifChecksum, decompals N64-IPL | transcriptions or disassemblies of Nintendo firmware | excluded | the firmware rule (charter rule 9); the wiki's own IPL1 listing is excluded likewise |
 | n64crc, rasky/chksum64 | not checked | not checked | the IPL3 checksum algorithm; check before use |
 | MAME `n64.zip` (`pifntsc.bin`, `normpnt.rom`, `normslp.rom`) | Nintendo firmware; MAME-dumped RDP tables | run in place only | |
+
+## Met in M1 (era3-12, 2026-12-04): proposed rows
+
+| Source | Terms | Proposed verdict | Notes |
+| --- | --- | --- | --- |
+| nust64 0.4.1 (rust-n64/nust64, crates.io; Luke Stadem) | MIT (crate metadata and LICENSE) | code OK (with notice); a build tool | embeds libdragon's open IPL3 r7 binaries (Unlicense); used once to build nemu64-test |
+| Rust nightly-2026-07-16 with rust-src, LLVM MIPS back end, rust-lld | MIT / Apache-2.0 (with LLVM exception) | build tools | nemu64-test's toolchain |
+| rasky/n64_pi_dma_test | no licence stated | dumps as data, read only from emu-tools-gpl `tools/n64-pi-dma-test` (LICENCE-ISSUES row 43) | no longer kept in `reference/` |

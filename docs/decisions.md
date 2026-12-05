@@ -1,0 +1,52 @@
+<!-- SPDX-License-Identifier: MIT -->
+# Decisions
+
+Where each open decision at the end of [handoff-brief.md](handoff-brief.md) stands, recorded
+2026-12-04 (work-queue task era3-12, M1) so the build never stops to ask. The brief stays
+the Phase 0's record; this file is the current status.
+
+- **taken (provisional)**: a structural or chip-level choice taken by default under
+  Aubrey's rule of 2026-11-12 (take the Phase 0's recommendation, mark it provisional);
+  the row says what would change it.
+- **Aubrey**: a policy question only Aubrey answers; the build proceeds on the stated
+  fallback.
+
+Counts: 10 taken (provisional), 3 Aubrey.
+
+| # | Decision | Status | What the build does |
+| --- | --- | --- | --- |
+| 1 | Names | taken (provisional) | Repository `n64-python`, package `n64_python`, class `N64` with a `MachineRow(region, memory_mib, vr4300_prid, mi_version)` (machine.py); cores `vr4300-python` and `rsp-python`. |
+| 2 | The RSP as its own core | taken (provisional) | `rsp-python` exists (rung 0 at `0725d26`): it is a CPU (the chip rule's CPU exception). The board keeps the SP interface (`sp.py`: DMEM, IMEM, the SP registers, SP DMA) and gives the core a memory object at M2. |
+| 3 | The RDP in the board | taken (provisional) | A board package from M4 (no second user in the family: the chip rule). |
+| 4 | The RDP's modelling level | taken (provisional, M4) | Pixel by pixel with the documented hazards modelled from their one-pixel lags; the corruption tables as data; every "TBC" row HYPOTHESIS. Nothing built in M1. |
+| 5 | Boot | taken (provisional) | **Functional boot first** (B): `boot.py` performs IPL1-IPL2's observable effects; the cartridge's own IPL3 then runs on the core, never read or copied. The player's PIF ROM through `N64_PIF_ROM` (read in place) becomes its judge in M7. A functional IPL3 only later, for speed, in the Rust tiers. |
+| 6 | The 6105 challenge | taken (provisional, M7) | Deferred to M7: look for a clean-room description first; else the player-supplied path, else a named concession. |
+| 7 | Gate without sweeps | taken for this board | Test ROMs plus curated slices started from Rust-tier save states; no library sweep in Python, ever (the board's gate; recorded in docs/validation.md). Whether it becomes an era-3 methodology rule is Aubrey's (the methodology is his document): proposed in the era3-12 report. |
+| 8 | Save-type metadata | taken (provisional, M5) | ares's per-game table with its notice, `SPDX-License-Identifier: MIT AND ISC` on that one data file, the notice in NOTICE.md. Nothing built in M1. |
+| 9 | Transfer Pak | taken (provisional) | After M5, pinning gameboy-python for the GB cartridge. |
+| 10 | nemu64-test build | taken (done 2026-12-04) | Built once in a scratch directory outside every repository (docs/validation.md, "nemu64-test build": the exact command, the toolchain, the ROM's SHA-256); `nust64` 0.4.1 is MIT on crates.io and embeds libdragon's open IPL3 r7 (Unlicense); the toolchain (Rust nightly-2026-07-16, rust-src, LLVM's MIPS back end) is MIT/Apache-2.0. The ROM is kept in git-ignored `reference/build/`, never committed. |
+| 11 | Unlicensed test-ROM repositories in `reference/` | **Aubrey** | Fallback in force: run only, nothing committed. Since 2026-12-04 the family rule (CLAUDE.md; LICENCE-ISSUES row 43) is read as covering unlicensed *source* repositories: rasky's n64_pi_dma_test, which M1 needs, moved to emu-tools-gpl (`tools/n64-pi-dma-test`, read through `$EMU_TOOLS_GPL`); `reference/src/rsp-ruination` (no licence, M2's judge) stays where it is, untouched and unrun, until M2 moves it the same way. Dillon's n64-tests release zip (binaries, no licence) is read in place from vr4300-python's ignored `reference/test-roms/`: whether unlicensed test-ROM *binaries* fall under the rule is the open half of this question. |
+| 12 | Local until M2, then public | **Aubrey** | Local git only, no remote. After M2: a provenance check (provenance.md) and the family's minimal CI, then his call. |
+| 13 | iQue Player, 64DD, Aleck64 | **Aubrey** (later) | Separate boards that pin n64-python, after M7, 64DD first if any. Nothing built. |
+
+## Decisions taken in advance by the M1 brief
+
+- RDRAM 4 MiB (Jumper Pak) by default; 8 MiB is a machine row (`MachineRow(memory_mib=8)`).
+- PI timing: the measured corners of n64_pi_dma_test first (MEASURED by their author), FITTED
+  where they stop (pi.py: two constants fitted to the dumps' tick ranges).
+- The board's sync points as the handoff brief lists them: every non-RDRAM SysAD
+  transaction brings the board's parts to the CPU's time (machine.py, "Order of record").
+
+## Chip-level choices made in M1 (each provisional, each in its module)
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| U18: a normal-mode write sets both 9th bits of each halfword to its bit 0 | rdram.py | OBSERVED (ares 6e67c8b) | a CPU write then an EBus read on a console |
+| RDRAM chips: 2 MiB each, NEC, read data lost in manual current mode below inverted CC 16 | rdram.py | DOC (geometry), HYPOTHESIS (maker, threshold) | libdragon IPL3's debug build on a console prints the per-level accuracy |
+| An odd RDRAM register read without MI upper mode returns 0 | rdram.py | HYPOTHESIS | nemu64-test `rdram` |
+| A 64-bit write to an RCP register stores the first (MSB) word | bus.py | HYPOTHESIS (C3) | nemu64-test memory tests |
+| RCP / bus latencies (4 SClocks a register, 8 a RDRAM word) | bus.py | HYPOTHESIS (U1, U2) | nemu64-test `timing`, M6 |
+| The VI counts lines from the moment it is turned on; FIELD stays 0 | vi.py | HYPOTHESIS | krom's VI tests, M3 |
+| IPL2's other general registers are 0 at the IPL3's entry | boot.py | HYPOTHESIS (MAME shows checksum intermediates) | the player-supplied PIF ROM run (M7) |
+| The PIF's command bits are acknowledged at once | regfiles.py | HYPOTHESIS | M5's joybus judges |
+| SP DMA completes at once; RSP halted at power-on | sp.py | HYPOTHESIS / OBSERVED (MAME) | M2 |

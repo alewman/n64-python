@@ -13,9 +13,9 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | --- | --- | --- | --- | --- | --- |
 | n64brew wiki (50 pages) | 3 | CC BY-SA 4.0: facts only | `scripts/pinned_wiki.json` revisions | register maps, protocols, errata it reports | its "?"/TOVERIFY items; uncited claims stay HYPOTHESIS |
 | Nintendo/SGI SDK documents (RDP Command Summary, RSP Programmer's Guide, programming manual), on ultra64.ca | 2 | Nintendo's copyright, leaked: facts only, cite page | not fetched (links hidden behind scripts) | command formats as designed | hardware errata |
-| n64_pi_dma_test (rasky) hardware dumps | 1 (others' capture) / 3 | none stated: run only, dumps read as data | `fea460b` | every PI DMA alignment/length/page case, timings | RDRAM-to-cart, page-size effects |
+| n64_pi_dma_test (rasky) hardware dumps | 1 (others' capture) / 3 | none stated: dumps read as data, from emu-tools-gpl `tools/n64-pi-dma-test` through `$EMU_TOOLS_GPL` (2026-12-04; no longer in `reference/`) | `fea460b` | every PI DMA alignment/length/page case, timings | RDRAM-to-cart, page-size effects |
 | nemu64-test (thelemmy), n64-systemtest (lemmy-64) | 3 | MIT | `9a8b9f7`, `196f542` | 1,125 tests; for the board: RSP 243, rsp_timing 4, sp_memory 23, cart_memory 23, pif_memory 9, rdram 10, mi 5, rdp 7, startup 2 | built from source only (not built tonight) |
-| krom (PeterLemon/N64): RSPTest, RDPTest, RDRAMTest, Interrupt, PI DMA | 3 | Unlicense | `7085543` | results on screen, hardware photos | needs the VI picture |
+| krom (PeterLemon/N64): RSPTest, RDPTest, RDRAMTest, Interrupt, PI DMA | 3 | Unlicense | `7085543` | results on screen; pictures beside many ROMs (clean 640x480 images with ImageMagick metadata, 2018-11-03: the author's expected screens; that they are console captures is not shown by the files: two of them, CPUSB and CPUSH, repeat a line as a capture would) | needs the VI picture for VI-dependent tests |
 | libdragon `tests/` and `boot/` | 3 | Unlicense | `e356bf3` | rdpq/RSP/joybus tests run on hardware by its developers; the open IPL3 | its expectations for corner cases are libdragon's |
 | tex_sampling_rom, mimi, n64_controller_test, SaveTest-N64, n64memtest | 3 | MIT, MIT, MIT, Unlicense, Unlicense | see `scripts/pinned_repos.json` | texture sampling, controllers, save detection, RDRAM | |
 | rsp-ruination (Dillonb) | 3 | none stated: run only | `511b838` | RSP vector torture | |
@@ -47,3 +47,48 @@ sweep) agreed when M7 begins.
 The RCP's RDRAM arbitration order between simultaneous requesters (U1); the exact
 cycle-level overlap inside the RDP pipeline beyond the wiki's tables; the 6105 challenge
 algorithm without excluded sources (U10); the VI's analogue output and the AI's DAC.
+
+## M1 results (2026-12-04, era3-12)
+
+Measured at the commits named in [status.md](status.md), PyPy 7.3.23 (Python 3.11), 6 jobs,
+`nice taskset -c 0-19,21-31`, on a shared machine.
+
+| Judge | What runs | Result |
+| --- | --- | --- |
+| Dillon's n64-tests (26 ROMs, run only) | the functional boot, the cartridge's 6102 IPL3 on the core (RDRAM enumerated, calibrated and sized by the IPL3 itself: osMemSize 0x400000 in every run), 1 MiB by PI DMA, the IPL3's checksum, then the test to its r30 verdict | **26 / 26 PASS** (`validation/run_dillon.py`) |
+| krom's CPUTest/CPU (45 ROMs) | the same boot, each program to its final `Loop:`, the frame buffer where VI_ORIGIN points | **44 / 45** show only PASS; **44 / 44** of those with a picture match its verdict text (41 pixel-identical, LL_LLD_SC_SCD's picture line-doubled, CPUSB and CPUSH a line lower from y = 40); CPUTIMINGNTSC shows FAIL on every row: classified, a timing program (instructions per VI line) that needs the I-cache (vr4300 rung 4) and the bus costs (M6), which M1 holds as HYPOTHESIS (`validation/run_krom.py`) |
+| n64_pi_dma_test dumps (64 x 383 records) | the PI alone (`n64_python.pi`) with the test's procedure: data, PI_DRAM_ADDR, PI_CART_ADDR, PI_WR_LEN, the 8-byte follow-up | **24,512 / 24,512 identical**; timing **24,509 / 24,512** inside the ROM's own tolerance (two FITTED constants) (`validation/pi_dma_dumps.py --timing`) |
+| nemu64-test `cart_memory`, `rdram`, `mi`, `startup` | built (below); booted on the board | **not run: classified**. The libdragon IPL3 r7 that nust64 embeds stops at its first `SWC1` (DMEM 0xA4000598): the core has no FPU yet (vr4300-python rung 3); nemu64-test's entry then sets the FCSR (`CTC1`) and installs exception handlers that its tests rely on (rung 2). The four groups run when vr4300-python reaches rungs 2-3. |
+| Seeded faults | `scripts/seeded_faults.py` | **5 / 5 caught** (PI DMA length off by one; 9th bit dropped; MI interrupt mask inverted; the PI's first-block counting bug removed; a disabled RDRAM chip answering) |
+
+What the PI dumps settled, beyond the wiki's text (TEST ROM): DRAM_ADDR advances, after
+every block, to the aligned base plus the block's size rounded up to 8; the buffer's start
+index stays at the RDRAM misalignment until a block's fill passes the buffer's first
+doubleword (a first block cut short by the RDRAM page inside its first doubleword leaves
+the next block 128 - p long and a p-byte hole); only block 0 has the counting bug; the
+"0x7F minus the misalignment" readback holds for one-block transfers of up to 8 bytes
+(the wiki says "smaller than 8").
+
+### nemu64-test build (decision 10)
+
+- Licences checked 2026-12-04: `nust64` 0.4.1 on crates.io is MIT (crate SHA-256
+  `2c3a625f3bff9c51862221d1957de32e5eb15d6bf1793a8f8f51c0cd9c53ae6e`, Luke Stadem); it embeds
+  libdragon's open IPL3 r7 (`src/ipl3/ipl3_{prod,dev,compat}.z64`; libdragon is Unlicense)
+  and uses `prod` by default. The toolchain: Rust nightly-2026-07-16 (rustc 1.99.0-nightly
+  d0babd8b6, MIT/Apache-2.0) with `rust-src` (build-std of core and alloc), LLVM's MIPS
+  back end and rust-lld (Apache-2.0 with LLVM exception), nemu64-test's own JSON target.
+  All permissive.
+- Built once, in a scratch directory outside every repository, from a clone of the pinned
+  `reference/src/nemu64-test` at `9a8b9f7d94ee2f6f57d7feed70c98c22cdc30e6c`, unmodified:
+
+  ```sh
+  export RUSTUP_HOME=<scratch>/rustup CARGO_HOME=<scratch>/cargo   # rustup-init, --profile minimal
+  rustup-init -y --no-modify-path --profile minimal --default-toolchain nightly-2026-07-16 -c rust-src
+  cargo +stable install nust64 --version 0.4.1 --locked --root <scratch>/nust64
+  PATH=<scratch>/nust64/bin:$CARGO_HOME/bin:$PATH cargo run --release -j 1   # in the clone
+  ```
+
+  (1 min 37 s on one core.) Output `target/mips-nintendo64-none/release/n64-systemtest.z64`,
+  kept as `reference/build/nemu64-test-9a8b9f7.z64` (git-ignored, never committed):
+  2,608,848 bytes, **SHA-256 `f76f8baec9f9a4bf114e778858d802786d8f6b03a949ff6e7cf59caee2005ffe`**,
+  IPL3 CRC-32 0xB531BDE6 (libdragon r7 `prod`), entry 0x8006A018.
