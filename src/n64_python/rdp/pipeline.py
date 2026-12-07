@@ -407,19 +407,14 @@ def _read_memory(core, dec: Decoded, y: int, x: int):
     16-bit memory), the coverage the alpha bit over the two 9th bits (the even byte's above
     the odd's: HYPOTHESIS)."""
     fmt, size, width, addr = dec.image
-    read = dec.image_read
     if size == 3:
         a = (addr + 4 * (y * width + x)) & 0xFFFFFF
         v = core.read(a, 4)
-        cvg = (v >> 5) & 7 if read else 7
-        return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF], cvg
+        return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF], (v >> 5) & 7
     if size == 2:
         a = (addr + 2 * (y * width + x)) & 0xFFFFFF
         v = core.read(a, 2)
-        if read:
-            cvg = ((v & 1) << 2) | (core.read_hidden(a) << 1) | core.read_hidden(a + 1)
-        else:
-            cvg = 7
+        cvg = ((v & 1) << 2) | (core.read_hidden(a) << 1) | core.read_hidden(a + 1)
         return [((v >> 11) & 31) << 3, ((v >> 6) & 31) << 3, ((v >> 1) & 31) << 3], cvg
     if size == 1:
         a = (addr + y * width + x) & 0xFFFFFF
@@ -493,7 +488,9 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     y, x = line.y, p.x
     fmt, size, width, addr = dec.image
     # every slot of the span reads memory, for the 2-cycle memory lag (decision 4)
-    mem, memcvg = _read_memory(core, dec, y, x)
+    mem, memcvg_raw = _read_memory(core, dec, y, x)
+    # with image_read_en off the memory coverage reads full (DOC)
+    memcvg = memcvg_raw if dec.image_read else 7
     prev_mem = pipe.last_mem
     pipe.last_mem = (mem, memcvg)
     if not mask:
@@ -589,7 +586,8 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     d = _dither_value(dec, x, y)
     cd = dec.cvg_dest
     if cd == 0:
-        wcvg = min(7, cvg + memcvg)
+        # clamp (DOC); OBSERVED (black box): a pixel that is not blended wraps instead
+        wcvg = min(7, cvg + memcvg) if enabled else (cvg + memcvg) & 7
     elif cd == 1:
         wcvg = (cvg + memcvg) & 7
     elif cd == 2:
