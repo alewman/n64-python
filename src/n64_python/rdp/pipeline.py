@@ -133,6 +133,7 @@ class Pipeline:
         # their last value, RH#003's "garbage on the first pixel of the scanline")
         self.last_combined = [0, 0, 0, 0]
         self.last_mem = ([0, 0, 0], 7)
+        self.pixels = 0  # pixels written to a colour image (a count for the runners)
 
     @property
     def pending(self) -> bool:
@@ -614,6 +615,7 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
         wcvg = 7
     else:
         wcvg = memcvg
+    pipe.pixels += 1
     if size == 3:
         if d is not None:
             out = [min(255, (c & ~7) + 8) if (c & 7) > d else c for c in out]
