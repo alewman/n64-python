@@ -80,18 +80,50 @@ def named_cases() -> list[Case]:
     tex16 = b"".join(((y << 8) | (x << 1) | 1).to_bytes(2, "big") for y in range(8)
                      for x in range(8))  # fmt: skip
     for size, color in ((3, 0x11223344), (2, 0xAAAA5555), (1, 0x01020304)):
-        add(f"fill {8 << (size - 1)}-bit", lambda fb, tx, size=size, color=color: [
-            set_scissor(0, 0, 32 << 2, 16 << 2), other_modes(3), color_image(size, 32, fb),
-            fill_color(color), fill_rect_fx(1 << 2, 1 << 2, 13 << 2, 3 << 2), SYNC_PIPE])
-    add("fill scissor", lambda fb, tx: [
-        set_scissor(2 << 2, 1 << 2, 5 << 2, 3 << 2), other_modes(3), color_image(2, 16, fb),
-        fill_color(0xFFFFFFFF), fill_rect_fx(0, 0, 7 << 2, 7 << 2), SYNC_PIPE])
-    add("fill field odd", lambda fb, tx: [
-        set_scissor(0, 0, 16 << 2, 8 << 2, 1, 1), other_modes(3), color_image(2, 16, fb),
-        fill_color(0xFFFFFFFF), fill_rect_fx(0, 0, 3 << 2, 5 << 2), SYNC_PIPE])
-    add("fill fractional", lambda fb, tx: [
-        set_scissor(0, 0, 32 << 2, 16 << 2), other_modes(3), color_image(2, 32, fb),
-        fill_color(0x12345678), fill_rect_fx(5, 6, 30, 23), SYNC_PIPE])
+        add(
+            f"fill {8 << (size - 1)}-bit",
+            lambda fb, tx, size=size, color=color: [
+                set_scissor(0, 0, 32 << 2, 16 << 2),
+                other_modes(3),
+                color_image(size, 32, fb),
+                fill_color(color),
+                fill_rect_fx(1 << 2, 1 << 2, 13 << 2, 3 << 2),
+                SYNC_PIPE,
+            ],
+        )
+    add(
+        "fill scissor",
+        lambda fb, tx: [
+            set_scissor(2 << 2, 1 << 2, 5 << 2, 3 << 2),
+            other_modes(3),
+            color_image(2, 16, fb),
+            fill_color(0xFFFFFFFF),
+            fill_rect_fx(0, 0, 7 << 2, 7 << 2),
+            SYNC_PIPE,
+        ],
+    )
+    add(
+        "fill field odd",
+        lambda fb, tx: [
+            set_scissor(0, 0, 16 << 2, 8 << 2, 1, 1),
+            other_modes(3),
+            color_image(2, 16, fb),
+            fill_color(0xFFFFFFFF),
+            fill_rect_fx(0, 0, 3 << 2, 5 << 2),
+            SYNC_PIPE,
+        ],
+    )
+    add(
+        "fill fractional",
+        lambda fb, tx: [
+            set_scissor(0, 0, 32 << 2, 16 << 2),
+            other_modes(3),
+            color_image(2, 32, fb),
+            fill_color(0x12345678),
+            fill_rect_fx(5, 6, 30, 23),
+            SYNC_PIPE,
+        ],
+    )
 
     def copy16(fb, tx, rect, extra=0):
         return [set_scissor(0, 0, 16 << 2, 16 << 2), other_modes(2, extra),
@@ -100,33 +132,86 @@ def named_cases() -> list[Case]:
 
     add("copy 16-bit", lambda fb, tx: copy16(fb, tx, tex_rect(0, 0, 7, 7, 0, 0, 0, 4 << 10,
                                                              1 << 10)), tex16)  # fmt: skip
-    add("copy formats", lambda fb, tx: copy16(fb, tx, [
-        *tex_rect(0, 0, 3, 3, 0, 2 << 5, 0, 4 << 10, 1 << 9),
-        *tex_rect(4, 0, 7, 1, 0, 0, 3 << 5, 4 << 10, -(1 << 10))]), tex16)
-    add("copy flipped", lambda fb, tx: copy16(fb, tx, tex_rect(0, 0, 7, 1, 0, 0, 0, 1 << 10,
-                                                              1 << 10, flip=True)), tex16)
+    add(
+        "copy formats",
+        lambda fb, tx: copy16(
+            fb,
+            tx,
+            [
+                *tex_rect(0, 0, 3, 3, 0, 2 << 5, 0, 4 << 10, 1 << 9),
+                *tex_rect(4, 0, 7, 1, 0, 0, 3 << 5, 4 << 10, -(1 << 10)),
+            ],
+        ),
+        tex16,
+    )
+    add(
+        "copy flipped",
+        lambda fb, tx: copy16(fb, tx, tex_rect(0, 0, 7, 1, 0, 0, 0, 1 << 10, 1 << 10, flip=True)),
+        tex16,
+    )
     add("copy alpha compare", lambda fb, tx: copy16(fb, tx, tex_rect(0, 0, 7, 3, 0, 0, 0,
                                                     4 << 10, 1 << 10), extra=1),
         bytes.fromhex("1111222233334444") * 16)  # fmt: skip
     palette = b"".join((0x1000 + i).to_bytes(2, "big") for i in range(32))
-    add("copy tlut ci8 ci4", lambda fb, tx: [
-        set_scissor(0, 0, 16 << 2, 16 << 2), other_modes(2, 1 << 47), color_image(2, 16, fb),
-        texture_image(2, 32, tx), set_tile(7, 0, 0, 0x100), load_tlut(7, 0, 31), SYNC_LOAD,
-        texture_image(1, 8, tx + 0x100), set_tile(0, 1, 1, 0), load_tile(0, 0, 0, 7, 0),
-        texture_image(1, 4, tx + 0x200), set_tile(1, 0, 1, 2, fmt=2, palette=1),
-        load_tile(1, 0, 0, 3, 0), SYNC_TILE, set_tile(1, 0, 1, 2, fmt=2, palette=1),
-        *tex_rect(0, 0, 7, 0, 0, 0, 0, 4 << 10, 0), *tex_rect(0, 1, 7, 1, 1, 0, 0, 4 << 10, 0),
-        SYNC_PIPE], palette + bytes(0x100 - len(palette)) + bytes([3, 1, 4, 1, 5, 9, 2, 6])
-        + bytes(0xF8) + bytes([0x01, 0x23, 0x45, 0x67]))
-    add("copy 8-bit image", lambda fb, tx: [
-        set_scissor(0, 0, 32 << 2, 16 << 2), other_modes(2), color_image(1, 32, fb),
-        texture_image(1, 16, tx), set_tile(0, 1, 2, 0), load_tile(0, 0, 0, 15, 3), SYNC_LOAD,
-        *tex_rect(0, 0, 15, 3, 0, 0, 0, 8 << 10, 1 << 10), SYNC_PIPE], bytes(range(64)))
-    add("copy block-loaded 16-bit", lambda fb, tx: [
-        set_scissor(0, 0, 16 << 2, 16 << 2), other_modes(2), color_image(2, 16, fb),
-        texture_image(2, 8, tx), set_tile(0, 2, 0, 0), load_block(0, 0, 0, 63, 1024),
-        SYNC_LOAD, set_tile(0, 2, 2, 0), *tex_rect(0, 0, 7, 7, 0, 0, 0, 4 << 10, 1 << 10),
-        SYNC_PIPE], tex16)
+    add(
+        "copy tlut ci8 ci4",
+        lambda fb, tx: [
+            set_scissor(0, 0, 16 << 2, 16 << 2),
+            other_modes(2, 1 << 47),
+            color_image(2, 16, fb),
+            texture_image(2, 32, tx),
+            set_tile(7, 0, 0, 0x100),
+            load_tlut(7, 0, 31),
+            SYNC_LOAD,
+            texture_image(1, 8, tx + 0x100),
+            set_tile(0, 1, 1, 0),
+            load_tile(0, 0, 0, 7, 0),
+            texture_image(1, 4, tx + 0x200),
+            set_tile(1, 0, 1, 2, fmt=2, palette=1),
+            load_tile(1, 0, 0, 3, 0),
+            SYNC_TILE,
+            set_tile(1, 0, 1, 2, fmt=2, palette=1),
+            *tex_rect(0, 0, 7, 0, 0, 0, 0, 4 << 10, 0),
+            *tex_rect(0, 1, 7, 1, 1, 0, 0, 4 << 10, 0),
+            SYNC_PIPE,
+        ],
+        palette
+        + bytes(0x100 - len(palette))
+        + bytes([3, 1, 4, 1, 5, 9, 2, 6])
+        + bytes(0xF8)
+        + bytes([0x01, 0x23, 0x45, 0x67]),
+    )
+    add(
+        "copy 8-bit image",
+        lambda fb, tx: [
+            set_scissor(0, 0, 32 << 2, 16 << 2),
+            other_modes(2),
+            color_image(1, 32, fb),
+            texture_image(1, 16, tx),
+            set_tile(0, 1, 2, 0),
+            load_tile(0, 0, 0, 15, 3),
+            SYNC_LOAD,
+            *tex_rect(0, 0, 15, 3, 0, 0, 0, 8 << 10, 1 << 10),
+            SYNC_PIPE,
+        ],
+        bytes(range(64)),
+    )
+    add(
+        "copy block-loaded 16-bit",
+        lambda fb, tx: [
+            set_scissor(0, 0, 16 << 2, 16 << 2),
+            other_modes(2),
+            color_image(2, 16, fb),
+            texture_image(2, 8, tx),
+            set_tile(0, 2, 0, 0),
+            load_block(0, 0, 0, 63, 1024),
+            SYNC_LOAD,
+            set_tile(0, 2, 2, 0),
+            *tex_rect(0, 0, 7, 7, 0, 0, 0, 4 << 10, 1 << 10),
+            SYNC_PIPE,
+        ],
+        tex16,
+    )
     return cases
 
 
@@ -243,7 +328,9 @@ def main() -> int:
         print(line)
     same = sum(line.startswith("same") for line in lines)
     tmem_same = ours_tmem == theirs_tmem
-    print(f"{same} / {len(cases)} cases identical; final TMEM {'identical' if tmem_same else 'DIFFERS'}")
+    print(
+        f"{same} / {len(cases)} cases identical; final TMEM {'identical' if tmem_same else 'DIFFERS'}"
+    )
     return 0
 
 

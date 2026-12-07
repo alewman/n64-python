@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Register blocks whose behaviour comes in later milestones, kept as plain storage in M1 so
 that boot code and test programs can write and read them: the SI and PIF RAM (M5), the AI
-(M3), the DP command and span registers (M4).
+(M3), the DPS span-buffer test registers (0x04200000; the DPC command registers are the
+RDP's interface since M4a: rdp/interface.py).
 
 Sources: n64brew: Serial Interface, PIF-NUS, Audio Interface, Reality Display Processor/
 Interface (pinned revisions, CC BY-SA 4.0, facts only, tier 3). What each block does here
