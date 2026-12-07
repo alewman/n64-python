@@ -187,7 +187,9 @@ facts taken from parallel-rdp are tagged OBSERVED where used.
 
 ## M4b as built (era3-47, 2026-12-07)
 
-1- and 2-cycle mode, in four new modules of `src/n64_python/rdp/` and the core's dispatch:
+1- and 2-cycle mode, in four new modules of `src/n64_python/rdp/` and the core's dispatch
+(the era3-47 modules described here were replaced on 2026-12-07 by the clean-room rewrite
+below, with the same interface and the same parts; its internal structure is its own):
 
 - `raster.py`: the triangle words decoded (edges, shade, texture, Z), rectangles as
   left-major triangles, the edge walker (`span`: a line's four quarter-line edges in eighths
