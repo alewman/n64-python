@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: MIT
+"""The per-pixel units of 1- and 2-cycle mode (M4b, clean-room rewrite of 2026-12-07): the
+colour combiner, the alpha fixups, the dither matrices, the blender, the coverage write, Z
+compression and the depth test.
+
+Evidence. n64brew "Reality Display Processor/Commands" (Set Combine Mode, Set Other Modes,
+Set Primitive Depth, Set Convert, Set Key) and "/Pipeline" (pinned revisions, CC BY-SA 4.0,
+facts only, tier 3) give the equations, the inputs and their order: (A - B) * C + D with the
+1 input valued 256 and 256-383 saturating, 384-511 overflowing; the dither matrices; the
+blender's p * a + m * b, divided by a + b on anti-aliased edges, alphas reduced to their top
+5 bits; the coverage modes; the Z modes; Z as 18 bits stored in a 14-bit floating form with
+a 4-bit dz. Bits n64brew does not give were found by probing parallel-rdp (MIT) as a black
+box (its source was not read): tagged ``OBSERVED (black box)``, fidelity to that
+implementation, not a console measurement.
+"""
+
+from __future__ import annotations
+
+#: Set Combine Mode's fields: (shift, width) (DOC)
+COMBINE_FIELDS = {
+    "rgb_a0": (52, 4), "rgb_c0": (47, 5), "alpha_a0": (44, 3), "alpha_c0": (41, 3),
+    "rgb_a1": (37, 4), "rgb_c1": (32, 5), "rgb_b0": (28, 4), "rgb_b1": (24, 4),
+    "alpha_a1": (21, 3), "alpha_c1": (18, 3), "rgb_d0": (15, 3), "alpha_b0": (12, 3),
+    "alpha_d0": (9, 3), "rgb_d1": (6, 3), "alpha_b1": (3, 3), "alpha_d1": (0, 3),
+}  # fmt: skip
+
+
+def combine_fields(word: int, cycle: int) -> tuple[int, int, int, int, int, int, int, int]:
+    """One cycle's selectors: (rgb a, b, c, d, alpha a, b, c, d)."""
+    out = []
+    for name in ("rgb_a", "rgb_b", "rgb_c", "rgb_d", "alpha_a", "alpha_b", "alpha_c", "alpha_d"):
+        shift, width = COMBINE_FIELDS[f"{name}{cycle}"]
+        out.append((word >> shift) & ((1 << width) - 1))
+    return tuple(out)
+
+
+def sext9(v: int) -> int:
+    """A 9-bit value as a C input reads it: two's complement (DOC: "sign-extension
+    properties differ between the A,B,D and C inputs"; OBSERVED (black box): K5)."""
+    v &= 0x1FF
+    return v - 0x200 if v & 0x100 else v
+
+
+def ext_abd(v: int) -> int:
+    """A 9-bit value as an A, B or D input reads it: 0-383 positive, 384-511 negative, the
+    split the combiner's clamp makes (OBSERVED (black box): (ONE - K4) * PRIM_ALPHA and
+    (PRIM - K4) * PRIM_ALPHA swept over every K4)."""
+    v &= 0x1FF
+    return v - 0x200 if v >= 0x180 else v
+
+
+def clamp9(v: int) -> int:
+    """The combiner's last-cycle clamp (DOC): 0-255 kept, 256-383 saturate to 255, 384-511
+    (negative as 9 bits) give 0."""
+    v &= 0x1FF
+    if v < 256:
+        return v
+    return 255 if v < 384 else 0
+
+
+def combine(a: int, b: int, c: int, d: int) -> int:
+    """(A - B) * C + D (DOC), rounded: ((A - B) * C + D * 256 + 128) >> 8, the result kept
+    as 9 bits (OBSERVED (black box)); the inputs are integers (pipeline.py)."""
+    return (((a - b) * c + (d << 8) + 0x80) >> 8) & 0x1FF
+
+
+# -- dither ---------------------------------------------------------------------------------
+
+#: DOC (Set Other Modes): the 4x4 matrices, indexed [y & 3][x & 3]
+MAGIC_SQUARE = ((0, 6, 1, 7), (4, 2, 5, 3), (3, 5, 2, 4), (7, 1, 6, 0))
+BAYER = ((0, 4, 1, 5), (4, 0, 5, 1), (3, 7, 2, 6), (7, 3, 6, 2))
+
+
+# -- Z ------------------------------------------------------------------------------------------
+
+#: the 14-bit Z format: exponent = the leading ones of the 18-bit Z (up to 7), mantissa the
+#: next 11 bits (DOC: 18-bit depth stored compressed; the layout OBSERVED (black box): Z
+#: 0x3F900 is stored as 0x3900, 0x100 as 0x4, 0x20000 as 0x800)
+Z_BASE = (0x00000, 0x20000, 0x30000, 0x38000, 0x3C000, 0x3E000, 0x3F000, 0x3F800)
+Z_SHIFT = (6, 5, 4, 3, 2, 1, 0, 0)
+
+
+def z_compress(z: int) -> int:
+    z &= 0x3FFFF
+    e = 0
+    while e < 7 and (z >> (17 - e)) & 1:
+        e += 1
+    return (e << 11) | (((z - Z_BASE[e]) >> Z_SHIFT[e]) & 0x7FF)
+
+
+def z_decompress(c: int) -> int:
+    e, m = (c >> 11) & 7, c & 0x7FF
+    return Z_BASE[e] + (m << Z_SHIFT[e])
+
+
+def dz_compress(dz: int) -> int:
+    """A 16-bit dz to its 4-bit code: the position of its highest set bit (DOC: "a cheap
+    integer log2"; OBSERVED (black box))."""
+    dz &= 0xFFFF
+    return dz.bit_length() - 1 if dz else 0
+
+
+__all__ = ["BAYER", "COMBINE_FIELDS", "MAGIC_SQUARE", "clamp9", "combine", "combine_fields",
+           "dz_compress", "z_compress", "z_decompress"]  # fmt: skip
