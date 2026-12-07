@@ -397,10 +397,10 @@ def test_cop0_numbers(number):
     """DOC Interface: c0-c7 the SP registers, c8-c15 the DPC registers; c16-c31 alias
     c0-c15 (HYPOTHESIS P7)."""
     r = Rig()
-    r.m.board.bus.dpc.write(4, 0xABCD)  # DPC_END = c9
+    r.m.board.bus.dpc.write(4, 0xABC8)  # DPC_END = c9 (its low 3 bits read 0 since M4a)
     r.set(0, 0x123)  # latched, reads the current 0 until a transfer
     r.load(0, [f"mfc0 $a0, $c{number}", "sw $a0, 0x40($zero)", "break"])
     r.start(0)
     r.run_until_halted()
-    expected = {0: 0, 4: 0, 9: 0xABCD, 20: 0}[number]
+    expected = {0: 0, 4: 0, 9: 0xABC8, 20: 0}[number]
     assert r.dword(0x40) == expected

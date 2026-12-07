@@ -29,6 +29,8 @@ big-endian. This module answers each by region:
   (DOC). The board raises ``Freeze``: the run is over, as on a console until a reset.
 - **PI** (0x05000000-0x1FBFFFFF, 0x1FD00000-0x7FFFFFFF): direct I/O through pi.py.
 - **PIF** (0x1FC00000-0x1FC007FF): SI, 32-bit (regfiles.py).
+- **DPC** (0x04100000-0x041FFFFF): the RDP's interface (rdp/interface.py, M4a); the DPS
+  span-buffer test registers (0x04200000) stay storage (regfiles.py).
 
 Time: each request returns how many SClocks (= RCP cycles, 62.5 MHz) the CPU waits.
 The figures are placeholders until M6, each HYPOTHESIS: RCP register access 4 SClocks
@@ -76,7 +78,9 @@ class Bus:
     """The board's SysAD responder (vr4300_python.bus.SysAD). ``now`` is a callable giving
     the board time (the core's half-PClocks) for the devices' timed state."""
 
-    def __init__(self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, now) -> None:
+    def __init__(
+        self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, dpc, now
+    ) -> None:
         self.rdram = rdram
         self.mi = mi
         self.pi = pi
@@ -85,7 +89,7 @@ class Bus:
         self.now = now
         self.pif = SIPif()
         self.ai = RegisterFile("AI", 8)
-        self.dpc = RegisterFile("DPC", 8)
+        self.dpc = dpc  # the RDP's interface (rdp/interface.py, M4a)
         self.dps = RegisterFile("DPS", 4)
         self.log: list | None = None  # (kind, paddr, size, value) of non-RDRAM requests
 

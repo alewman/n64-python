@@ -10,8 +10,9 @@ The gate per fault: the unit tests; the PI DMA dumps (needs ``EMU_TOOLS_GPL``, s
 a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's IPL3 checks
 1 MiB loaded by PI DMA); krom's RSPCPUADD and RSPIMEM through the board (M2a: SP DMA, the
 RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18 M2b's (sp.py:
-the collision rule and the RSP's accesses through the board); the RSP core's own faults are
-rsp-python's scripts/seeded_faults.py. About six minutes on PyPy.
+the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/, caught by
+tests/test_m4a.py); the RSP core's own faults are rsp-python's scripts/seeded_faults.py.
+About eight minutes on PyPy.
 """
 
 from __future__ import annotations
@@ -135,6 +136,47 @@ FAULTS = [
         "sp.py",
         "        self.rsp = BoardRSP(self.dmem,",
         "        self.rsp = RSP(self.dmem,",
+    ),
+    # M4a (era3-46): the RDP's front end, FILL, COPY and the TMEM loads (rdp/)
+    (
+        "LOAD_BLOCK without the odd-line swap",
+        "rdp/core.py",
+        "            line = counter >> 11\n            swap = 4 if line & 1 else 0",
+        "            line = counter >> 11\n            swap = 0",
+    ),
+    (
+        "TLUT entries stored once, not four times",
+        "rdp/core.py",
+        "self._tmem_put((tile.addr + n) * 8, entry * 4, 0)",
+        "self._tmem_put((tile.addr + n) * 8, entry, 0)",
+    ),
+    (
+        "scissor ignored",
+        "rdp/core.py",
+        "sxh, syh, sxl, syl, field, odd = self.scissor",
+        "sxh, syh, sxl, syl, field, odd = 0, 0, 0xFFFF, 0xFFFF, 0, 0",
+    ),
+    (
+        "FILL writing 32 bits a step",
+        "rdp/core.py",
+        "stop = min((a & ~7) + 8, end)",
+        "stop = min((a & ~3) + 4, end)",
+    ),
+    (
+        "DP interrupt without SYNC_FULL (at the end of every transfer)",
+        "rdp/interface.py",
+        "        self._account()\n\n    def _flush",
+        "        self._account()\n        self.mi.raise_(MI_DP)\n\n    def _flush",
+    ),
+    (
+        "DPC_END below START wraps round the address space",
+        "rdp/interface.py",
+        "            while self.current < self.active_end and not core.hung:\n"
+        "                word = self._fetch(self.current)\n"
+        "                self.current += 8",
+        "            while self.current != self.active_end and not core.hung:\n"
+        "                word = self._fetch(self.current)\n"
+        "                self.current = (self.current + 8) & 0xFFFFFF",
     ),
 ]
 

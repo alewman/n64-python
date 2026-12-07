@@ -149,7 +149,7 @@ class SPInterface:
         self.dma_ramaddr = 0
         self.dma_length = 0  # what RDLEN and WRLEN both read
         self.semaphore = 0
-        self.dpc = None  # the DPC registers (c8-c15), wired by the board
+        self.dpc = None  # the RDP's DPC registers (c8-c15), wired by the board
         self.time = 0  # the RSP's time, in half-PClocks
         self.cpu_access = None  # the CPU's last SP memory access while the RSP ran (M2b)
         self.rsp = BoardRSP(self.dmem, self.imem, self.cop0_read, self.cop0_write, self.on_break)
@@ -239,15 +239,16 @@ class SPInterface:
         number &= 15
         if number < 8:
             return self.register(number)
-        return self.dpc.read((number - 8) << 2)
+        return self.dpc.read((number - 8) << 2, self.time)
 
     def cop0_write(self, number: int, value: int) -> None:
-        """MTC0: as ``cop0_read``. The DPC registers are storage until M4."""
+        """MTC0: as ``cop0_read``. The DPC registers are the RDP's interface (M4a), written
+        at the RSP's time."""
         number &= 15
         if number < 8:
             self.set_register(number, value, self.time)
         else:
-            self.dpc.write((number - 8) << 2, value)
+            self.dpc.write((number - 8) << 2, value, self.time)
 
     # -- the register file, shared by both sides -------------------------------------------
 

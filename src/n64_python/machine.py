@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """The N64: a machine row, the board's parts, the pinned cores (VR4300, RSP), and the run
-loop (M1, M2a).
+loop (M1, M2a; the RDP's interface and FILL/COPY, M4a).
 
 Order of record (the charter's single interleaving for x-python): the CPU domain steps one
 instruction at a time; after each, the RSP domain (when not halted) runs every instruction
@@ -8,8 +8,9 @@ that completes by the CPU's time (sp.py, ``sync``: one per RCP cycle). Every oth
 inside the CPU's bus requests (register accesses, DMA starts) or is brought up to the CPU's
 time when the CPU looks at it (``update`` on a register read); the RSP is also brought up
 to the CPU's time before every CPU access to RCP space (bus.py), so what the CPU reads
-there is in time order. The RDP is idle until M4, the VI only counts lines, the PI's DMA
-retires on time when looked at. This is the sync-point list of the handoff brief reduced
+there is in time order. The RDP (M4a) performs a transfer's commands inside the register
+write that starts it (rdp/interface.py), the VI only counts lines, the PI's DMA retires on
+time when looked at. This is the sync-point list of the handoff brief reduced
 to what exists: every non-RDRAM SysAD transaction, and every CPU instruction while the RSP
 runs, is a point where the board's parts are brought to the CPU's time.
 
@@ -28,6 +29,7 @@ from .bus import Bus, Freeze
 from .cartridge import Cartridge
 from .mi import MI, VERSION_RETAIL
 from .pi import PI
+from .rdp import DPC
 from .rdram import MIB, Rdram
 from .sp import STATUS_HALTED, SPInterface
 from .vi import VI
@@ -45,7 +47,7 @@ class MachineRow:
 
 
 class Board:
-    """The parts the board owns (M1; the SP interface and its RSP, M2a)."""
+    """The parts the board owns (M1; the SP interface and its RSP, M2a; the RDP, M4a)."""
 
     def __init__(self, row: MachineRow, now) -> None:
         self.rdram = Rdram(row.memory_mib * MIB)
@@ -53,8 +55,9 @@ class Board:
         self.pi = PI(self.rdram, self.mi)
         self.sp = SPInterface(self.rdram, self.mi, now)
         self.vi = VI(self.mi)
-        self.bus = Bus(self.rdram, self.mi, self.pi, self.sp, self.vi, now)
-        self.sp.dpc = self.bus.dpc  # the RSP's c8-c15 (DOC: RSP Interface)
+        self.rdp = DPC(self.rdram, self.mi, self.sp.dmem, now)
+        self.bus = Bus(self.rdram, self.mi, self.pi, self.sp, self.vi, self.rdp, now)
+        self.sp.dpc = self.rdp  # the RSP's c8-c15 (DOC: RSP Interface)
 
 
 class N64:
