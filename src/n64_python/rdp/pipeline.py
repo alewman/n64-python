@@ -132,6 +132,7 @@ class Pipeline:
         # the registers a lag reads before the first pixel of a span (HYPOTHESIS: they keep
         # their last value, RH#003's "garbage on the first pixel of the scanline")
         self.last_combined = [0, 0, 0, 0]
+        self.last_mem = ([0, 0, 0], 7)
 
     @property
     def pending(self) -> bool:
@@ -364,10 +365,13 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
         first = _sample(pipe, dec, tile0, s, t, 0)
         second = _sample(pipe, dec, tile0 + 1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
         p.tex = (first, second, s, t)
-    for i in range(count):
+    # the combiner, slot by slot in the walk's order (COMBINED's lag reads the previous
+    # slot's output), the slot past the end included for the lags that read the next pixel
+    saved = pipe.last_combined
+    for i in range(count + 1):
         p = pxs[i]
         dec = p.dec
-        nxt = pxs[i + 1]
+        nxt = pxs[i + 1] if i < count else p
         first, second, s, t = p.tex
         prev_comb = pipe.last_combined if lag["combined_cycle0"] else [0, 0, 0, 0]
         if dec.cycle == TWO_CYCLE:
@@ -378,7 +382,7 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
             out = [clamp9(v) for v in c1]
             p.alpha_c0 = c0[3]
         else:
-            if lag["tex1_one_cycle"]:
+            if lag["tex1_one_cycle"] and i < count:
                 ns, nt = nxt.tex[2], nxt.tex[3]
                 t1 = _sample(pipe, dec, tile0, ns, nt, 1)
             else:
@@ -387,8 +391,12 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
             out = [clamp9(v) for v in c1]
             p.alpha_c0 = out[3]
         p.out = out
+        if i < count:
+            saved = out
         pipe.last_combined = out
-        _write_pixel(pipe, core, p, pxs, i, line)
+    pipe.last_combined = saved
+    for i in range(count):
+        _write_pixel(pipe, core, pxs[i], pxs, i, line)
 
 
 def _read_memory(core, dec: Decoded, y: int, x: int):
@@ -421,12 +429,14 @@ def _read_memory(core, dec: Decoded, y: int, x: int):
 
 
 def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, memcvg: int = 0,
-          dshift: int = 0):
-    """One blender cycle, force_blend's equation (DOC: p * a + m * b with the alphas'
-    top 5 bits). OBSERVED (black box), 800 random probes and sweeps: the result is
-    (P * a + M * (b + 1)) >> 5 with b = 31 - a for "1 - A", 31 for "1", 0 for "0", wrapping
-    at 8 bits; with B = memory coverage the alphas drop to 3 bits, (P * (a >> 2) + M) >> 3,
-    whatever the memory holds."""
+          dshift: int = 0, divide: bool = False):
+    """One blender cycle (DOC: p * a + m * b with the alphas' top 5 bits, divided by a + b
+    on anti-aliased edges when force_blend is off). OBSERVED (black box), 800 random probes
+    and sweeps: without the divide the result is (P * a + M * (b + 1)) >> 5 with b = 31 - a
+    for "1 - A", 31 for "1", 0 for "0", wrapping at 8 bits; with the divide, (that sum >> 2)
+    // ((a >> 2) + (b >> 2) + 1) (HYPOTHESIS beyond the sweeps: the black box departs from a
+    plain quotient for some weights, docs/rdp.md). With B = memory coverage the weights are
+    3 bits (P * a3 + M * (b3 + 1)) >> 3, or // (a3 + b3 + 1) with the divide."""
     p_sel, a_sel, m_sel, b_sel = dec.bl[cycle]
 
     def color(sel):
@@ -443,8 +453,14 @@ def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, memc
         # >> (memory's code - pixel's), at most 3) + 1 (OBSERVED (black box))
         a3 = (a >> 2) >> dshift if dshift > 0 else a >> 2
         b3 = memcvg >> min(3, -dshift) if dshift < 0 else memcvg
+        if divide:
+            d = a3 + b3 + 1
+            return [min(255, (pc[i] * a3 + mc[i] * (b3 + 1)) // d) for i in range(3)]
         return [((pc[i] * a3 + mc[i] * (b3 + 1)) >> 3) & 0xFF for i in range(3)]
     b = (31 - a) if b_sel == 0 else (31 if b_sel == 2 else 0)
+    if divide:
+        d = (a >> 2) + (b >> 2) + 1
+        return [min(255, ((pc[i] * a + mc[i] * (b + 1)) >> 2) // d) for i in range(3)]
     return [((pc[i] * a + mc[i] * (b + 1)) >> 5) & 0xFF for i in range(3)]
 
 
@@ -474,10 +490,14 @@ def _alpha_dither_value(dec: Decoded, x: int, y: int):
 def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     dec = p.dec
     mask = p.mask
-    if not mask:
-        return
     y, x = line.y, p.x
     fmt, size, width, addr = dec.image
+    # every slot of the span reads memory, for the 2-cycle memory lag (decision 4)
+    mem, memcvg = _read_memory(core, dec, y, x)
+    prev_mem = pipe.last_mem
+    pipe.last_mem = (mem, memcvg)
+    if not mask:
+        return
     r, g, b, a = p.out
     cvg = p.cvg
     # alpha fixups (DOC: cvg_x_alpha, alpha_cvg_select). OBSERVED (black box): coverage
@@ -498,7 +518,13 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
             return
     elif not mask & 1:
         return
-    mem, memcvg = _read_memory(core, dec, y, x)
+    two = dec.cycle == TWO_CYCLE
+    lag = timing.LAG
+    # 2-cycle lags (DOC: Set Other Modes, the 2-cycle pipeline bugs): the first blender
+    # cycle's memory colour and coverage from the previous pixel, the second cycle's shade
+    # alpha from the next, the alpha compare on the next pixel's first-cycle alpha
+    mem0, memcvg0 = prev_mem if two and lag["memory_cycle0"] else (mem, memcvg)
+    nxt = pxs[i + 1]
     # depth (DOC: z_compare_en, the z modes; OBSERVED (black box))
     zword_addr = (p.st.depth_addr + 2 * (y * width + x)) & 0xFFFFFF
     zpix, dzpix, dzcode = _pixel_depth(p, dec)
@@ -510,28 +536,43 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     else:
         zcode = 15  # OBSERVED (black box): the blend shift reads as if the memory's dz were 0x8000
     sha = p.shade[3]
+    sha1 = nxt.shade[3] if two and lag["shade_alpha_cycle1"] else sha
     ad = _alpha_dither_value(dec, x, y)
     if ad is not None:
         sha = min(255, sha + ad)
+        sha1 = min(255, sha1 + ad)
         if not dec.alpha_cvg_select:
             # DOC (Pipeline, Dither Shade Alpha): with alpha_cvg_select off the dither
             # reaches the alpha the compare and the blender take as well (OBSERVED (black
             # box): with it on, the coverage alpha is compared undithered)
             a_bl = min(255, a_bl + ad)
     if dec.alpha_compare:
-        if a_bl < dec.blend[3]:
+        a_cmp = a_bl
+        if two and lag["alpha_compare_two_cycle"]:
+            a_cmp = clamp9(nxt.alpha_c0)
+        if a_cmp < dec.blend[3]:
             return
     # B = memory coverage: the blender's 3-bit path, its weights shifted by the difference
     # of the pixel's and the memory's dz codes (OBSERVED (black box): every pair of codes)
     dshift = max(0, dzpix.bit_length() - 1) - zcode
-    out = blend(dec, 0, [r, g, b], mem, a_bl, sha, memcvg, dshift)
-    last = 0
-    if dec.cycle == TWO_CYCLE:
+    # blending (DOC: Pipeline, Blender: when force_blend is set, or antialias_en and the
+    # pixel is an edge; otherwise the first input as it is). OBSERVED (black box): an edge
+    # is a pixel whose coverage and memory coverage sum below 8; the divide is used when
+    # force_blend is off
+    enabled = dec.force_blend or (dec.aa and cvg + memcvg < 8)
+    divide = not dec.force_blend
+    two = dec.cycle == TWO_CYCLE
+    if two:
+        out = blend(dec, 0, [r, g, b], mem0, a_bl, sha, memcvg0, dshift)
         prev0 = out
-        out = blend(dec, 1, out, mem, a_bl, sha, memcvg, dshift)
         last = 1
     else:
-        prev0 = [r, g, b]
+        out, prev0, last = [r, g, b], [r, g, b], 0
+    if enabled:
+        out = blend(dec, last, out, mem, a_bl, sha1 if two else sha, memcvg, dshift, divide)
+    else:
+        p_sel = dec.bl[last][0]
+        out = list((out, mem, dec.blend[:3], dec.fog[:3])[p_sel])
     if dec.color_on_cvg and cvg + memcvg < 8:
         # DOC (Set Other Modes): without a coverage overflow the M input is written as it
         # is (OBSERVED (black box): M, whatever it selects)
