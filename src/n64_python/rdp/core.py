@@ -29,7 +29,8 @@ Not built (M4b): triangles (read and skipped by their length), and any rectangle
 
 from __future__ import annotations
 
-from . import timing
+from . import raster, timing
+from .pipeline import Pipeline, PipeState
 
 TMEM_BYTES = 4096
 
@@ -114,6 +115,12 @@ class Tile:
     def set_size(self, sl: int, tl: int, sh: int, th: int) -> None:
         self.sl, self.tl, self.sh, self.th = sl, tl, sh, th
 
+    def copy(self) -> Tile:
+        new = Tile()
+        for name in Tile.__slots__:
+            setattr(new, name, getattr(self, name))
+        return new
+
 
 def _shift(coord: int, shift: int) -> int:
     """The tile's coordinate shift (DOC: Set Tile: 1-10 shift right, 11-15 shift left by
@@ -142,10 +149,13 @@ class RDPCore:
     endian values); ``sync_full()`` is its SYNC_FULL pin (the front end raises the DP
     interrupt through the MI)."""
 
-    def __init__(self, read, write, sync_full) -> None:
+    def __init__(self, read, write, sync_full, read_hidden=None, write_hidden=None) -> None:
         self.read = read
         self.write = write
         self.sync_full = sync_full
+        # the 9th bits (coverage, dz) of RDRAM bytes (rdram.py), when the port has them
+        self.read_hidden = read_hidden or (lambda addr: 0)
+        self.write_hidden = write_hidden or (lambda addr, bit: None)
         self.tmem = bytearray(TMEM_BYTES)
         self.tiles = [Tile() for _ in range(8)]
         self.color_image = Image()
@@ -163,8 +173,11 @@ class RDPCore:
         self.cycles = 0  # the table's cycles for every command done (timing.py)
         self.tmem_cycles = 0
         self.hung: str | None = None
-        self.undrawn = 0  # primitives M4a read but did not draw (M4b's)
+        self.undrawn = 0  # primitives read but not drawn (COPY-mode triangles)
         self.log: list | None = None  # ("w", addr, size, value) RDRAM writes, when a list
+        self.now = 0  # RCP cycles of work so far (timing.py: places pixels among commands)
+        self._snap: PipeState | None = None
+        self.pipeline = Pipeline(self)
 
     # -- command words in ------------------------------------------------------------------
 
@@ -186,16 +199,25 @@ class RDPCore:
         w = words[0]
         op = (w >> 56) & 0x3F
         cost = timing.COMMAND
+        pipe = self.pipeline
+        if pipe.pending:
+            pipe.settle()
+            if 0x24 <= op <= 0x3F:
+                self._unsynced(op, w)
+        if 0x2A <= op <= 0x3F:
+            self._snap = None  # a state change: the next primitive takes a new snapshot
         if op in NOOPS:
             pass
-        elif op <= 0x0F:  # triangles: M4b
-            self.undrawn += 1
+        elif op <= 0x0F:
+            cost += self.triangle(op, words)
         elif op in (0x24, 0x25):
             cost += self.texture_rectangle(w, words[1], flip=op == 0x25)
         elif op in timing.SYNC_STALL:
             cost = timing.SYNC_STALL[op]
             if op == 0x29:
+                pipe.settle(everything=True)
                 self.cycles += cost
+                self.now += cost
                 self.sync_full()
                 return
         elif op == 0x2A:
@@ -245,6 +267,116 @@ class RDPCore:
         elif op == 0x3F:
             self.color_image.set(w)
         self.cycles += cost
+        self.now += cost
+
+    def drain(self) -> None:
+        """The command FIFO ran dry: the pipeline finishes what it holds (HYPOTHESIS: with
+        no time between transfers, a later transfer's unsynced change no longer reaches
+        these pixels)."""
+        self.pipeline.settle(everything=True)
+
+    # -- 1- and 2-cycle mode (M4b) ----------------------------------------------------------
+
+    def snapshot(self) -> PipeState:
+        """The attributes as a primitive enqueued now sees them (pipeline.py)."""
+        if self._snap is None:
+            st = PipeState()
+            st.modes, st.combine = self.other_modes, self.combine
+            st.prim, st.env, st.blend, st.fog = (
+                self.prim_color,
+                self.env_color,
+                self.blend_color,
+                self.fog_color,
+            )
+            st.key_gb, st.key_r, st.convert = self.key_gb, self.key_r, self.convert
+            st.tiles = tuple(t.copy() for t in self.tiles)
+            ci = self.color_image
+            st.image = (ci.fmt, ci.size, ci.width, ci.addr)
+            st.depth_addr, st.prim_depth, st.fill = (
+                self.depth_addr,
+                self.prim_depth,
+                self.fill_color,
+            )
+            st._dec = None
+            self._snap = st
+        return self._snap
+
+    def _unsynced(self, op: int, w: int) -> None:
+        """A command changing an attribute while pixels are still in the pipeline (no sync
+        since, or not enough cycles): the corruption table (timing.CORRUPTION, DOC)."""
+        pipe = self.pipeline
+        two = self.cycle_type == TWO_CYCLE
+        if op == 0x2F:
+            new = w & 0x00FFFFFFFFFFFFFF
+            changed = new ^ self.other_modes
+            for name, mask in timing.OTHERMODE_FIELDS.items():
+                if changed & mask:
+                    pipe.corrupt(
+                        name, two, lambda s, m=mask: s.copy(modes=(s.modes & ~m) | (new & m))
+                    )
+        elif op == 0x3C:
+            pipe.corrupt("combiner", two, lambda s: s.copy(combine=w & 0x00FFFFFFFFFFFFFF))
+        elif op == 0x3B:
+            pipe.corrupt("combiner", two, lambda s: s.copy(env=w & 0xFFFFFFFF))
+        elif op == 0x38:
+            pipe.corrupt("blender", two, lambda s: s.copy(fog=w & 0xFFFFFFFF))
+        elif op == 0x39:
+            pipe.corrupt("blender", two, lambda s: s.copy(blend=w & 0xFFFFFFFF))
+        elif op == 0x2A:
+            pipe.corrupt("key", two, lambda s: s.copy(key_gb=w & 0xFFFFFFFFFFFFFF))
+        elif op == 0x2B:
+            pipe.corrupt("key", two, lambda s: s.copy(key_r=w & 0xFFFFFFF))
+        elif op == 0x2C:
+            pipe.corrupt("convert", two, lambda s: s.copy(convert=w & 0x3FFFFFFFFFFFFF))
+        elif op == 0x35:
+            index = (w >> 24) & 7
+
+            def set_tile(s: PipeState) -> PipeState:
+                tiles = list(s.tiles)
+                t = tiles[index].copy()
+                t.set(w)  # everything but the tile's size (DOC: size needs no sync)
+                tiles[index] = t
+                return s.copy(tiles=tuple(tiles))
+
+            pipe.corrupt("tile", two, set_tile)
+        if op in (0x30, 0x33, 0x34) or (
+            op in (0x24, 0x25, 0x36) and self.cycle_type in (COPY, FILL)
+        ):
+            # TMEM loads, and FILL and COPY rectangles, write by paths of their own: the
+            # pipeline's pixels land first (HYPOTHESIS: the program synced, as it must)
+            pipe.settle(everything=True)
+
+    def triangle(self, op: int, words: list[int]) -> int:
+        """A triangle (0x08-0x0F, DOC): the edges, then shade (8 words), texture (8), Z (2)
+        as its opcode's bits say. FILL mode writes the fill colour over its spans; COPY-
+        mode triangles are not drawn (counted in ``undrawn``)."""
+        mode = self.cycle_type
+        if mode == COPY:
+            self.undrawn += 1
+            return timing.UNDRAWN
+        setup = raster.decode_edges(words, skip_xfrac=False)
+        attr = raster.Attributes()
+        k = 4
+        shade, tex, z = bool(op & 4), bool(op & 2), bool(op & 1)
+        if shade:
+            raster.decode_shade(attr, words[k : k + 8])
+            k += 8
+        if tex:
+            raster.decode_texture(attr, words[k : k + 8])
+            k += 8
+        if z:
+            raster.decode_depth(attr, words[k : k + 2])
+        return self.pipeline.draw(
+            setup, attr, shade, tex, z, self.snapshot(), self.scissor, fill_mode=mode == FILL
+        )
+
+    def _rectangle_1_2(self, xh, yh, xl, yl, tile, s, t, dsdx, dtdy, flip) -> int:
+        """A rectangle in 1- or 2-cycle mode: a left-major triangle, the lower-right edges
+        exclusive (DOC: Texture Rectangle; raster.rectangle)."""
+        setup, attr = raster.rectangle(xh, yh, xl, yl, tile, s, t, dsdx, dtdy, flip, False)
+        return self.pipeline.draw(
+            setup, attr, False, True, False, self.snapshot(), self.scissor, fill_mode=False
+        )
 
     @property
     def cycle_type(self) -> int:
@@ -311,8 +443,7 @@ class RDPCore:
             # DOC (TOVERIFY on the wiki): "behaves like texture rectangle with all texture
             # attributes (tile, s, t, dsdx, dtdy) set to 0"
             return self._copy(xh, yh, xl, yl, 0, 0, 0, 0, 0, flip=False)
-        self.undrawn += 1  # 1- and 2-cycle: M4b
-        return timing.UNDRAWN
+        return self._rectangle_1_2(xh, yh, xl, yl, 0, 0, 0, 0, 0, False)
 
     def _fill(self, xh: int, yh: int, xl: int, yl: int) -> int:
         """FILL mode: the fill colour register written verbatim, its byte ``address & 3`` at
@@ -357,12 +488,11 @@ class RDPCore:
         xl, yl, xh, yh = (w0 >> 44) & 0xFFF, (w0 >> 32) & 0xFFF, (w0 >> 12) & 0xFFF, w0 & 0xFFF
         if mode == FILL:
             return self._fill(xh, yh, xl, yl)
-        if mode != COPY:
-            self.undrawn += 1  # 1- and 2-cycle: M4b
-            return timing.UNDRAWN
         tile = (w0 >> 24) & 7
         s, t = _s16(w1 >> 48), _s16(w1 >> 32)
         dsdx, dtdy = _s16(w1 >> 16), _s16(w1)
+        if mode != COPY:
+            return self._rectangle_1_2(xh, yh, xl, yl, tile, s, t, dsdx, dtdy, flip)
         return self._copy(xh, yh, xl, yl, tile, s, t, dsdx, dtdy, flip)
 
     def _copy(self, xh, yh, xl, yl, tile_index, s, t, dsdx, dtdy, flip) -> int:

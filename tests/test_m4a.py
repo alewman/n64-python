@@ -357,11 +357,11 @@ def test_every_commands_length():
 
 def test_noops_and_triangles_are_skipped_by_their_length():
     """DOC: 0x00-0x07, 0x10-0x23 and 0x31 are no-ops of one cycle; a triangle's words are
-    consumed whole (not drawn in M4a: M4b)."""
+    consumed whole (here in COPY mode, where the model does not draw triangles: M4b)."""
     r = Rig()
     assert NOOPS == set(range(8)) | set(range(0x10, 0x24)) | {0x31}
     tri = [cmd(0x0F)] + [0xFFFFFFFFFFFFFFFF] * 21  # all-ones words: SYNC_FULL if misread
-    r.run([*(cmd(op, 0xFFFF) for op in sorted(NOOPS)), *tri, *scene_16(),
+    r.run([*(cmd(op, 0xFFFF) for op in sorted(NOOPS)), other_modes(2), *tri, *scene_16(),
            fill_color(0x5555AAAA), fill_rect(0, 0, 1, 0)])  # fmt: skip
     assert r.u32(FB) == 0x5555AAAA
     assert not r.board.mi.interrupt & MI_DP

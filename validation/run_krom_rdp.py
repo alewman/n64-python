@@ -48,7 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, boot, parallel, run_to_entry  # noqa: E402
 from run_krom import cells, final_loop  # noqa: E402
 
-SMOKE = ("CPU/RDPTestCPU.N64", "RSP/RDPTestRSP.N64")
+SMOKE = ("CPU/RDPTestCPU.N64", "RSP/RDPTestRSP.N64", XBUS := "../RSPTest/XBUS/RSPXBUSRDP.N64")
 
 #: the print-out's lines (their .asm files: PrintString y positions), 8 pixels high each
 LINES = {
@@ -76,9 +76,65 @@ def classify(y: int, ours: bytes, theirs: bytes) -> str:
     return "background"
 
 
+def xbus(rel: str, png_out: str | None, limit: int) -> str:
+    """RSPTest/XBUS/RSPXBUSRDP.N64 (M4b): the CPU sets XBUS and starts the RSP, whose code
+    writes DPC_START/END for a list in DMEM: FILL clears of a 16-bit depth image and colour
+    image, then four 1-cycle fill rectangles (the blender's first cycle P = blend colour, Z
+    from the primitive depth register, compare and update) overlapping by depth. The CPU
+    reaches its final loop at once, so the run continues until the RSP has halted on its
+    BREAK. Judged by its picture (``RSPXBUSRDP.png``, the author's expected screen, tier 3,
+    capture unverified): as its sequence of distinct pixel lines (runs of identical lines
+    collapsed, as run_krom_rsp.py compares the RSPTest pictures, several of which sit lower
+    by repeated lines), and row by row for the record."""
+    from n64_python.framebuffer import frame, read_png, write_png
+
+    path = rdptest_dir() / rel
+    machine, cart = boot(path)
+    why = run_to_entry(machine, cart)
+    if why != "until":
+        return f"FAIL {rel} boot {why} {machine.frozen or ''}"
+    loop = final_loop(cart.rom, cart.header.entry)
+    why = machine.run(limit, until=lambda m: (m.cpu.pc & 0xFFFFFFFF) == loop)
+    sp = machine.board.sp
+    if why == "until":
+        why = machine.run(limit, until=lambda m: (sp.status & 3) == 3)  # HALT and BROKE
+    if why != "until":
+        return f"FAIL {rel} run {why} {machine.frozen or ''}"
+    width, height, rows = frame(machine, 240)
+    if png_out:
+        write_png(png_out, width, height, rows)
+    pw, ph, prow = read_png(path.with_suffix(".png"))
+    if (pw, ph) != (width, height):
+        return f"FAIL {rel} picture {pw}x{ph} against {width}x{height}"
+    same = sum(a == b for a, b in zip(prow, rows))
+
+    def runs(lines):
+        out = []
+        for line in lines:
+            if not out or out[-1][0] != line:
+                out.append([line, 0])
+            out[-1][1] += 1
+        return out
+
+    ours, theirs = runs(rows), runs(prow)
+    distinct = [r[0] for r in ours] == [r[0] for r in theirs]
+    lengths = "; run lengths ours " + " ".join(str(r[1]) for r in ours)
+    lengths += ", picture " + " ".join(str(r[1]) for r in theirs)
+    dpc = machine.board.rdp
+    return (
+        f"{'PASS' if distinct else 'FAIL'} {rel} distinct lines"
+        f" {'MATCH' if distinct else 'DIFFER'} ({len(ours)} / {len(theirs)}), picture rows"
+        f" identical {same}/{ph}{lengths}; DPC_STATUS {dpc.status:#x}, RDP pixels"
+        f" {dpc.core.pipeline.pixels}, undrawn {dpc.core.undrawn}"
+        f" ({machine.instructions} CPU instructions)"
+    )
+
+
 def one(rel: str, png_out: str | None, limit: int) -> str:
     from n64_python.framebuffer import frame, read_png, write_png
 
+    if rel == XBUS:
+        return xbus(rel, png_out, limit)
     path = rdptest_dir() / rel
     machine, cart = boot(path)
     why = run_to_entry(machine, cart)

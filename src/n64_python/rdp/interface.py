@@ -79,7 +79,9 @@ class DPC:
         self.mi = mi
         self.dmem = dmem
         self.now = now
-        self.core = RDPCore(self._rdram_read, rdram.write, self._sync_full)
+        self.core = RDPCore(
+            self._rdram_read, rdram.write, self._sync_full, rdram.read_hidden, rdram.write_hidden
+        )
         self.start = 0
         self.end = 0  # what END reads: the last value accepted
         self.current = 0
@@ -153,6 +155,7 @@ class DPC:
                 core.push(word)
             if core.hung:
                 break
+            core.drain()
             if self.end_pending:  # the pending transfer starts when the current ends (DOC)
                 self.end_pending = self.start_pending = False
                 self.current = self.start
