@@ -303,6 +303,9 @@ def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
     prim, env = dec.prim, dec.env
     comb_c = [sext9(v) for v in combined]
     combined = [pixel.ext_abd(v) for v in combined]
+    # texels are 9-bit after the filter's conversion step (texture.convert): read alike
+    t0c, t1c = [sext9(v) for v in tex0], [sext9(v) for v in tex1]
+    tex0, tex1 = [pixel.ext_abd(v) for v in tex0], [pixel.ext_abd(v) for v in tex1]
     out = [0, 0, 0, 0]
     for ch in range(3):
         common = (combined[ch], tex0[ch], tex1[ch], prim[ch], shade[ch], env[ch])
@@ -311,17 +314,21 @@ def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
                                         (dec.k4 if rb == 7 else 0))  # fmt: skip
         if rc == 0:
             c = comb_c[ch]
+        elif rc == 1:
+            c = t0c[ch]
+        elif rc == 2:
+            c = t1c[ch]
         elif rc < 6:
             c = common[rc]
         elif rc < 16:
-            c = (dec.key_scale[ch], comb_c[3], tex0[3], tex1[3], prim[3], shade[3], env[3],
+            c = (dec.key_scale[ch], comb_c[3], t0c[3], t1c[3], prim[3], shade[3], env[3],
                  p.lodfrac, dec.prim_lod_frac, dec.k[5])[rc - 6]  # fmt: skip
         else:
             c = 0
         d = common[rd] if rd < 6 else (0x100 if rd == 6 else 0)
         out[ch] = combine(a, b, c, d)
     alpha = (combined[3], tex0[3], tex1[3], prim[3], shade[3], env[3], 0x100, 0)
-    alpha_c = (p.lodfrac, tex0[3], tex1[3], prim[3], shade[3], env[3], dec.prim_lod_frac, 0)
+    alpha_c = (p.lodfrac, t0c[3], t1c[3], prim[3], shade[3], env[3], dec.prim_lod_frac, 0)
     out[3] = combine(alpha[aa], alpha[ab], alpha_c[ac], alpha[ad])
     return out
 

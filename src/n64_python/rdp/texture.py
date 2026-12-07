@@ -171,20 +171,40 @@ def sample(smp: Sampler, tile: TileView, s: int, t: int, *, tlut: bool, tlut_ia:
     s0 = mask_coord(si, tile.mask_s, tile.mirror_s)
     t0 = mask_coord(ti, tile.mask_t, tile.mirror_t)
     if not bilinear:
-        return smp.texel(tile, s0, t0, tlut, tlut_ia)
+        tex = smp.texel(tile, s0, t0, tlut, tlut_ia)
+        return tex if bilerp else convert(tex, factors)
     s1 = mask_coord(si + 1, tile.mask_s, tile.mirror_s)
     t1 = mask_coord(ti + 1, tile.mask_t, tile.mirror_t)
     t00 = smp.texel(tile, s0, t0, tlut, tlut_ia)
     t10 = smp.texel(tile, s1, t0, tlut, tlut_ia)
     t01 = smp.texel(tile, s0, t1, tlut, tlut_ia)
     t11 = smp.texel(tile, s1, t1, tlut, tlut_ia)
+    if not bilerp:
+        # the conversion step takes the 3-point filter's pivot texel, t00 in the upper-left
+        # half of the footprint and t11 in the lower-right (OBSERVED (black box))
+        return convert(t00 if fs + ft < 32 else t11, factors)
     if mid_texel and fs == 16 and ft == 16:
-        return [(t00[c] + t10[c] + t01[c] + t11[c] + 2) >> 2 for c in range(4)]
-    if fs + ft < 32:
-        return [t00[c] + ((fs * (t10[c] - t00[c]) + ft * (t01[c] - t00[c]) + 16) >> 5)
-                for c in range(4)]  # fmt: skip
-    return [t11[c] + (((32 - fs) * (t01[c] - t11[c]) + (32 - ft) * (t10[c] - t11[c]) + 16) >> 5)
-            for c in range(4)]  # fmt: skip
+        out = [(t00[c] + t10[c] + t01[c] + t11[c] + 2) >> 2 for c in range(4)]
+    elif fs + ft < 32:
+        out = [t00[c] + ((fs * (t10[c] - t00[c]) + ft * (t01[c] - t00[c]) + 16) >> 5)
+               for c in range(4)]  # fmt: skip
+    else:
+        out = [t11[c] + (((32 - fs) * (t01[c] - t11[c]) + (32 - ft) * (t10[c] - t11[c]) + 16)
+                         >> 5) for c in range(4)]  # fmt: skip
+    return out
+
+
+def convert(texel, k) -> list[int]:
+    """The filter's colour conversion when the cycle's bi_lerp is 0 (DOC: Set Convert: R = Y
+    + K0 V, G = Y + K1 U + K2 V, B = Y + K3 U, A = Y). OBSERVED (black box), sweeps of every
+    K and channel value and 65 random cases: U is the texel's first channel, V its second,
+    Y its third; each term is ((2K + 1) * channel + 128) >> 8 (G's two terms in one sum),
+    the result kept as 9 bits; the alpha is Y."""
+    u, v, y = texel[0], texel[1], texel[2]
+    r = y + (((2 * k[0] + 1) * v + 128) >> 8)
+    g = y + (((2 * k[1] + 1) * u + (2 * k[2] + 1) * v + 128) >> 8)
+    b = y + (((2 * k[3] + 1) * u + 128) >> 8)
+    return [r & 0x1FF, g & 0x1FF, b & 0x1FF, y]
 
 
 __all__ = ["CI", "IA", "INTENSITY", "RGBA", "Sampler", "TileView", "YUV", "clamp_and_shift",
