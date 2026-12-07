@@ -31,7 +31,8 @@ class PipeState:
     primitive was enqueued, rewritten by unsynced changes)."""
 
     __slots__ = ("modes", "combine", "prim", "env", "blend", "fog", "key_gb", "key_r",
-                 "convert", "tiles", "image", "depth_addr", "prim_depth", "fill", "_dec")  # fmt: skip
+                 "convert", "tiles", "image", "depth_addr", "prim_depth", "fill",
+                 "_dec")  # fmt: skip
 
     def __init__(self) -> None:
         self.modes = self.combine = self.prim = self.env = self.blend = self.fog = 0
@@ -237,8 +238,8 @@ __all__ = ["PipeState", "Pipeline"]
 class Px:
     """One pipeline slot's inputs and results."""
 
-    __slots__ = ("x", "st", "dec", "mask", "cvg", "shade", "z", "dzpix", "s", "t", "w", "sy", "ty", "wy",
-                 "lodfrac", "tex", "combined", "alpha_c0", "out", "acvg", "mem", "memcvg")  # fmt: skip
+    __slots__ = ("x", "st", "dec", "mask", "cvg", "shade", "z", "dzpix", "s", "t", "w", "sy",
+                 "ty", "wy", "lodfrac", "tex", "out", "alpha_c0")  # fmt: skip
 
 
 def _interp(prim: Prim, line, x: int, mask: int, p: Px) -> None:

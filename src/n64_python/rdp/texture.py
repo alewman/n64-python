@@ -49,8 +49,8 @@ def shift_coord(coord: int, shift: int) -> int:
 def clamp_and_shift(clamp: bool, coord: int, lo: int, hi: int, shift: int) -> int:
     """S or T (s10.5) for the tile: shifted, the tile's upper-left (u10.2) subtracted, then
     clamped when ``clamp`` (DOC: the order). OBSERVED (black box), point-sampled sweeps over
-    fractional tile corners: below 0 it reads 0; past hi - lo (in quarter texels) it reads
-    the whole texel (hi >> 2) - (lo >> 2), fraction 0."""
+    fractional tile corners: below 0 it reads 0; at or past hi - lo (in quarter texels) it
+    reads the whole texel (hi >> 2) - (lo >> 2), fraction 0."""
     v = shift_coord(_s16(coord), shift) - (lo << 3)
     if clamp:
         if v < 0:

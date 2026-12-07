@@ -222,12 +222,12 @@ value (`timing.LAG`, data):
 | Lag | Rule | Evidence |
 | --- | --- | --- |
 | COMBINED in the first (or only) cycle | the previous pixel's combiner output | DOC (RH#003); "garbage on the first pixel of the scanline": the register's last value (HYPOTHESIS) |
-| TEX1 in 1-cycle mode | the next pixel's sample of the TEX0 tile, through the second cycle's filter settings (bi_lerp_1, convert_one) | DOC (RH#001) for the pixel; the filter OBSERVED (parallel-rdp `shaders/shading.h`, `uses_pipelined_texel1`) |
+| TEX1 in 1-cycle mode | the next pixel's sample of the TEX0 tile, through the second cycle's filter settings | DOC (RH#001) for the pixel; the filter OBSERVED (black box, era3-55) |
 | TEX0, TEX1 in the second cycle | TEX0 the current pixel's second texture, TEX1 the next pixel's first texture | DOC (RH#002) |
 | memory colour and coverage, first blender cycle (2-cycle) | the previous pixel's | DOC (Set Other Modes, 2-cycle bugs) |
 | shade alpha, second blender cycle (2-cycle) | the next pixel's | DOC |
 | alpha compare (2-cycle) | the next pixel's first-cycle alpha | DOC |
-| past a line's last pixel | the next pixel on the line; its S/T from the next line's start when the span is long (lodlength >= 8) and that line valid | OBSERVED (`shading.h`); DOC: "garbage data on the last visible pixel" |
+| past a line's last pixel | the next pixel on the line | HYPOTHESIS (era3-55); DOC: "garbage data on the last visible pixel" |
 
 A command that changes an attribute without a sync rewrites that attribute in the snapshots
 of the pending pixels that entered within its row's count of cycles (`timing.CORRUPTION`:
@@ -241,17 +241,9 @@ evaluated once no command can reach them, before any TMEM load or FILL/COPY rect
 write by their own paths), at SYNC_FULL, and when the command FIFO runs dry (HYPOTHESIS: a
 later transfer no longer reaches them).
 
-**Arithmetic** (decisions.md, "Chip-level choices made in M4b"). n64brew gives the
-operations; their bits come from parallel-rdp (MIT, tier 5), tagged OBSERVED with the file in
-each function: X kept with 15 fractional bits and slopes per quarter line, quantised to
-eighths with a sticky bit; the attributes at the major edge with xfrac removed and 10 bits
-dropped, `do_offset` (flip == the sign of DxHDy) latching them three quarter lines down; the
-shade's 16-bit centroid correction; the divide's 64-entry table; the texel expansions; the
-combiner's sign handling and rounding; the blender's 5-bit alphas and blend shifts; the
-dither rule (a channel rounds up when its low bits exceed the matrix value); Z's
-compression, dz and the depth test. The blender's divide is a plain integer quotient here
-(HYPOTHESIS; parallel-rdp uses a table for edge cases). The noise source is a fixed hash
-(HYPOTHESIS: no program depending on its values can be judged pixel by pixel).
+**Arithmetic.** Rewritten clean-room on 2026-12-07 (era3-55, below): the bit-level rules
+now come from black-box probes of parallel-rdp, not from its source. The description of the
+era3-47 arithmetic that stood here is superseded by "Clean-room rewrite of M4b".
 
 ### Judges (2026-12-07, status.md for the commands and the commit)
 
@@ -298,16 +290,55 @@ compression, dz and the depth test. The blender's divide is a plain integer quot
   detector sets every tile it uses.
 - M4a's two RDPTest programs: unchanged, **2 / 2**.
 
-Read for facts with their notice (NOTICE.md): parallel-rdp (MIT) `parallel-rdp/rdp_device.cpp`
-(`decode_triangle_setup`, the attribute decoders, `op_set_other_modes`, `op_set_combine`,
-`op_set_tile`, the rectangles, `op_set_convert` and keys), `rdp_renderer.cpp`
-(`fixup_triangle_setup`, `allocate_span_jobs`, `build_derived_attributes`, `normalize_dzpix`,
-`dz_compress`, the combiner constants, `set_convert`, `set_primitive_depth`, the combiner-use
-rules), `shaders/span_setup.comp`, `coverage.h`, `interpolation.h`, `perspective.h`,
-`clamping.h`, `combiner.h`, `texture.h`, `dither.h`, `blender.h`, `depth_test.h`,
-`z_encode.h`, `memory_interfacing.h`, `shading.h`, `depth_blend.comp`, `noise.h` (not
-followed). Its `luts.hpp` (the blender divider table) was not read or used; its
-`angrylion-rdp-plus` submodule was never checked out.
+The era3-47 counts above were measured on the modules written with parallel-rdp's source
+open; those modules were moved aside unread and rewritten (next section), whose counts
+replace these.
+
+## Clean-room rewrite of M4b (era3-55, 2026-12-07)
+
+Aubrey's decision "C": facts stay, code that followed parallel-rdp's arithmetic step by step
+is rewritten. `raster.py`, `texture.py`, `pixel.py` and `pipeline.py` were moved aside
+unread (`/data/backup/n64-rdp-m4b-aside-2026-12-07/`) and written again from n64brew, the
+tests and this document's behaviour descriptions, with every rule n64brew does not give
+measured from parallel-rdp run as a black box (docs/provenance.md lists the probes). The
+public interface is unchanged; `core.py`, `interface.py`, `timing.py` and the tests are as
+they were. What the probes found, in this repository's own terms (each tagged in the code):
+
+| Part | Rule (OBSERVED (black box) unless marked) |
+| --- | --- |
+| Walker | each edge's X at quarter line q is (X >> 1) + (dX >> 3) * q in 15 fractional bits, 27 bits wrapping; X fields 28 bits, slopes 30; a sample at quarter column c is covered when left <= c < right; the scissor clips samples on both axes to the quarter pixel |
+| Coverage | the 0xA5A5 checkerboard (DOC): columns 0 and 2 on even sublines, 1 and 3 on odd; with antialias_en off a pixel needs its first sample |
+| Attributes | the line start: (V + dV/de * n) with 9 bits dropped, minus ceil((dV/dx >> 9) * fr8 / 256) for the major edge's 8 fraction bits, plus three quarters of (dV/de - dV/dy) on lines where the major edge leans away from the span (the attributes then start on the fourth quarter line), kept with 10 bits dropped; the step along the span drops 5 bits of d/dx for shade and S/T, none for Z; shade and Z move to the first covered sample of a partly covered pixel at granularity 2^14 and 2^10, S/T do not (DOC: RGBA and depth correction); shade clamps as the combiner does; Z is bits 30:13 with a saturating top |
+| Perspective | W's top 16 bits normalised; 64 knots 2^20 / (64 + i) (knot 6 one lower) with straight lines between, measured over every W; s * 4r >> (15 - k), clamped; W <= 0 gives 0x7FFF |
+| Texture | shift within 16 bits; clamp at or past hi - lo to the whole texel (hi >> 2) - (lo >> 2); 5551 bits replicated; CI4 without a TLUT is palette:index; YUV texels from low (U, V) and high (Y) TMEM; the conversion step ((2K + 1) * c + 128) >> 8 on the 3-point pivot texel; LOD tiles, fraction, detail, sharpen, min_level's low 5 bits |
+| Combiner | A, B, D read 9-bit values 384-511 as negative, C two's complement; K4 an A/B/D read, K5 a C read; ((A - B) * C + D * 256 + 128) >> 8, 9 bits |
+| Blender | (P * a + M * (b + 1)) >> 5, wrapping; a combiner alpha of 255 with B = 1 - A gives P in the last cycle; B = memory coverage uses 3-bit weights shifted by the dz codes' difference; the divide (sum >> 2) // ((a >> 2) + (b >> 2) + 1) (a plain quotient: HYPOTHESIS beyond the sweeps); an edge is coverage + memory coverage < 8 |
+| Pixel | coverage x alpha via p = cvg * (a + 1) + 3; alpha dither min(255, a + d), 7 - d inverse, reaching the blender; RGB dither on 16- and 32-bit images; 16-bit memory reads c << 3; the clamp coverage mode wraps on unblended pixels; color_on_cvg writes M |
+| Depth | front z < zmem; near |z - zmem| <= 8 * max(16, 2 << code, dz); opaque, interpenetrating (scaling coverage by the distance when it overflows), transparent, decal; dz = ((|dz/dx| >> 16) + (|dz/dy| >> 16)) << 1 rounded down to a power of two (the primitive's dz stored through a cheap log2) |
+
+Lags (decision 4, unchanged in shape): the lag table is the same (`timing.LAG`); RH#001's
+TEX1 is the next slot's coordinates sampled with the primitive's base tile through the
+second cycle's filter settings; past a line's last pixel the next pixel is the one after it on the
+same line (HYPOTHESIS; the era3-47 next-line rule came from parallel-rdp's source and was not
+carried over). The span is the pixels from the first to the last covered pixel.
+
+### Judges after the rewrite (2026-12-07, status.md for the commands)
+
+- krom RDPTest/CPU, RDPTest/RSP, RSPTest/XBUS: **3 / 3**, every row as before.
+- nemu64-test through the board: `rdp` **6 / 6**, every other group unchanged (983 / 1040).
+- Unit tests **122 / 122** (CPython and PyPy), `tests/test_m4b.py` unchanged.
+- Seeded faults: M4b's ten (25-34) re-done against the new code, **10 / 10 caught**.
+- parallel-rdp detector (tier 5), against the era3-47 counts: `plain` seeds 1-3 **291 / 300**
+  (was 300); `aa` seed 3 **84 / 100** (100); `extra` seed 5 **83 / 100** (99); `lags` seed 3
+  **76 / 100** (77) and **95 / 100** with `--their-lags` (100). Every differing case was
+  attributed by ablation (each othermode feature switched off in turn until the outputs
+  agree; status.md lists them): the alpha fixups with alpha compare (alpha_cvg_select,
+  cvg_x_alpha), the depth test's coverage-dependent corners (interpenetrating mode with
+  partial coverage, primitives without Z coefficients compared per pixel), RH#001 at a
+  line's last pixel with the LOD or the perspective divide, YUV texels under the bilinear
+  filter, convert_one, the blend-enable/clamp interplay with anti-aliasing, and a few cases
+  no single switch explains. These are black-box rules the probes have not yet found:
+  fidelity to a detector, not hardware claims; none touches a test ROM judge.
 
 ### Left for M4c
 

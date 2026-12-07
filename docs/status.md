@@ -280,6 +280,52 @@ parallel-rdp. Assumed (decisions.md, "Chip-level choices made in M4b"): the lags
 the corruption window's alignment and its TBC rows, the blender's divide, the noise, RH#004,
 the 1-cycle LOD_FRACTION, the 9th bits' lane order.
 
+## Clean-room rewrite of M4b (era3-55)
+
+Aubrey's decision "C" (2026-12-07): `rdp/raster.py`, `texture.py`, `pixel.py` and
+`pipeline.py`, written in era3-47 with parallel-rdp's source open, were moved aside unread
+(`/data/backup/n64-rdp-m4b-aside-2026-12-07/`) and written again from n64brew, the tests and
+black-box probes of parallel-rdp (docs/provenance.md, "Clean-room rewrite of M4b"; docs/rdp.md
+for the rules found). Measured on branch `rdp-clean` (2026-12-07), PyPy 7.3.23, `nice taskset
+-c 0-19,21-31`, at most 4 jobs, shared machine. Cores unchanged: vr4300-python `492d6b9`,
+rsp-python `8c574c0`.
+
+| Judge | Command | Count (era3-47 count before) |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **122 passed**, CPython 3.14.4 and PyPy (122); `tests/test_m4b.py` unchanged |
+| krom RDPTest/CPU, RDPTest/RSP, RSPTest/XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 2` | **3 / 3 PASS**, every picture row as before (222 / 240, 222 / 240, 234 / 240) |
+| nemu64-test, all groups | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | `rdp` **6 / 6**; every other group unchanged; **983 / 1040**, "Failed 60 of 4637" (same) |
+| Seeded faults, M4b's re-done against the new modules (25-34: slope sign, perspective skipped, combiner A/B swapped, 3-point pivot dropped, 2-cycle COMBINED from the wrong source, dither always on, corruption never applied, AA-off first sample ignored, RH#001 lag removed, 2-cycle memory lag removed) | `DILLON_N64_TESTS=... KROM_N64=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 25` | **10 / 10 caught** (8 / 8); all 34: see below |
+| parallel-rdp detector `plain`, seeds 1, 2, 3 | `PARALLEL_RDP_RUN=... python3 validation/detect_parallel_rdp_m4b.py --random 100 --seed S --family plain` | **99, 97, 95: 291 / 300** (300 / 300) |
+| detector `aa`, seed 3 | the same with `--family aa` | **84 / 100** (100 / 100) |
+| detector `extra`, seed 5 | `--family extra` | **83 / 100** (99 / 100) |
+| detector `lags`, seed 3 | `--family lags`; `--their-lags` | **76 / 100**; **95 / 100** (77; 100) |
+
+**Every detector difference classified** (by ablation: each othermode feature switched off in
+turn on the differing case until the two outputs agree; the scratch tool is described in
+docs/provenance.md). These are rules of the black box the probes have not found yet;
+fidelity to a tier-5 detector, never a hardware claim; no test-ROM judge is affected.
+
+- `plain` (9): alpha_cvg_select / cvg_x_alpha with alpha compare or blending (seed 1
+  triangle 80; seed 2 triangles 90, 2 (also 2-cycle); seed 3 triangle 26 (also perspective));
+  the depth test with per-pixel Z (seed 2 triangle 11, texrect 98; seed 3 triangles 38, 45,
+  54: the coverage-dependent and no-Z-coefficient corners).
+- `aa` (16): the depth test under anti-aliasing (triangles 27, 32, 43, 67, 90, 99, texrect
+  96: interpenetrating mode with partial coverage); the clamp coverage mode and blend enable
+  (triangles 0, 55); RH#001 at line ends with the perspective divide (triangles 5, 12, 13);
+  alpha fixups (triangle 10, texrects 11, 42); triangle 46 unattributed.
+- `extra` (17): YUV texels under the bilinear filter (texrects 3, 5, 43, triangles 19, 65);
+  RH#001 with the LOD (triangles 18, 46, 59); convert_one (texrect 14, triangle 25); the
+  depth test (texrect 9, triangles 24, 34); the 2-cycle blender with perspective (triangle
+  10); texrects 56, 91 and triangle 75 several features at once or none.
+- `lags` (24): the hazards' lags this model applies and parallel-rdp does not (so 19 of the
+  24 vanish with `--their-lags`); with `--their-lags` 5 remain: triangle 7 (RH#001 at a line
+  end), triangles 10, 42 (alpha_cvg_select with 2-cycle alpha compare), triangles 96, 98 (the
+  depth test).
+
+Probes, rules and their evidence: docs/rdp.md "Clean-room rewrite of M4b"; choices left
+open: decisions.md "Chip-level choices made in the clean-room rewrite of M4b".
+
 ## Environment
 
 ```sh
