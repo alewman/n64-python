@@ -11,7 +11,8 @@ a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's I
 1 MiB loaded by PI DMA); krom's RSPCPUADD and RSPIMEM through the board (M2a: SP DMA, the
 RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18 M2b's (sp.py:
 the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/, caught by
-tests/test_m4a.py), 25-32 M4b's (rdp/: 1- and 2-cycle mode, caught by tests/test_m4b.py); the
+tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room on
+2026-12-07, caught by tests/test_m4b.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 """
@@ -179,55 +180,67 @@ FAULTS = [
         "                word = self._fetch(self.current)\n"
         "                self.current = (self.current + 8) & 0xFFFFFF",
     ),
-    # M4b (era3-47): 1- and 2-cycle mode (rdp/raster.py, texture.py, pixel.py, pipeline.py,
-    # timing.py), each caught by tests/test_m4b.py
+    # M4b (clean-room rewrite, 2026-12-07): 1- and 2-cycle mode (rdp/raster.py,
+    # rdp/texture.py, rdp/pixel.py, rdp/pipeline.py), each caught by tests/test_m4b.py
     (
-        "edge slope sign flipped (DxHDy)",
+        "edge slope sign flipped",
         "rdp/raster.py",
-        "st.dxhdy = sext((w2 & 0xFFFFFFFF) >> 2, 28) >> 1",
-        "st.dxhdy = -(sext((w2 & 0xFFFFFFFF) >> 2, 28) >> 1)",
+        "major = _wrap_x(xh15 + dh3 * (q - y0))",
+        "major = _wrap_x(xh15 - dh3 * (q - y0))",
     ),
     (
         "perspective divide skipped",
         "rdp/pipeline.py",
-        "                if dec.persp:",
-        "                if False:",
+        "    if dec.persp:\n        s, t, _ = raster.perspective_divide(s, t, p.w)",
+        "    if False:\n        s, t, _ = raster.perspective_divide(s, t, p.w)",
     ),
     (
-        "combiner inputs A and B swapped",
+        "combiner A and B swapped",
         "rdp/pixel.py",
-        "ra, rb, rc, rd = _rgb_a(i, sel[0]), _rgb_b(i, sel[1]), _rgb_c(i, sel[2]), _rgb_d(i, sel[3])",
-        "rb, ra, rc, rd = _rgb_a(i, sel[0]), _rgb_b(i, sel[1]), _rgb_c(i, sel[2]), _rgb_d(i, sel[3])",
+        "return (((a - b) * c + (d << 8) + 0x80) >> 8) & 0x1FF",
+        "return (((b - a) * c + (d << 8) + 0x80) >> 8) & 0x1FF",
     ),
     (
-        "bilinear without the 3-point mode (never pivots on t11)",
+        "bilinear without the 3-point pivot",
         "rdp/texture.py",
-        "        if sum_frac >= 32:  # the lower-right triangle of the footprint: pivot on t11",
-        "        if False:  # the lower-right triangle of the footprint: pivot on t11",
+        "    elif fs + ft < 32:",
+        "    elif True:",
     ),
     (
-        "2-cycle COMBINED in the first cycle reading the current pixel",
-        "rdp/timing.py",
-        '    "combined_cycle0": -1,',
-        '    "combined_cycle0": 0,',
+        "2-cycle COMBINED reading the previous pixel instead of the first cycle",
+        "rdp/pipeline.py",
+        "c1 = _combiner_cycle(dec, p, 1, t0, t1, c0)",
+        "c1 = _combiner_cycle(dec, p, 1, t0, t1, prev_comb)",
     ),
     (
         "dither always on",
         "rdp/pipeline.py",
-        "            if dec.rgb_dither != 3:",
-        "            if True:",
+        "    return None  # noise (HYPOTHESIS: not modelled here) and off",
+        "    return 0  # noise (HYPOTHESIS: not modelled here) and off",
     ),
     (
-        "unsynced attribute changes never corrupt",
+        "unsynced changes never corrupting",
         "rdp/pipeline.py",
-        "        n = timing.CORRUPTION[row][1 if two_cycle else 0]",
-        "        n = 0",
+        "count = timing.CORRUPTION.get(name, (0, 0))[1 if two else 0]",
+        "count = 0",
     ),
     (
-        "coverage: the AA-off rule ignores the first sample",
+        "the AA-off rule ignoring the first sample",
         "rdp/pipeline.py",
-        "if cov_raw == 0 or (not dec.aa and not cov_raw & 1):",
-        "if cov_raw == 0:",
+        "    elif not mask & 1:\n        return",
+        "    elif not mask:\n        return",
+    ),
+    (
+        "RH#001 lag removed (1-cycle TEX1 the current pixel's)",
+        "rdp/pipeline.py",
+        'if lag["tex1_one_cycle"] and i < count:',
+        "if False:",
+    ),
+    (
+        "2-cycle memory lag removed",
+        "rdp/pipeline.py",
+        'mem0, memcvg0 = prev_mem if two and lag["memory_cycle0"] else (mem, memcvg)',
+        "mem0, memcvg0 = (mem, memcvg)",
     ),
 ]
 

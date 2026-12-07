@@ -70,7 +70,12 @@ RSPTest/XBUS **PASS** (its picture's distinct lines), nemu64-test's `filled_tria
 triangles and scissor sweeps pass as unit tests, parallel-rdp as a detector identical on
 **499 / 500** random cases outside the lags (every lag difference attributed); the
 arithmetic is OBSERVED from parallel-rdp, so it is fidelity to a detector, not hardware
-accuracy ([docs/rdp.md](docs/rdp.md), "M4b as built").
+accuracy ([docs/rdp.md](docs/rdp.md), "M4b as built"). **Rewritten clean-room on
+2026-12-07** (era3-55, Aubrey's decision "C"): the four M4b modules were moved aside unread
+and written again from n64brew and black-box probes of parallel-rdp (never its source);
+krom 3 / 3, nemu64-test `rdp` 6 / 6, unit tests 122 / 122, M4b's seeded faults 10 / 10; the
+detector now agrees on 291 / 300 `plain` cases (was 300), `aa` 84 / 100, `extra` 83 / 100,
+every difference classified ([docs/status.md](docs/status.md)).
 
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).

@@ -79,15 +79,71 @@ MAME, any GPL emulator.
 | nemu64-test `src/tests/rdp/filled_triangle.rs`, `src/rdp/rdp_assembler.rs` (`TriangleBase`) (9a8b9f7) | MIT | the hardware-run test's triangles, scissors and its CPU model of the edge walker, restated in `tests/test_m4b.py` (`nemu64_cpu_model`, written here from the Rust); the oorandom PCG32 restated in a scratch script only (not committed) | cite (NOTICE.md) |
 | nemu64-test `src/tests/**` (test names, levels, expectations: cart_memory, rdram, mi, startup, cop0, cop_unusable, exception_instructions, address_error_exception, jumps, tlb, tlb64), `src/tests/testlist.rs`, `src/isviewer.rs`, `src/text_out.rs`, `src/emux.rs`, `src/memory_map.rs`, `Cargo.toml` (9a8b9f7) | MIT | read for the runner (the test list and each test's `name()`/`level()` are parsed at run time from the git-ignored pinned checkout, nothing copied into the repository) and for the expected values behind era3-28's fixes, restated in this repository's and vr4300-python's own tests | cite (NOTICE.md) |
 | krom's RSPTest/XBUS `RSPXBUSRDP.asm` and its picture (7085543) | Unlicense | the program's command list and layout (`validation/run_krom_rdp.py`) | clean |
-| parallel-rdp (the commit in `scripts/pinned_repos.json`) `parallel-rdp/rdp_device.cpp` (triangle and attribute decoding, othermodes, combine, set tile, rectangles, convert, keys, `clear_hidden_rdram`), `rdp_renderer.cpp` (triangle fixups, span allocation, derived attributes, dz, combiner constants, convert, primitive depth, the combiner-use rules), `shaders/span_setup.comp`, `coverage.h`, `interpolation.h`, `perspective.h`, `clamping.h`, `combiner.h`, `texture.h`, `dither.h`, `blender.h`, `depth_test.h`, `z_encode.h`, `memory_interfacing.h`, `shading.h`, `depth_blend.comp`, `noise.h` | MIT | read for the arithmetic n64brew leaves open, each fact tagged OBSERVED with its file in `rdp/raster.py`, `texture.py`, `pixel.py`, `pipeline.py`; the perspective divide's 64-pair table is the one data table taken (with the notice); the code was written here in its own structure (spans as a whole, the lags as data, snapshots for the corruption), in the same session as the files were read: the arithmetic follows theirs step for step where it is a fact (bit widths, roundings, orders), which is the brief's "best-supported reading"; the blender's divider table (`luts.hpp`) was not read or used; its noise hash was not followed | cite (NOTICE.md) |
-| parallel-rdp-standalone (388d70f), built outside the repository (M4a's build) | MIT | run as a black box by `validation/detect_parallel_rdp_m4b.py` | cite (NOTICE.md) |
 
-parallel-rdp's authors state its arithmetic is bit-exact against angrylion-rdp-plus (MAME's
-old non-commercial licence: a closed box here). The facts taken are facts (bit widths,
-roundings, a reciprocal table), cited to the MIT source they were read in; no angrylion file
-was opened, and the `angrylion-rdp-plus` submodule stays unchecked-out (checked 2026-12-07).
-Whether facts whose origin is a non-commercial emulator need Aubrey's word is recorded for
-him in the era3-47 report (the M4a precedent read parallel-rdp the same way).
+**Superseded (2026-12-07, era3-55).** The rows that stood here listed the parallel-rdp files
+read, and the facts and arithmetic taken from them, while era3-47 wrote `rdp/raster.py`,
+`rdp/texture.py`, `rdp/pixel.py` and `rdp/pipeline.py` with that source open. Those four
+modules were moved aside unread and written again clean-room (next section); the superseded
+record is kept in git history (this file at `dbda0fb`, lines 82-90), not repeated here
+because the clean-room writer was not to read it. The rows above (n64brew, nemu64-test,
+krom) still describe what M4b's tests and runners were written from.
+
+## Clean-room rewrite of M4b (2026-12-07, era3-55)
+
+Aubrey's decision "C" (2026-12-07): facts may stay; code that followed another
+implementation step by step is rewritten. M4b's four modules followed parallel-rdp's
+arithmetic (parallel-rdp is MIT, but its authors describe it as bit-exact against
+angrylion-rdp-plus, whose licence is non-commercial).
+
+**Protocol kept.** In a worktree on branch `rdp-clean`, `raster.py`, `texture.py`,
+`pixel.py` and `pipeline.py` were `git mv`ed to `aside/` without being opened and the folder
+moved out to `/data/backup/n64-rdp-m4b-aside-2026-12-07/` (`mv`), still unread (commit
+`2c1da2f`). The writer did not open, grep, diff or `git show` those files at any commit, nor
+parallel-rdp's source, nor angrylion, ares, cen64, MAME's RDP, mupen64plus plugins,
+gopher64, simple64 or Dillon's n64. The `seeded_faults.py` entries for M4b (which quoted
+lines of the old modules) were replaced by line number without being displayed. Two
+exposures to report: listing NOTICE.md's headings showed the first 60 characters of two
+lines of its parallel-rdp section (file names, no code), and this file's M4a paragraph
+(lines 67-72) was skipped but its neighbours were read.
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Display Processor", "/Commands", "/Pipeline", "/Hazards", "Coverage Unit", "Color Combiner" (the pinned revisions in `reference/wiki`) | CC BY-SA 4.0 | the document: word layouts and formats, the stages and their order, the combiner's inputs and clamp, the blender equation, dither matrices, coverage and Z modes, the convert matrix, the LOD's tile rule, the hazards; cited DOC in the code | clean |
+| the rest of n64-python: `rdp/core.py`, `rdp/interface.py`, `rdp/timing.py`, the tests (`tests/test_m4b.py` kept unchanged as the expectations), docs/rdp.md's behaviour descriptions, decisions.md, `validation/detect_parallel_rdp*.py`, `scripts/parallel_rdp/prdp_run.cpp` (our driver) | MIT (ours) | the public interface the new modules had to keep; the behaviours to reproduce | clean |
+| parallel-rdp-standalone `388d70f`, built in scratch by `scripts/parallel_rdp/build.sh` and run as a black box (command words and RDRAM in, RDRAM out) | MIT | probes: every rule n64brew does not give was measured from its outputs and written in this repository's own arithmetic, tagged OBSERVED (black box) (list below) | clean (outputs only) |
+
+**The black-box probes** (scratch scripts in `/data/emu/scratch-n64-rdp-clean-2026-12-07/tools`,
+not committed): coverage of one-subline triangles swept across a pixel (the checkerboard's
+sample positions, the 15-bit X), random triangles with random slopes and scissors (the
+walker: X >> 1 and slope >> 3 a quarter line, 27-bit wrap, subpixel scissor), AA-off
+rejection by the first sample; shade, Z and S/T with random gradients and threshold
+searches on the start value (the line start: 9 bits dropped, the edge fraction's 8 bits,
+the `off` lines' three quarters of dV/de - dV/dy, 10 bits kept; the step's dropped bits;
+the coverage correction at the first covered sample and its granularity per attribute);
+the perspective divide swept over every 16-bit W from 0x1000 to 0x7FFF with four S and T
+values (49,152 samples: the 64 knots and their straight lines, reproduced by the formula
+2^20 / (64 + i) with knot 6 one lower, which is how the table is generated here; nothing
+was copied); the combiner with constant shades and every K4 value (the shade's clamp, the
+A/B/D and C sign rules); 800 blender probes and sweeps (the weights, the 255 alpha, the
+3-bit memory-coverage path and its dz shifts), the divide; the alpha fixups, alpha dither
+and RGB dither on both sizes; 1000 Z probes over the four modes, dz, coverage and memory
+coverage; the dz code (read back through the blender's shift); texture clamp, shift wrap,
+CI4 without a TLUT, the YUV conversion step (every K and channel value) and its texel in
+bilinear mode, YUV texels in TMEM, the LOD's tile, fraction, detail, sharpen and
+min_level. Each rule is tagged where it is used. The detector differences left were
+classified by ablation: on each differing case, each othermode feature (and the combiner's
+TEX1 input, the YUV format) was switched off in turn and both models rerun until their
+outputs agreed (scratch `classify.py`, not committed).
+
+**Facts carried over from docs/rdp.md** (allowed by the brief, re-measured where it
+mattered): the rule names in rdp.md's "M4b as built" (15 fractional bits, the edge fraction,
+"10 bits dropped", the off lines, the shade's correction) pointed the probes; every one of
+them was re-derived from black-box outputs before use.
+
+**What the writer brings.** The writer is a language model whose training may include
+public RDP implementations' source; nothing was transcribed from memory, the structure is
+this repository's own, and every bit-level rule above was fitted to black-box measurements
+before it was kept. This is stated so the claim is not stronger than the evidence.
 
 ## Author respect
 

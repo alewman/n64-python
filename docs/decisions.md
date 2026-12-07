@@ -99,6 +99,12 @@ side records its access in `read_word`/`write_word`.
 
 ## Chip-level choices made in M4b (each provisional, each in `rdp/`)
 
+**Superseded in part (2026-12-07, era3-55).** The four M4b modules were rewritten
+clean-room; the arithmetic rows below describe the era3-47 code and its source. The rewrite's
+choices are in the next section; the lag table, the corruption window and the image-format
+rows below still hold as choices (the rewrite kept them), with their parallel-rdp evidence
+replaced by black-box probes where noted there.
+
 Arithmetic marked OBSERVED is parallel-rdp's (MIT, tier 5, read for facts with its notice);
 it is fidelity to that implementation, which its authors state is bit-exact against
 angrylion-rdp-plus, not a console measurement. The detector agrees with all of it on the
@@ -121,6 +127,23 @@ faithful, not that the facts are the hardware's.
 | The RGB dither applied whatever the image's size (32-bit images too) | OBSERVED (parallel-rdp applies it when rgb_dither_sel is not 3); DOC describes it for 16-bit images | a console 32-bit image drawn with dither on |
 | Image formats: 16-bit coverage in the alpha bit and the two 9th bits (the even byte's the higher), 32-bit in the alpha's top three bits, 8-bit images write red at even and green at odd addresses, 4-bit images write a zero byte at the pixel's 8-bit address, IA 16-bit holds coverage in its alpha | TEST ROM for the 32-bit alpha (nemu64-test); the rest OBSERVED, the 9th-bit lane order HYPOTHESIS | an EBus read after a 16-bit draw; console captures of 8-bit and 4-bit images |
 | Chroma key not applied (the key's centre and scale reach the combiner); COPY-mode triangles not drawn | not built (M4c) | |
+
+## Chip-level choices made in the clean-room rewrite of M4b (era3-55; each provisional, each in `rdp/`)
+
+Every bit-level rule is OBSERVED (black box): parallel-rdp-standalone `388d70f` run as a
+program, its source unread (docs/provenance.md); fidelity to that detector, not a console
+measurement. The table names the choices a probe could not settle.
+
+| Choice | Evidence | What would settle it |
+| --- | --- | --- |
+| The rules in docs/rdp.md "Clean-room rewrite of M4b" (walker, coverage, attribute start and step, centroid granularity, perspective knots, texture clamp and shift, YUV and conversion, LOD, combiner sign rules, blender weights and paths, alpha fixups and dithers, depth modes and dz) | OBSERVED (black box), each fitted to every probe of its kind | console captures (tex_sampling_rom with an open build; a Z and AA probe ROM) |
+| The perspective table generated as 2^20 / (64 + i) with knot 6 = 14979 | OBSERVED (black box): all 64 knots and their lines measured; the formula is ours | a console sweep of W through the divide |
+| The anti-aliased divide as a plain quotient (sum >> 2) // ((a >> 2) + (b >> 2) + 1) | OBSERVED for B = 1 - A, B = memory coverage and some weights; HYPOTHESIS elsewhere (the black box departs for some B = 1 / B = 0 weights) | probes of every weight pair; console captures |
+| RH#001 past a line's last pixel: the next pixel on the same line; TEX1 sampled with the primitive's base tile even under the LOD | HYPOTHESIS (the era3-47 next-line rule came from parallel-rdp's source and was dropped) | console captures of TEX1 in 1-cycle mode at line ends |
+| A primitive without texture coefficients samples at S = T = W = 0; without Z coefficients its per-pixel Z is 0 and its dz 0 | OBSERVED for the texels; HYPOTHESIS for Z (DOC: undefined) | console captures |
+| The span the lags walk: first to last covered pixel | HYPOTHESIS (unchanged in spirit from era3-47) | console captures of COMBINED across a hole |
+| Noise (NOISE input, noise dithers) not modelled: NOISE reads 0x20 | HYPOTHESIS (DOC: random top 3 bits) | none needed for pixel judges |
+| The remaining detector differences (rdp.md, status.md: alpha fixups with alpha compare, coverage-dependent depth corners, RH#001 with LOD or perspective at line ends, YUV under bilinear, convert_one, blend-enable with AA) | unexplained rules of the black box; classified, not fixed | more probes, or console captures |
 
 ## Chip-level choices made in era3-28 (M1 closed; each provisional, each in its module)
 

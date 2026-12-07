@@ -32,33 +32,39 @@ encode their lower-right coordinate and dxt.
 
 ## parallel-rdp (MIT)
 
-`src/n64_python/rdp/core.py` records facts observed in parallel-rdp (commit 1cecd04:
-`parallel-rdp/rdp_device.cpp`, `parallel-rdp/shaders/texture.h`, `shaders/tmem_update.comp`),
-each tagged OBSERVED with its file and line, and FILL/COPY rasterising rules observed as the
-output of parallel-rdp-standalone (commit 388d70f) run as a black box;
-`scripts/parallel_rdp/prdp_run.cpp` drives that build. M4b's `src/n64_python/rdp/raster.py`,
-`texture.py`, `pixel.py` and `pipeline.py` record the 1- and 2-cycle pipeline's arithmetic as
-observed in parallel-rdp (`rdp_device.cpp`, `rdp_renderer.cpp` and its shaders, each named
-where used), and `raster.py` carries its perspective-divide reciprocal table (64 pairs); the
-code is written here. `validation/detect_parallel_rdp_m4b.py` runs the same build.
+`src/n64_python/rdp/core.py` (M4a, era3-46) records facts observed in parallel-rdp's
+source, each tagged OBSERVED with its file and line where used (`parallel-rdp/rdp_device.cpp`,
+`parallel-rdp/shaders/texture.h`, `parallel-rdp/shaders/tmem_update.comp`): the COPY-mode
+flipped stepping and TLUT lane, the 32-bit TMEM split and LOAD_BLOCK's line stride. Facts,
+not code, but credited here with the notice.
 
-    Copyright (c) 2020 Themaister
+The M4b modules (`rdp/raster.py`, `rdp/texture.py`, `rdp/pixel.py`, `rdp/pipeline.py`) were
+rewritten clean-room on 2026-12-07 (era3-55, docs/provenance.md): they hold nothing read in
+parallel-rdp's source. Their rules that n64brew does not give were measured from the outputs
+of parallel-rdp-standalone (commit 388d70f) run as a black box through our driver
+`scripts/parallel_rdp/prdp_run.cpp`; the validation scripts `validation/detect_parallel_rdp.py`
+and `validation/detect_parallel_rdp_m4b.py` run it the same way. Running a program and
+measuring it takes nothing from its source; the notice stays for core.py's facts.
 
-    Permission is hereby granted, free of charge, to any person obtaining a copy of this
-    software and associated documentation files (the "Software"), to deal in the Software
-    without restriction, including without limitation the rights to use, copy, modify, merge,
-    publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
-    to whom the Software is furnished to do so, subject to the following conditions:
+```
+Copyright (c) 2020 Themaister
 
-    The above copyright notice and this permission notice shall be included in all copies or
-    substantial portions of the Software.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
 
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
-    INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-    PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
-    FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-    DEALINGS IN THE SOFTWARE.
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
 
 ## n64brew wiki (CC BY-SA 4.0)
 
