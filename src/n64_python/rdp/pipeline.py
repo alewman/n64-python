@@ -528,6 +528,8 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     # depth (DOC: z_compare_en, the z modes; OBSERVED (black box))
     zword_addr = (p.st.depth_addr + 2 * (y * width + x)) & 0xFFFFFF
     zpix, dzpix, dzcode = _pixel_depth(p, dec)
+    cvg_pre = cvg  # the coverage the overflow tests read (OBSERVED (black box): not the
+    # interpenetrating mode's scaled coverage, which only reaches the coverage write)
     if dec.z_compare:
         zmem, zcode = _memory_depth(core, zword_addr)
         cvg = _depth_test(dec, zpix, dzpix, zmem, zcode, cvg, memcvg)
@@ -548,8 +550,14 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
             a_bl = min(255, a_bl + ad)
     if dec.alpha_compare:
         a_cmp = a_bl
-        if two and lag["alpha_compare_two_cycle"]:
-            a_cmp = clamp9(nxt.alpha_c0)
+        if two:
+            # DOC: in 2-cycle mode the compare takes the first combiner cycle's alpha, of
+            # the next pixel (the lag); with alpha_cvg_select the coverage alpha
+            src = nxt if lag["alpha_compare_two_cycle"] else p
+            if not dec.alpha_cvg_select:
+                a_cmp = clamp9(src.alpha_c0)
+                if ad is not None:
+                    a_cmp = min(255, a_cmp + ad)
         if a_cmp < dec.blend[3]:
             return
     # B = memory coverage: the blender's 3-bit path, its weights shifted by the difference
@@ -559,7 +567,7 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     # pixel is an edge; otherwise the first input as it is). OBSERVED (black box): an edge
     # is a pixel whose coverage and memory coverage sum below 8; the divide is used when
     # force_blend is off
-    enabled = dec.force_blend or (dec.aa and cvg + memcvg < 8)
+    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8)
     divide = not dec.force_blend
     two = dec.cycle == TWO_CYCLE
     if two:
@@ -573,7 +581,7 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     else:
         p_sel = dec.bl[last][0]
         out = list((out, mem, dec.blend[:3], dec.fog[:3])[p_sel])
-    if dec.color_on_cvg and cvg + memcvg < 8:
+    if dec.color_on_cvg and cvg_pre + memcvg < 8:
         # DOC (Set Other Modes): without a coverage overflow the M input is written as it
         # is (OBSERVED (black box): M, whatever it selects)
         m_sel = dec.bl[last][2]
