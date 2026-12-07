@@ -11,6 +11,12 @@ by its author: its CPU model of the edge walker is restated here, because era3-2
 has not landed); OBSERVED marks arithmetic taken from parallel-rdp (MIT, tier 5) that the
 test pins; HYPOTHESIS the model's chosen reading (decisions.md, "Chip-level choices made in
 M4b"): such tests pin the model, they are not evidence.
+
+Clean-room rewrite (era3-55, 2026-12-07): the tests were kept unchanged as expectations.
+Every value tagged OBSERVED below (a rounding, an expansion, the divide's precision, the
+clamp coverage of a full pixel, the dither rule) has no test ROM or n64brew value behind it:
+each was re-measured from parallel-rdp run as a black box and holds there, so these tests
+are HYPOTHESIS-backed as far as hardware goes (fidelity to a tier-5 detector).
 """
 
 from __future__ import annotations
