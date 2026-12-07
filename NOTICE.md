@@ -73,7 +73,10 @@ hardware-run programs (`src/tests/rsp/registers.rs`, `src/tests/rsp/mod.rs`,
 `src/tests/sp_memory/dma.rs`, `src/tests/rdp/mod.rs`, `src/tests/rsp_timing/mod.rs`, commit
 9a8b9f7); no code is copied. `tests/test_m4b.py` restates `src/tests/rdp/filled_triangle.rs`:
 its triangles and scissors, and its `render_on_cpu` model translated to Python
-(`nemu64_cpu_model`), under this notice.
+(`nemu64_cpu_model`), under this notice. `validation/run_nemu64.py` (era3-28) follows its
+ISViewer protocol (`src/isviewer.rs`) and reads its test list at run time from the pinned
+checkout; `tests/test_m1.py`'s era3-28 tests restate expected values from
+`src/tests/{cart_memory,mi,rdram}`.
 
     Copyright (c) 2021 lemmy-64, MIT License
 

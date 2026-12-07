@@ -58,7 +58,7 @@ Measured at the commits named in [status.md](status.md), PyPy 7.3.23 (Python 3.1
 | Dillon's n64-tests (26 ROMs, run only) | the functional boot, the cartridge's 6102 IPL3 on the core (RDRAM enumerated, calibrated and sized by the IPL3 itself: osMemSize 0x400000 in every run), 1 MiB by PI DMA, the IPL3's checksum, then the test to its r30 verdict | **26 / 26 PASS** (`validation/run_dillon.py`) |
 | krom's CPUTest/CPU (45 ROMs) | the same boot, each program to its final `Loop:`, the frame buffer where VI_ORIGIN points | **44 / 45** show only PASS; **44 / 44** of those with a picture match its verdict text (41 pixel-identical, LL_LLD_SC_SCD's picture line-doubled, CPUSB and CPUSH a line lower from y = 40); CPUTIMINGNTSC shows FAIL on every row: classified, a timing program (instructions per VI line) that needs the I-cache (vr4300 rung 4) and the bus costs (M6), which M1 holds as HYPOTHESIS (`validation/run_krom.py`) |
 | n64_pi_dma_test dumps (64 x 383 records) | the PI alone (`n64_python.pi`) with the test's procedure: data, PI_DRAM_ADDR, PI_CART_ADDR, PI_WR_LEN, the 8-byte follow-up | **24,512 / 24,512 identical**; timing **24,509 / 24,512** inside the ROM's own tolerance (two FITTED constants) (`validation/pi_dma_dumps.py --timing`) |
-| nemu64-test `cart_memory`, `rdram`, `mi`, `startup` | built (below); booted on the board | **not run: classified**. The libdragon IPL3 r7 that nust64 embeds stops at its first `SWC1` (DMEM 0xA4000598): the core has no FPU yet (vr4300-python rung 3); nemu64-test's entry then sets the FCSR (`CTC1`) and installs exception handlers that its tests rely on (rung 2). The four groups run when vr4300-python reaches rungs 2-3. |
+| nemu64-test `cart_memory`, `rdram`, `mi`, `startup` | built (below); booted on the board | not run at era3-12 (no FPU, no exception entry yet); **run at era3-28**, below |
 | Seeded faults | `scripts/seeded_faults.py` | **5 / 5 caught** (PI DMA length off by one; 9th bit dropped; MI interrupt mask inverted; the PI's first-block counting bug removed; a disabled RDRAM chip answering) |
 
 What the PI dumps settled, beyond the wiki's text (TEST ROM): DRAM_ADDR advances, after
@@ -68,6 +68,28 @@ doubleword (a first block cut short by the RDRAM page inside its first doublewor
 the next block 128 - p long and a p-byte hole); only block 0 has the counting bug; the
 "0x7F minus the misalignment" readback holds for one-block transfers of up to 8 bytes
 (the wiki says "smaller than 8").
+
+## M1 closed: nemu64-test (2026-12-07, era3-28)
+
+`validation/run_nemu64.py` boots the pinned ROM (SHA-256 `f76f8bae...`) on the 8 MiB row
+with a test-host ISViewer on the PI bus, reads the ROM's own text (each `Running <name>...`
+and each `Test '<name>' ... failed` line) and pairs it with the pinned source's test list
+(names and levels read from `reference/src/nemu64-test/src/tests`, MIT, tier 3). The ROM's
+base build runs 1040 tests (4637 values) in one pass, about 5 minutes under PyPy.
+
+| Judge | Result |
+| --- | --- |
+| M1's groups: `cart_memory`, `rdram`, `mi`, `startup` | **21 / 22, 10 / 10, 5 / 5, 2 / 2**; `DecayAfterSomeClockCycles` classified (timing: the I-cache, vr4300 rung 4, and the bus costs, M6) |
+| vr4300 rungs 2-3: `cop0`, `tlb`, `tlb64`, `exception_instructions`, `traps`, `overflow_exception`, `address_error_exception`, `privilege`, `cop_unusable`, `cop1`, `arithmetic`, `jumps` | 29 / 38 (9 cache rows: rung 4), 46 / 46, 11 / 11, 24 / 24, 14 / 14, 15 / 15, 9 / 11 (2 CACHE rows: rung 4), 6 / 6, 26 / 26, 73 / 74 (FCR0 0x0B00 against the ROM's 0x0A00: vr4300 decision 30), 396 / 396, 19 / 19 |
+| M2's `rsp` (227: scalar, loads/stores, moves, multiplies, `op_vector_arithmetic` 40, `op_vmov_vrcp` 21, registers), `sp_memory` (23); M4's `rdp` (6); M5's `pif_memory` (9) | **all pass** |
+| Not ours yet | `cache` 10 / 47 (rung 4), `endian_re` 2 / 9 (Status.RE not modelled) |
+| Not in this build | `rsp_timing`, `timing` (the `timing` feature, M6); `stresstests_div` and the other stress tests (one cargo feature each); the `poorly_understood_quirk`, `cycle`, `cop0hazard` levels |
+
+On the way, ten core rules (vr4300-python decisions 33-42) and three board rules
+(decisions.md, era3-28) were found and fixed, each with its unit test and seeded fault.
+The run is a detector for its own rows only: "passes nemu64-test" is fidelity to its
+author's console runs (tier 3), not to every console revision (the FCR0 row shows two
+tier-3 sources disagreeing).
 
 ## M2a results (2026-12-04, era3-29)
 
@@ -127,7 +149,7 @@ machine. The RDP's front end, FILL, COPY and the TMEM loads (rdp.md, "M4a as bui
 | --- | --- | --- |
 | krom's RDPTest/CPU | the CPU points DPC_START/END at a list in RDRAM (scissor, FILL mode, a 320x240 RGBA32 colour image, two fills, SYNC_FULL), then prints the eight DPC registers and checks four | **PASS**: its four checks pass (START $0001B070, END and CURRENT $0001B0B0, STATUS $80); 222 / 240 rows pixel-identical to its picture, the 18 others all in the CLOCK, BUFBUSY and PIPEBUSY lines (the picture shows 0; classified: timing, rdp.md) (`validation/run_krom_rdp.py`) |
 | krom's RDPTest/RSP | the same list in DMEM, XBUS set, DPC_START/END written by the RSP's MTC0 c8/c9 | **PASS**: START 0, END and CURRENT $40, STATUS $81; 222 / 240 rows identical, the same three lines differ |
-| nemu64-test `rdp` (6 interface tests) | not run on the board | era3-28's runner has not landed; restated in `tests/test_m4a.py` (masking, start-valid, flags during a run, three DMEM runs); `filled_triangle` is M4b's |
+| nemu64-test `rdp` (6 interface tests) | not run on the board at M4a; **6 / 6 at era3-28** (M1 closed, above) | era3-28's runner had not landed; restated in `tests/test_m4a.py` (masking, start-valid, flags during a run, three DMEM runs); `filled_triangle` is M4b's |
 | tex_sampling_rom, libdragon rdpq tests | not run | M4b (1- and 2-cycle sampling and filtering): see M4b results |
 | parallel-rdp (detector) | 13 named and 4 x 240 seeded random FILL/COPY/load cases through both (`validation/detect_parallel_rdp.py`, seeds 46, 1, 2, 3) | all COPY and load cases and the final TMEM identical; FILL identical except pixels at x at or beyond the image's width (parallel-rdp does not write them; DOC says the width has no effect); COPY to an 8-bit image differs in the second half of each 8-pixel step (ours HYPOTHESIS). Counts in status.md |
 | Unit tests | `tests/test_m4a.py` | the rules above pinned; nemu64-test's facts restated |
@@ -147,7 +169,7 @@ machine (load 50-60). 1- and 2-cycle mode (rdp.md, "M4b as built").
 | --- | --- | --- |
 | krom's RSPTest/XBUS | the RSP starts a DMEM list over the XBUS: FILL clears, then four 1-cycle fill rectangles with Z from the primitive depth, compare and update, overlapping by depth | **PASS**: distinct lines identical to its picture (5 / 5); 234 / 240 rows identical, the picture one line longer at three edges (repeated lines, as other RSPTest pictures) (`validation/run_krom_rdp.py`) |
 | krom's RDPTest/CPU and RDPTest/RSP | as M4a | unchanged: **2 / 2** |
-| nemu64-test `filled_triangle` | restated in `tests/test_m4b.py` (era3-28's runner has not landed) | its five named triangles and four scissor sweeps against its CPU model: **all pass**; its randomized test not adopted: 21 / 100 of its seed-0 trapezoids differ from its CPU model on fractional edges (rdp.md: finding, not settled) |
+| nemu64-test `filled_triangle` | restated in `tests/test_m4b.py` (era3-28's runner had not landed; and these tests need the ROM's `experimental_rdp` feature build, not run) | its five named triangles and four scissor sweeps against its CPU model: **all pass**; its randomized test not adopted: 21 / 100 of its seed-0 trapezoids differ from its CPU model on fractional edges (rdp.md: finding, not settled) |
 | tex_sampling_rom | not run | **owed**: no ROM shipped; needs libultra and a MIPS GCC (neither held, libultra not usable); an interactive demo without expected pictures |
 | libdragon rdpq tests | not run | owed (M4c) |
 | parallel-rdp (detector) | seeded random 1-/2-cycle triangles and rectangles (`validation/detect_parallel_rdp_m4b.py`) | `plain` 300 / 300 identical, `aa` 100 / 100, `extra` 99 / 100 (one LOD corner, classified), `lags` 77 / 100 with every difference attributed to the hazards' lags (`--their-lags`: 100 / 100) |

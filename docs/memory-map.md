@@ -65,3 +65,5 @@ test ROMs probe some of them: nemu64-test `sp_memory`, `pif_memory`, `cart_memor
 - C3: sub-word and 64-bit write data on SysAD: the SysAD Interface page says data is "aligned
   ... and repeated" and 64-bit writes send the LSB word first; the Memory map page says the CPU
   shifts the value and 64-bit writes go MSB first. Judge: nemu64-test's memory tests.
+  Settled 2026-12-07 (era3-28) for sub-word writes: the shifted register (cart_memory, TEST
+  ROM; decisions.md, era3-28); 64-bit writes keep the MSB word (the PI: TEST ROM).

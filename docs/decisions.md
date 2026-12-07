@@ -44,7 +44,7 @@ Counts: 10 taken (provisional), 3 Aubrey. Chip-level choices per milestone below
 | U18: a normal-mode write sets both 9th bits of each halfword to its bit 0 | rdram.py | OBSERVED (ares 6e67c8b) | a CPU write then an EBus read on a console |
 | RDRAM chips: 2 MiB each, NEC, read data lost in manual current mode below inverted CC 16 | rdram.py | DOC (geometry), HYPOTHESIS (maker, threshold) | libdragon IPL3's debug build on a console prints the per-level accuracy |
 | An odd RDRAM register read without MI upper mode returns 0 | rdram.py | HYPOTHESIS | nemu64-test `rdram` |
-| A 64-bit write to an RCP register stores the first (MSB) word | bus.py | HYPOTHESIS (C3) | nemu64-test memory tests |
+| A 64-bit write to an RCP register stores the first (MSB) word | bus.py | TEST ROM for the PI (nemu64-test cart_memory: "for 64 bit writes, only the upper ... are used", passing since era3-28); HYPOTHESIS for the RCP registers (C3) | a 64-bit write to an RCP register read back |
 | RCP / bus latencies (4 SClocks a register, 8 a RDRAM word) | bus.py | HYPOTHESIS (U1, U2) | nemu64-test `timing`, M6 |
 | The VI counts lines from the moment it is turned on; FIELD stays 0 | vi.py | HYPOTHESIS | krom's VI tests, M3 |
 | IPL2's other general registers are 0 at the IPL3's entry | boot.py | HYPOTHESIS (MAME shows checksum intermediates) | the player-supplied PIF ROM run (M7) |
@@ -122,3 +122,13 @@ faithful, not that the facts are the hardware's.
 | Image formats: 16-bit coverage in the alpha bit and the two 9th bits (the even byte's the higher), 32-bit in the alpha's top three bits, 8-bit images write red at even and green at odd addresses, 4-bit images write a zero byte at the pixel's 8-bit address, IA 16-bit holds coverage in its alpha | TEST ROM for the 32-bit alpha (nemu64-test); the rest OBSERVED, the 9th-bit lane order HYPOTHESIS | an EBus read after a 16-bit draw; console captures of 8-bit and 4-bit images |
 | Chroma key not applied (the key's centre and scale reach the combiner); COPY-mode triangles not drawn | not built (M4c) | |
 
+## Chip-level choices made in era3-28 (M1 closed; each provisional, each in its module)
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| A single write's whole bus word comes from the core (vr4300-python's `SysAD.write(..., word)`, from `492d6b9`): RCP registers and the PI latch it whole; RDRAM takes only the valid bytes. C3 settled for sub-word writes: the register shifted to its lane, higher lanes its next bytes, lower lanes zero (the Memory map page's reading, not the SysAD page's "aligned and repeated") | bus.py; vr4300-python bus.py (its decision 33) | TEST ROM: nemu64-test cart_memory "Write8 (with offset), Read32" (0x56BA0000); DOC: Memory map's 0x56780000 example; HYPOTHESIS for SWL/SWR/SDL/SDR | a partial store to an RCP register on a console |
+| MI repeat writes from the start up to the 8-byte-aligned start + RepeatCount + 1 bytes, wrapping inside the 2 KiB block | bus.py `_repeat_write` | TEST ROM: nemu64-test mi::repeat (SB, SH, SW over every start 0-16 and length 1-128; Wrap2KiB). The wiki's carry rule, used before, wrote a byte too many | settled by the TEST ROM |
+| A RDRAM register write in repeat mode is taken rotated by 16 bits; Delay reads back its read-only Bits fields (3, 3, 2, 3) | bus.py, rdram.py | DOC: RDRAM ("Reset Complications", "0x02 - Delay"); TEST ROM: nemu64-test rdram_regs "Read more" (0x2B3B1A0B). The rotation for repeat-mode writes other than the IPL3's Delay: HYPOTHESIS | a second repeat-mode register write read back |
+| nemu64-test runs on the 8 MiB row | validation/run_nemu64.py | the ROM's own memory map (HEAP_END 7 MiB, its TLB tests map there) | settled by the ROM |
+| The ISViewer is a test-host device on the PI bus (64 KiB at 0x13FF0000, read back as written; a write of the length's low halfword emits the text), added by the runner, never part of the console | validation/run_nemu64.py (`pi.devices`) | nemu64-test `src/isviewer.rs` (its detection and protocol, MIT); no retail console has one | none needed: a host convention |
+| The cart write's decay time (posted value visible for some 70 loop iterations) not reproduced | pi.py | TEST ROM: nemu64-test cart_memory `DecayAfterSomeClockCycles` (classified: timing) | vr4300 rung 4 (I-cache) and M6's bus costs |

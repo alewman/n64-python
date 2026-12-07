@@ -17,8 +17,11 @@ the MI, a functional IPL1-IPL2 after which the cartridge's own IPL3 runs on
 `7e54535` ([docs/status.md](docs/status.md)): Dillon's n64-tests **26 / 26**; krom's
 CPUTest/CPU **44 / 45** (44 / 44 match their pictures' verdict text; the timing program
 waits for the CPU's caches); rasky's PI DMA hardware dumps **24,512 / 24,512** records
-identical; seeded faults 5 / 5. nemu64-test is built but waits for the core's FPU and
-exceptions (rungs 2-3).
+identical; seeded faults 5 / 5. **M1 passed on 2026-12-07** (era3-28): nemu64-test's whole
+base build runs on the board (`validation/run_nemu64.py`, about 5 minutes): its M1 groups
+cart_memory 21 / 22, rdram 10 / 10, mi 5 / 5, startup 2 / 2, and 983 / 1040 tests in all,
+every failure classified (the caches and Status.RE not yet in the core, one timing row, one
+FCR0 row where two tier-3 sources disagree); vr4300-python pinned `492d6b9`.
 
 **M2a (2026-12-04):** the SP interface completed (SP_STATUS, the semaphore, SP DMA with its
 latched addresses, rows and skips, single step, the SP interrupt) and
@@ -78,6 +81,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 ```sh
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
+PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py   # nemu64-test, all groups
 python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
 python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4b judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/

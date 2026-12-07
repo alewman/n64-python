@@ -4,7 +4,8 @@
 Every milestone's judges, their command, count, and the commit and date measured. Runs used
 PyPy 7.3.23 (Python 3.11) under `nice taskset -c 0-19,21-31`, on a shared machine. M1
 counts were measured on the tree of `7e54535` (2026-12-04, 6 jobs, load 40-60) and again,
-unchanged, on `d8cb90d` with M2a (below).
+unchanged, on `d8cb90d` with M2a (below), and at `e3fe3d3` with vr4300-python `492d6b9`
+when M1 closed (era3-28, 2026-12-07: "M1 closed" below).
 
 ## M1: bus, RDRAM, PI, MI, functional boot, frame-buffer reader (era3-12)
 
@@ -13,13 +14,91 @@ unchanged, on `d8cb90d` with M2a (below).
 | Dillon's n64-tests (26 ROMs), r30 verdict, through the cartridge's own 6102 IPL3 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python` (about 1 min) | **26 / 26 PASS** |
 | krom's CPUTest/CPU (45 ROMs), verdict from the frame buffer; pictures' verdict text | `python3 validation/run_krom.py --python .venv-pypy/bin/python` (about 1.5 min) | **44 / 45 PASS**; **44 / 44** match their picture (41 pixel-identical); CPUTIMINGNTSC classified (timing: vr4300 rung 4-5, M6) |
 | n64_pi_dma_test hardware dumps (64 x 383 records) | `EMU_TOOLS_GPL=... python3 validation/pi_dma_dumps.py --timing` (2 s) | **24,512 / 24,512** records identical; timing **24,509 / 24,512** in the ROM's tolerance |
-| nemu64-test `cart_memory`, `rdram`, `mi`, `startup` | built (validation.md, "nemu64-test build"), SHA-256 `f76f8bae...`; booted on the board | **classified, not run**: its libdragon IPL3 stops at `SWC1` (no FPU before vr4300 rung 3); its runner needs `CTC1` and exception entry (rungs 2-3) |
+| nemu64-test `cart_memory`, `rdram`, `mi`, `startup` | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` (about 5 min, the whole ROM; below, era3-28) | **run 2026-12-07**: cart_memory **21 / 22**, rdram **10 / 10**, mi **5 / 5**, startup **2 / 2**; the one failure classified (timing). See "M1 closed" below |
 | Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **15 passed** (CPython 3.14.4), **15 passed** (PyPy) |
 | Seeded faults | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python` (2 min) | **5 / 5 caught** |
 
 Not judged in M1 and why: everything about timing beyond the PI's DMA (the bus costs are
 HYPOTHESIS until M6); interrupts reaching the CPU (the MI's line is kept; the core takes
 interrupts from rung 2); the RSP, RDP, VI output, AI, SI and joybus (M2-M5).
+
+## M1 closed: nemu64-test through the board (era3-28)
+
+**M1 passed** (validation.md's exit: vr4300-python rungs 1-2 through the board, the PI DMA
+dumps, nemu64-test's four groups), with one nemu64-test row classified as timing.
+Measured on the tree of `e3fe3d3` (2026-12-07), PyPy 7.3.23, `nice taskset -c
+0-19,21-31`, up to 4 jobs, shared machine (load 30-45). Cores: vr4300-python `492d6b9`
+(rungs 1-3 and this sitting's fixes), rsp-python `8c574c0`.
+
+`validation/run_nemu64.py` boots `reference/build/nemu64-test-9a8b9f7.z64` (SHA-256
+checked) on the 8 MiB machine row (the ROM's heap ends at 7 MiB and its TLB tests map
+there), adds a test-host **ISViewer** to the PI bus (the ROM's debug text channel; no
+console has one, decisions.md), reads each `Running ...` line and each failure line, pairs
+them with the pinned source's test list (`reference/src/nemu64-test`, test names and
+levels) and reports per group. The ROM runs every test of its base build in one pass (it
+cannot skip): **the whole list, 1040 tests (4637 values), in about 5 minutes** (308 M
+instructions); `--groups` picks the groups to report (the run stops after the last one).
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py --groups cart_memory rdram mi startup
+
+(The runner runs the board in its own process, the interpreter it is started with; `--save
+PATH` keeps the raw text and a JSON of every test.)
+
+| Group | Tests (base build) | Result | Failures, classified |
+| --- | ---: | --- | --- |
+| `cart_memory` (M1) | 22 of 23 listed | **21 / 22** | `DecayAfterSomeClockCycles` (the PI's posted value should still read back after 8-40 loop iterations; ours has expired): timing, the loop's cost needs the I-cache (vr4300 rung 4) and the bus costs (M6), HYPOTHESIS until then |
+| `rdram` (M1) | 10 | **10 / 10** | (fixed here: LWR's upper word in the core; Delay's readback and the repeat-mode rotation on the board) |
+| `mi` (M1) | 5 | **5 / 5** | (fixed here: MI repeat's length from the aligned start and its 2 KiB wrap) |
+| `startup` (M1) | 2 | **2 / 2** | |
+| `cop0` (vr4300 rung 2) | 38 of 44 | **29 / 38** | 9 rows test the caches through CACHE and TagLo (rung 4) |
+| `tlb` | 46 | **46 / 46** | (fixed here: SWR's BadVAddr) |
+| `tlb64` | 11 | **11 / 11** | (fixed here: Address Error writes EntryHi) |
+| `exception_instructions` | 24 of 27 | **24 / 24** | (fixed here: BD in a not-taken branch's slot, BC0, BC1's reserved rows raise FPE) |
+| `traps` | 14 | **14 / 14** | |
+| `overflow_exception` | 15 | **15 / 15** | |
+| `address_error_exception` | 11 | **9 / 11** | `UnalignedCacheData`, `UnalignedCacheInstruction`: CACHE at a misaligned address should raise AdEL; CACHE is rung 4's |
+| `privilege` | 6 | **6 / 6** | |
+| `cop_unusable` | 26 of 27 | **26 / 26** | (fixed here: the COP2 moves' latch, COP2's RI with CE = 2) |
+| `cop1` (vr4300 rung 3) | 74 of 76 | **73 / 74** | `CFC1CTC1_0`: FCR0 reads 0x0B00 (n64brew, OBSERVED on retail units), the ROM expects 0x0A00: two tier-3 sources disagree (vr4300 decision 30); not changed |
+| `arithmetic` (vr4300 U1/U3) | 396 | **396 / 396** | divide by zero as the core already did: U1/U3 settled by the TEST ROM |
+| `jumps` | 19 | **19 / 19** | (fixed here: a link in a jump's delay slot) |
+| `rsp` (all, M2) | 227 | **227 / 227** | among them `op_vector_arithmetic` **40 / 40**, `op_vmov_vrcp` **21 / 21**, `op_vector_loads` 21 / 21, `op_vector_stores` 12 / 12, `op_mfc2_mtc2` 2 / 2, `op_cfc2_ctc2` 3 / 3, the scalar rows |
+| `sp_memory` (M2) | 23 | **23 / 23** | |
+| `rdp` (M4) | 6 | **6 / 6** | |
+| `pif_memory` (M5) | 9 | **9 / 9** | |
+| `cache` (vr4300 rung 4) | 47 of 58 | 10 / 47 | no caches yet (rung 4) |
+| `endian_re` | 9 | 2 / 9 | Status.RE (reverse endian in User mode) is not modelled by vr4300-python (its decision 37) |
+| `stresstests_div`, the multiply stress tests | 0 | not in this build | each needs its own cargo feature (`vrcp32_stress_test`, `vrsq32_stress_test`, ...): a separate ROM build, not run |
+| `rsp_timing` (4), `timing` (18) | 0 | not in this build | level Timing: the `timing` feature build (M6) |
+
+All of the ROM's base build: **983 / 1040 tests pass**, the ROM's own summary "Failed 60 of
+4637" values; every failing test above is classified, 0 unexplained.
+
+What this sitting changed, each with its TEST ROM row (decisions.md, "era3-28"):
+
+- vr4300-python (upstream first, its gates rerun, then repinned): the whole SysAD bus word on
+  a single write (`SysAD.write(..., word)`, `bus.drive`: n64-python's open interface corner
+  C3); BD and EPC for an exception in a not-taken branch's slot; Address Error for a wide
+  address in 32-bit mode; the COP2 moves' latch and COP2's RI with CE = 2; BC0 (never taken);
+  BC1's reserved rows raise FPE; a link instruction in a jump's delay slot links to the
+  jump's target + 4; LWR keeps the upper word; SWR/SDR's BadVAddr; Address Error writes
+  EntryHi. Its decisions 33-42.
+- the board: the bus word the core drives goes to the RCP and the PI whole (the wiki's
+  "0x56780000" example now reproduces); MI repeat mode's byte count and 2 KiB wrap; RDRAM
+  Delay's read-only fields and the 16-bit rotation of a register write in repeat mode.
+
+### M1 gates at era3-28 (tree of `e3fe3d3`, vr4300-python `492d6b9`, 2026-12-07)
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| Dillon's n64-tests | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 3` | **26 / 26 PASS** (unchanged) |
+| krom CPUTest/CPU | `python3 validation/run_krom.py --python .venv-pypy/bin/python --jobs 3` | **44 / 45**, 44 / 44 pictures' verdict text (unchanged; CPUTIMINGNTSC classified) |
+| krom CPUTest/CP0, Exceptions, CP1 (merged from era3-26/27's branches) | the same with `--folder CP0`, `--folder Exceptions`, `--folder CP1` | **2 / 2**; **15 / 17** (ExceptionCompareDisabled: I-cache and bus timing; ExceptionVIIntrDisabled: the VI's interrupt, M3); **45 / 46**, 45 / 45 pictures (CP1TIMINGNTSC classified): as era3-26/27 measured on their branches |
+| n64_pi_dma_test dumps | `EMU_TOOLS_GPL=... .venv/bin/python validation/pi_dma_dumps.py --timing` | **24,512 / 24,512**; timing **24,509 / 24,512** (unchanged) |
+| krom RSPTest (55), RDPTest/XBUS (3) | `python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python`; `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python` | **48 PASS, 7 classified**; **3 / 3** (unchanged) |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **122 passed**, CPython 3.14.4 and PyPy (3 new for era3-28) |
+| Seeded faults | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python` | **32 / 32 caught** (M1's 5 among them; no new board fault: era3-28's board rules are caught by its three unit tests, the core's by vr4300-python's 8 new faults) |
 
 ## M2a: the SP interface completed, rsp-python's scalar unit on the board (era3-29)
 
@@ -109,7 +188,8 @@ multiplies and the accumulator (M2c), adds, compares, clips, merge, logic, VMOV,
 undocumented rows and the reciprocal unit (M2d). M2's exit clauses that remain: nemu64-test
 `rsp_timing` and rsp-python rung 6 (the pipeline: dual issue, latencies, stalls, the pairing
 bug, and the undocumented rows' late accumulator write below), with M6's SP DMA and RSP
-timing; nemu64-test's `rsp` groups through the board when era3-28's runner exists.
+timing; nemu64-test's `rsp` groups through the board when era3-28's runner exists (they
+pass there: 227 / 227, "M1 closed" above).
 
 Measured on the tree of `1018c07` plus this milestone's pin and smoke list (2026-12-07),
 PyPy 7.3.23, `nice taskset -c 0-19,21-31`, 3 jobs, shared machine. Cores: vr4300-python
@@ -228,48 +308,48 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Open items
 
-- **vr4300-python rungs 2-3 for nemu64-test**: exception entry, CTC1/CFC1 and the FPU loads
-  and stores (the libdragon IPL3 uses `SWC1`). Then run nemu64-test's four M1 groups:
-  a runner that reads its verdict (screen text or its ISViewer output) is still to be
-  written (`validation/run_nemu64.py`); note that the board's sub-word writes to PI/RCP space
-  cannot reproduce the real bus word's other lanes (the core passes only the stored bytes:
-  an interface corner to raise with vr4300-python when nemu64-test's memory tests run).
-- **vr4300 rung 2's open item** (a load raising Address Error must leave rt unchanged): not
-  met by any M1 judge; left to rung 2.
+- **nemu64-test (era3-28, done)**: M1 closed; the classified rows left: cart_memory's write
+  decay (timing: vr4300 rung 4 and M6), FCR0 (vr4300 decision 30), the caches and CACHE's
+  address checks (vr4300 rung 4), Status.RE (vr4300 decision 37). The sub-word write corner
+  (C3) is decided: the core passes the whole bus word. Not in the ROM's base build, so not
+  run: `timing`/`rsp_timing` (M6's `timing` feature build), the stress tests (one cargo
+  feature each, e.g. `stresstests_div`'s `vrcp32_stress_test`), the experimental
+  `filled_triangle` RDP tests. Each needs its own build of the pinned source (decision 10's
+  recipe with `--features ...`), hashed and kept beside the base ROM.
 - `reference/src/rsp-ruination` (no licence): moved aside unopened on 2026-12-04 (M2b) to
   `/data/backup/n64-python-reference-unlicensed-2026-12-04/rsp-ruination`, its pin dropped;
   rsp-python rung 4 reads it only through emu-tools-gpl `tools/rsp-ruination` (era3-44).
 - M2a's open corners: SP DMA timing, DMA_BUSY/DMA_FULL and the double-buffered queue (M6
   with nemu64-test `timing`); CPU/RSP collisions in DMEM/IMEM (M2b); single step's bugs;
-  the RSP's IBIST register. nemu64-test's `rsp` scalar group and `sp_memory` through
-  era3-28's runner when it exists.
+  the RSP's IBIST register. nemu64-test's `rsp` scalar group and `sp_memory`: pass
+  through the board (era3-28).
 - M2b's open corners: the collision rule's timing and byte lanes (a racing probe would
   settle them; none held); a CPU access during an SP DMA moving the DMA's address (needs
   DMA timing, M6); nemu64-test `op_vector_loads`, `op_vector_stores`, `op_mfc2_mtc2`,
-  `op_cfc2_ctc2` and the scalar `rsp` group through the board when era3-28's runner lands
-  (`python3 validation/run_nemu64.py`, not written yet).
+  `op_cfc2_ctc2` and the scalar `rsp` group pass through the board (era3-28).
 - M2c's open corners: nemu64-test's rung-3 groups (`op_vmu*`, `op_vma*`, `op_vmulq`,
-  `op_vmacq`, `op_vrnd*`, `op_vsar`, the multiply stress tests: about 1h20 each on a
-  console, so a board run would be a sample) through the same runner.
+  `op_vmacq`, `op_vrnd*`, `op_vsar`) pass through the board (era3-28); the multiply stress
+  tests (about 1h20 each on a console) are not in the base build.
 - M2d's open corners: the six classified RESERVED programs (the undocumented rows'
-  accumulator write timing, rung 6); nemu64-test's `op_vector_arithmetic`, `op_vmov_vrcp`
-  and `stresstests_div` through the board when era3-28's runner lands; `rsp_timing` and
-  rsp-python rung 6 for M2's exit.
+  accumulator write timing, rung 6); nemu64-test's `op_vector_arithmetic` (40 / 40) and
+  `op_vmov_vrcp` (21 / 21) pass through the board (era3-28); `stresstests_div` needs its
+  feature build; `rsp_timing` (the timing build) and rsp-python rung 6 for M2's exit.
 - M4b's open corners (M4c): chroma key, COPY-mode triangles, FILL-triangle hazards, the span
   buffers, the RDP's time for its writes; tex_sampling_rom, libdragon's rdpq tests and
-  nemu64-test's `rdp` group (the randomized `filled_triangle` finding) as judges; the
+  nemu64-test's experimental `filled_triangle` build as judges (its base `rdp` group passes,
+  6 / 6, era3-28); the
   choices in decisions.md's M4b table.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
   (parallel-rdp does not write them); FLUSH and the SYNC_FULL hang hazards; the random
-  alpha threshold in COPY; nemu64-test's `rdp` group through era3-28's runner when it lands.
-- The bus costs, the RDRAM model's current threshold, U18 and C3: provisional
+  alpha threshold in COPY.
+- The bus costs, the RDRAM model's current threshold, U18 and C3's 64-bit RCP writes: provisional
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
 
 M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
-libdragon's rdpq tests, nemu64-test's `rdp` group through era3-28's runner),
-the RSP, DMA and RDP timing with M6 (rsp-python rung 6 and nemu64-test `rsp_timing` close
-M2). nemu64-test's `rsp` groups (scalar, rung 2, rung 3) and `sp_memory` once
-era3-28's runner exists.
+libdragon's rdpq tests, nemu64-test's experimental `filled_triangle` build), the RSP, DMA
+and RDP timing with M6 (rsp-python rung 6 and nemu64-test's `timing` feature build close
+M2), vr4300-python rung 4 (the caches: nemu64-test `cache`, then CPUTIMINGNTSC and the
+cart write's decay).

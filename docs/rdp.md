@@ -158,7 +158,7 @@ threshold of `dither_alpha_en` in COPY mode (the blend alpha is used); the span 
   write, so the pictures fit an RDP that completes at once, like M4a's, better than a
   console (an inference from DOC rates, not a measurement).
 - nemu64-test's `rdp` group (7 tests: the six interface tests and `filled_triangle`):
-  era3-28's runner has not landed; the six interface tests are restated in
+  era3-28's runner had not landed (it has since: 6 / 6 on the board, status.md); the six interface tests are restated in
   `tests/test_m4a.py`; `filled_triangle` (a 1-cycle triangle) is M4b's.
 - **Detector: parallel-rdp** (MIT, tier 5), built headless outside the repository with
   `scripts/parallel_rdp/build.sh` (parallel-rdp-standalone `388d70f`, the same parallel-rdp
