@@ -236,7 +236,7 @@ __all__ = ["PipeState", "Pipeline"]
 class Px:
     """One pipeline slot's inputs and results."""
 
-    __slots__ = ("x", "st", "dec", "mask", "cvg", "shade", "z", "dzpix", "s", "t", "w",
+    __slots__ = ("x", "st", "dec", "mask", "cvg", "shade", "z", "dzpix", "s", "t", "w", "sy", "ty", "wy",
                  "lodfrac", "tex", "combined", "alpha_c0", "out", "acvg", "mem", "memcvg")  # fmt: skip
 
 
@@ -261,8 +261,12 @@ def _interp(prim: Prim, line, x: int, mask: int, p: Px) -> None:
         s, t, w = (raster.at_pixel(c, s0, line, x, mask, "st")
                    for c, s0 in zip(attr.stw, starts["stw"]))  # fmt: skip
         p.s, p.t, p.w = s >> 16, t >> 16, w >> 16
+        # the pixel below, for the LOD: the values stepped by d/dy (HYPOTHESIS)
+        p.sy = (s + attr.stw[0][3]) >> 16
+        p.ty = (t + attr.stw[1][3]) >> 16
+        p.wy = (w + attr.stw[2][3]) >> 16
     else:
-        p.s = p.t = p.w = 0
+        p.s = p.t = p.w = p.sy = p.ty = p.wy = 0
     if attr.z is not None and prim.z:
         p.z = raster.depth_value(raster.at_pixel(attr.z, starts["z"], line, x, mask, "z"))
         p.dzpix = raster.depth_slope(attr.z)
@@ -323,13 +327,13 @@ def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
             c = common[rc]
         elif rc < 16:
             c = (dec.key_scale[ch], comb_c[3], t0c[3], t1c[3], prim[3], shade[3], env[3],
-                 p.lodfrac, dec.prim_lod_frac, dec.k[5])[rc - 6]  # fmt: skip
+                 sext9(p.lodfrac), dec.prim_lod_frac, dec.k[5])[rc - 6]  # fmt: skip
         else:
             c = 0
         d = common[rd] if rd < 6 else (0x100 if rd == 6 else 0)
         out[ch] = combine(a, b, c, d)
     alpha = (combined[3], tex0[3], tex1[3], prim[3], shade[3], env[3], 0x100, 0)
-    alpha_c = (p.lodfrac, t0c[3], t1c[3], prim[3], shade[3], env[3], dec.prim_lod_frac, 0)
+    alpha_c = (sext9(p.lodfrac), t0c[3], t1c[3], prim[3], shade[3], env[3], dec.prim_lod_frac, 0)
     out[3] = combine(alpha[aa], alpha[ab], alpha_c[ac], alpha[ad])
     return out
 
@@ -356,14 +360,25 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
     lag = timing.LAG
     tile0 = prim.setup.tile
     # textures: each pixel's first and second texture (cycle 0's TEX0 and TEX1)
-    for p in pxs:
+    coords = [_texcoords(p, p.dec) for p in pxs]
+    max_level = prim.setup.level
+    for i, p in enumerate(pxs):
         dec = p.dec
         # a primitive without texture coefficients still samples, at S = T = W = 0
         # (DOC: TEX0/TEX1 are invalid then; OBSERVED (black box): the texel the zero
         # coordinates select)
-        s, t = _texcoords(p, dec)
-        first = _sample(pipe, dec, tile0, s, t, 0)
-        second = _sample(pipe, dec, tile0 + 1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
+        s, t = coords[i]
+        t0, t1 = tile0, tile0 + 1
+        if dec.lod_en:
+            nx = coords[i + 1] if i + 1 < len(coords) else coords[i]
+            if dec.persp:
+                sy, ty, _ = raster.perspective_divide(p.sy, p.ty, p.wy)
+            else:
+                sy, ty = raster.sext(p.sy, 16), raster.sext(p.ty, 16)
+            lod = max(abs(nx[0] - s), abs(nx[1] - t), abs(sy - s), abs(ty - t))
+            t0, t1, p.lodfrac = texture.lod_select(dec, tile0, max_level, lod)
+        first = _sample(pipe, dec, t0, s, t, 0)
+        second = _sample(pipe, dec, t1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
         p.tex = (first, second, s, t)
     # the combiner, slot by slot in the walk's order (COMBINED's lag reads the previous
     # slot's output), the slot past the end included for the lags that read the next pixel

@@ -119,6 +119,17 @@ class Sampler:
         a = ((base + 2 * s) ^ swap) & 0x7FF
         return (self._half(a) << 16) | self._half(a | 0x800)
 
+    def yuv16(self, tile: TileView, s: int, t: int) -> list[int]:
+        """A YUV texel (DOC: Set Tile's YUV format; Set Convert's matrix). OBSERVED (black
+        box): the U-V pair shared by texels 2n and 2n + 1 is the 16-bit word at n in low
+        TMEM, each byte with its top bit flipped; Y is the texel's byte in high TMEM; the
+        texel reads (U, V, Y, Y)."""
+        base = tile.addr * 8 + t * tile.line * 8
+        swap = 4 if t & 1 else 0
+        uv = self._half(((base + 2 * (s >> 1)) ^ swap) & 0x7FF)
+        y = self.tmem[(((base + s) ^ swap) & 0x7FF) | 0x800]
+        return [(uv >> 8) ^ 0x80, (uv & 0xFF) ^ 0x80, y, y]
+
     def texel(self, tile: TileView, s: int, t: int, tlut: bool = False, tlut_ia: bool = False):
         """The texel at integer (s, t) as [r, g, b, a] (DOC: formats; the expansions
         OBSERVED (black box))."""
@@ -139,7 +150,7 @@ class Sampler:
             if fmt == IA:
                 return ia16(v)
             if fmt == YUV:
-                return [v >> 8, v >> 8, v >> 8, v >> 8]  # refined by the YUV path
+                return self.yuv16(tile, s, t)
             return rgba16(v)
         if size == 3:
             return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
@@ -205,6 +216,35 @@ def convert(texel, k) -> list[int]:
     g = y + (((2 * k[1] + 1) * u + (2 * k[2] + 1) * v + 128) >> 8)
     b = y + (((2 * k[3] + 1) * u + 128) >> 8)
     return [r & 0x1FF, g & 0x1FF, b & 0x1FF, y]
+
+
+def lod_select(dec, base: int, max_level: int, lod: int):
+    """The LOD (DOC: Set Primitive Color: tile N for LOD 32 * 2^(N - base), min_level
+    bounding it from below; detail and sharpen). OBSERVED (black box), sweeps of the LOD,
+    min_level, max level and the modes: the LOD (in s10.5, 32 a texel a pixel) is first
+    raised to min_level (its low 5 bits); at 32 or more the level is floor(log2(lod)) - 5,
+    TEX0 is base + level (+ 1 in detail mode) and TEX1 the next tile, the fraction (lod <<
+    3 >> level) & 0xFF; at the triangle's maximum level both take the last tile and the
+    fraction reads 0xFF. Below 32: TEX0 is the base tile, TEX1 the same tile, or the next
+    in sharpen and detail mode; the fraction is 0, lod * 8 in detail mode, and lod * 8 -
+    256 (as 9 bits) in sharpen mode. Returns (TEX0 tile, TEX1 tile, fraction)."""
+    lod = max(min(lod, 0x7FFF), dec.min_level & 31)
+    detail = 1 if dec.detail else 0
+    if lod < 32:
+        if dec.sharpen:
+            frac = (lod * 8 - 256) & 0x1FF
+        elif dec.detail:
+            frac = lod * 8
+        else:
+            frac = 0
+        nxt = 1 if (dec.sharpen or dec.detail) else 0
+        return base & 7, (base + nxt) & 7, frac
+    level = lod.bit_length() - 6
+    if level >= max_level:
+        t = (base + detail + max_level) & 7
+        return t, t, 0xFF
+    t0 = base + detail + level
+    return t0 & 7, (t0 + 1) & 7, ((lod << 3) >> level) & 0xFF
 
 
 __all__ = ["CI", "IA", "INTENSITY", "RGBA", "Sampler", "TileView", "YUV", "clamp_and_shift",
