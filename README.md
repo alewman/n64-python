@@ -7,8 +7,8 @@
 A readable, pure-Python **Nintendo 64** board, to be built: the RCP (the RDP and the MI, PI,
 SI, AI, VI and RI interfaces), RDRAM, the PIF and the CIC, controllers, paks and save types,
 composing two pinned cores: [vr4300-python](../vr4300-python) (the CPU) and
-[rsp-python](../rsp-python) (the RSP, rung 3: the scalar unit, vector loads, stores and
-multiplies).
+[rsp-python](../rsp-python) (the RSP, rungs 1-5: the scalar unit and the whole vector
+unit; rung 6, its pipeline, to come).
 
 **Status (2026-12-04): M1.** The bus responder (the memory map, its freezes and open bus),
 RDRAM with its 9th bit and the registers an IPL3 initialises, the PI (direct I/O and DMA),
@@ -39,6 +39,13 @@ TransposeMatrix), M2a's 17 and M1's judges unchanged; seeded faults 18 / 18.
 VMUDL, VMUDN, VMADL, VMADN and VSAR **7 / 7** pixel-identical; the 20 earlier krom RSP
 programs and M1's judges unchanged ([docs/status.md](docs/status.md)).
 
+**M2d (2026-12-07):** rsp-python pinned at `8c574c0` (its rungs 4-5: adds, compares,
+clips, merge, logic, VMOV, the undocumented rows, the reciprocal unit): the vector unit is
+complete. All 38 of krom's RSPTest/CP2 programs run: **31 PASS, 7 classified** (six where
+krom's RESERVED check data and nemu64-test disagree about an undocumented row's
+accumulator, one picture laid out apart), 0 unexplained; the 27 earlier krom RSP programs
+unchanged. M2's exit still needs rsp-python rung 6 and nemu64-test `rsp_timing`.
+
 **M4a (2026-12-07):** the RDP begins, as a board package (`n64_python.rdp`): the DPC
 interface (command DMA from RDRAM and over the XBUS from DMEM, the pending transfer, the
 status bits and counters, SYNC_FULL raising the DP interrupt), every command's length, the
@@ -58,7 +65,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 ```sh
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
-python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a, M2b and M2c judges
+python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
 python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/

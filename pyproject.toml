@@ -24,9 +24,10 @@ dev = ["pytest>=8", "ruff==0.16.8"]
 # The core this board is built and gated against (decision 1; handoff-brief "The import
 # boundary"). Repin by changing this line and re-running scripts/setup_env.py.
 vr4300-python = "03e5131be20f60a9c31e29cff842a5b8ecd6058a"
-# The RSP core (M2c: its rung 3, the multiplies and the accumulator, on rung 2's COP2 moves
-# and vector loads and stores, with the fetch through _fetch for the board's collision rule).
-rsp-python = "9759b151c69cdba04fc913dc63a958c178d6a7d2"
+# The RSP core (M2d: its rungs 4-5, the whole vector unit: adds, compares, clips, merge,
+# logic, VMOV, the reciprocal unit; on rung 3's multiplies and rung 2's moves, loads and
+# stores, with the fetch through _fetch for the board's collision rule).
+rsp-python = "8c574c033a56a9948d306d1c3af3480334710287"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/n64_python"]

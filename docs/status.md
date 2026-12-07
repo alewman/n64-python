@@ -102,6 +102,50 @@ Verified versus assumed: verified are krom's seven multiply verdicts and picture
 capture unverified) on the board, and nemu64-test's rung-3 facts on the core. Assumed: as
 M2b, and rsp-python's P17 and P20 (VSAR e = 15; the multiplies leaving the flags alone).
 
+## M2d: rsp-python's rungs 4-5 on the board, the rest of krom's CP2 (era3-45)
+
+**M2's vector unit is complete (rsp-python rungs 2-5)**: moves, loads and stores (M2b),
+multiplies and the accumulator (M2c), adds, compares, clips, merge, logic, VMOV, the
+undocumented rows and the reciprocal unit (M2d). M2's exit clauses that remain: nemu64-test
+`rsp_timing` and rsp-python rung 6 (the pipeline: dual issue, latencies, stalls, the pairing
+bug, and the undocumented rows' late accumulator write below), with M6's SP DMA and RSP
+timing; nemu64-test's `rsp` groups through the board when era3-28's runner exists.
+
+Measured on the tree of `1018c07` plus this milestone's pin and smoke list (2026-12-07),
+PyPy 7.3.23, `nice taskset -c 0-19,21-31`, 3 jobs, shared machine. Cores: vr4300-python
+`03e5131`, rsp-python `8c574c0` (rungs 4-5). The board's code is unchanged: the pin, and
+`validation/run_krom_rsp.py`'s smoke list (all of CP2), its rule for a picture-identical
+screen without verdict cells (SORT) and its list of classified programs.
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| krom's RSPTest/CP2, the 28 programs left: LOADSTORE/TransposeMatrixVMOV, VABS, VADD, VAND, VCL, VCR, VEQ, VLT, VNOP, VOR, VSUB, VXOR, VRCP, VRCPH, VRCPL, SORT and the twelve RESERVED | `python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python` (about 4 min; all 55) | **21 / 28 PASS** (the 15 named rows' programs, each matching its picture's verdict text, 13 pixel-identical, VCL and VCR laid out a line apart from their pictures; SORT pixel-identical, 240 / 240, its screen has no verdict cells; RESERVED V056 (V46, V47), VADDB (VADDB, VACCB), VRNDP (VRNDP, VRNDN), VSUBB (VSUBB, VSUCB), VSUT (VSUT, VSAD)); **7 classified**, 0 unexplained (below) |
+| all of krom's RSPTest/CP2 (38) | the same | **31 PASS, 7 classified** |
+| M2a-M2c's 27 krom programs | the same | unchanged: **27 / 27 PASS**, 27 / 27 verdict text; all 55: **48 PASS, 7 classified**; 48 / 55 match their pictures' verdict text, 38 pixel-identical |
+| rsp-ruination's vector model (a detector, OBSERVED) | from ../rsp-python: `EMU_TOOLS_GPL=... python3 validation/run_rsp_ruination.py --python .venv-pypy/bin/python` (about 40 s) | on the core, not the board: 1,310,720 stream records all equal; 81,920 random-state records equal or in five classes, **0 unexplained** (rsp-python docs/status.md) |
+| nemu64-test `op_vector_arithmetic`, `op_vmov_vrcp`, `stresstests_div` | not run on the board | era3-28's `validation/run_nemu64.py` has not landed (checked 2026-12-07). Their expectations run as rsp-python's unit tests on the core (`tests/test_arith.py`, 41; `tests/test_reciprocal.py`, 20; the stress tests on a sample) |
+| M4a's krom RDPTest (its RSP program writes the DPC by MTC0) | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python` | unchanged: **2 / 2 PASS** |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **81 passed**, CPython 3.14.4 and PyPy (unchanged) |
+| M1's judges and the seeded faults | their commands above | not re-run: neither the board's code nor vr4300-python changed, and M1's programs start no RSP code; the 24 board faults touch modules this milestone did not change |
+
+The seven classified (`CLASSIFIED` in the runner): **VMULQ** (VMULQ, VMACQ) passes the ROM's
+own checks, but its picture's lines sit one or two pixels from ours from row 40 on (a
+different build of the ROM; values the same by eye). In **VEXTT, VEXTQ, VEXTN, VSAC, VACC
+and V073** the first row passes (VEXTT, VEXTQ, VEXTN, VSAC; V073 is V59) and the second's
+ACCUM_LO differs from krom's check data and picture: VINST, VINSQ, VINSN, VSUM, V30 and V31
+(VACC's two), VNULL. rsp-python follows nemu64-test there, whose `op_vector_arithmetic`
+asserts on consoles that these rows write ACCUM_LO = vs + vt<e(i)> (VNULL nothing), reading
+the accumulator three instructions after the row; krom reads it one instruction after, and
+its V30/V31 picture shows each run's ACCUM_LO equal to the previous run's sum. A late
+accumulator write is the likely reading (nemu64-test notes that VSUM, V30 and V31 need three
+instructions after a multiply): HYPOTHESIS for rung 6, settled by a console run with zero to
+three instructions between each row and VSAR. Not fixed to match either side.
+
+Verified versus assumed: verified are krom's 31 CP2 verdicts (tier 3, capture unverified)
+on the board and nemu64-test's rung-4 and rung-5 facts on the core. Assumed: the classified
+programs' reading (above); rsp-python's P23 (the single-lane rows leave the flags alone:
+OBSERVED only) and the rest of its open choices; all RSP timing (rung 6).
+
 ## M4a: the RDP's front end, FILL and COPY, rectangles, TMEM loads (era3-46)
 
 Measured on the tree of `0cd1d43` (2026-12-07), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
@@ -140,8 +184,8 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 
 The cores: vr4300-python pinned at `03e5131` (its `ad92786` plus CACHE with no effect until
 rung 4, a fix this board raised: a 6102 IPL3 stops at its first CACHE otherwise);
-rsp-python pinned at `9759b151c69cdba04fc913dc63a958c178d6a7d2` (rung 3: the scalar unit, the
-COP2 moves, the vector loads and stores, the multiplies and the accumulator; M2c).
+rsp-python pinned at `8c574c033a56a9948d306d1c3af3480334710287` (rungs 1-5: the scalar unit
+and the whole vector unit; M2d).
 krom's RSPTest is read from this repository's `reference/src/krom-n64` (vr4300-python's copy
 has none), or `KROM_N64`.
 
@@ -180,6 +224,10 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 - M2c's open corners: nemu64-test's rung-3 groups (`op_vmu*`, `op_vma*`, `op_vmulq`,
   `op_vmacq`, `op_vrnd*`, `op_vsar`, the multiply stress tests: about 1h20 each on a
   console, so a board run would be a sample) through the same runner.
+- M2d's open corners: the six classified RESERVED programs (the undocumented rows'
+  accumulator write timing, rung 6); nemu64-test's `op_vector_arithmetic`, `op_vmov_vrcp`
+  and `stresstests_div` through the board when era3-28's runner lands; `rsp_timing` and
+  rsp-python rung 6 for M2's exit.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
   (parallel-rdp does not write them); FLUSH and the SYNC_FULL hang hazards; the random
@@ -189,8 +237,8 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-rsp-python rungs 4-5 on the board (era3-45: the rest of CP2, LOADSTORE/TransposeMatrixVMOV
-with VMOV, rsp-ruination's outputs through emu-tools-gpl), M4b (krom's RSPTest/XBUS; 1- and 2-cycle mode, the combiner, blender, coverage, Z, the pipeline's lags
+M4b (krom's RSPTest/XBUS; 1- and 2-cycle mode, the combiner, blender, coverage, Z, the pipeline's lags
 under decision 4; tex_sampling_rom, libdragon's rdpq tests, nemu64-test `filled_triangle`),
-the RSP, DMA and RDP timing with M6. nemu64-test's `rsp` groups (scalar, rung 2, rung 3) and `sp_memory` once
+the RSP, DMA and RDP timing with M6 (rsp-python rung 6 and nemu64-test `rsp_timing` close
+M2). nemu64-test's `rsp` groups (scalar, rung 2, rung 3) and `sp_memory` once
 era3-28's runner exists.
