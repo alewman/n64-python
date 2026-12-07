@@ -204,3 +204,52 @@ def test_framebuffer_reads_16_and_32_bit_pixels():
     bus.write(0x04400000, 4, 3, STORE)  # 32-bit
     bus.write(0x100000, 4, 0x11223344, STORE)
     assert frame(m, 1)[2][0][:3] == bytes((0x11, 0x22, 0x33))
+
+
+# -- era3-28: what nemu64-test's M1 groups settled ------------------------------------------
+
+
+def test_a_sub_word_write_to_the_pi_and_rcp_takes_the_cores_whole_bus_word():
+    """vr4300-python passes the bus word it drives (the shifted register): the PI's posted
+    write and an RCP register take it whole (TEST ROM: nemu64-test cart_memory "Write8
+    (with offset), Read32": SB of 0x123456BA at offset 1 reads back 0x56BA0000; DOC:
+    the wiki's SB of 0x12345678 to 0x04600011 writes 0x56780000)."""
+    m = machine()
+    bus = m.board.bus
+    bus.write(0x10000001, 1, 0xBA, STORE, 0x56BA0000)
+    assert bus.read(0x10000000, 4, LOAD)[0] == 0x56BA0000  # the pending value (DOC)
+    bus.write(0x04400005, 1, 0x78, STORE, 0x56780000)  # VI_ORIGIN by SB at lane 1
+    assert bus.read(0x04400004, 4, LOAD)[0] == 0x56780000  # the whole bus word (DOC)
+
+
+def test_mi_repeat_counts_from_the_aligned_start_and_wraps_in_2_kib():
+    """TEST ROM: nemu64-test mi::repeat SB (start 1, length 1 writes nothing; start 1,
+    length 3 writes bytes 1-2) and Wrap2KiB (128 bytes from 0x7F8 wrap to 0x000)."""
+    m = machine()
+    bus, mi, rdram = m.board.bus, m.board.mi, m.board.rdram
+    rdram.write(0x2000, 4, 0xFFFFFFFF)
+    rdram.write(0x2004, 4, 0xFFFFFFFF)
+    mi.write(0, (1 << 8) | 0)  # repeat 1 byte
+    bus.write(0x2001, 1, 0xF1, STORE, 0xDEF10000)
+    assert rdram.dump(0x2000, 4) == bytes.fromhex("ffffffff")
+    mi.write(0, (1 << 8) | 2)  # repeat 3 bytes
+    bus.write(0x2001, 1, 0xF1, STORE, 0xDEF10000)
+    assert rdram.dump(0x2000, 4) == bytes.fromhex("fff100ff")
+    rdram.write(0x2078, 4, 0xFFFFFFFF)
+    mi.write(0, (1 << 8) | 127)
+    bus.block_write(0x27F8, (0, 0), STORE)  # SD $0 at the 2 KiB block's last doubleword
+    rdram.write(0x2800, 4, 0x11111111)  # (the next block: untouched before and after)
+    assert rdram.dump(0x27F8, 8) == bytes(8) and rdram.dump(0x2000, 8) == bytes(8)
+    assert rdram.dump(0x2070, 8) == bytes(8) and rdram.read(0x2078, 4) == 0xFFFFFFFF
+    assert rdram.read(0x2800, 4) == 0x11111111
+
+
+def test_rdram_delay_written_in_repeat_mode_reads_rotated_with_its_bits_fields():
+    """DOC: RDRAM "Reset Complications" (the IPL3's 0x18082838 means 0x28381808) and
+    Delay's read-only Bits fields; TEST ROM: nemu64-test rdram_regs "Read more"
+    expects 0x2B3B1A0B."""
+    m = machine()
+    bus, mi = m.board.bus, m.board.mi
+    mi.write(0, (1 << 8) | 15)
+    bus.write(0x03F80008, 4, 0x18082838, STORE)  # broadcast Delay, as the IPL3 does
+    assert bus.read(0x03F00008, 4, LOAD)[0] == 0x2B3B1A0B

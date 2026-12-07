@@ -19,10 +19,11 @@ big-endian. This module answers each by region:
   0x56780000"); **a 64-bit read freezes the CPU** (the second word never comes); a
   64-bit write stores one word, the first (most significant) one here (C3, HYPOTHESIS:
   nemu64-test's memory tests decide).
-  The core hands the board only the bytes being stored (its SysAD value), not the whole
-  shifted register the real CPU drives on the other lanes: so the "0x5678" part of the
-  wiki's example cannot be reproduced and other lanes write as 0. Raised with
-  vr4300-python as an open interface corner (docs/status.md).
+  The bus word is the one the core says it drives (vr4300-python ``bus.drive``, from
+  its 79e3c81 successor: the store's register shifted so its low byte sits in the last
+  valid lane, the higher lanes carrying its next bytes; TEST ROM: nemu64-test
+  ``cart_memory::write``), so the wiki's example is reproduced whole. The PI's direct
+  writes take the same word (decisions.md, era3-28).
 - **Unmapped RCP space** (0x040C0000-0x040FFFFF, 0x04900000-0x04FFFFFF), **cached
   accesses outside RDRAM** (a block read or write of 4 or 8 words: a cache line) and
   **reads at or above 0x80000000**: the RCP never answers and the CPU waits forever
@@ -78,9 +79,7 @@ class Bus:
     """The board's SysAD responder (vr4300_python.bus.SysAD). ``now`` is a callable giving
     the board time (the core's half-PClocks) for the devices' timed state."""
 
-    def __init__(
-        self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, dpc, now
-    ) -> None:
+    def __init__(self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, dpc, now) -> None:
         self.rdram = rdram
         self.mi = mi
         self.pi = pi
@@ -166,6 +165,14 @@ class Bus:
 
     def _io_write(self, paddr: int, word: int) -> int:
         if paddr < 0x04000000:
+            if self.mi.repeat:
+                # A register write in repeat mode is a burst the chip samples halfway
+                # through, so it takes the word rotated by 16 bits (DOC: RDRAM, "Reset
+                # Complications": the IPL3 writes 0x18082838 to mean 0x28381808 while
+                # WriteDelay is still its reset value; TEST ROM: nemu64-test rdram_regs
+                # "Read more"). For every repeat-mode register write: HYPOTHESIS (the
+                # IPL3's Delay write is the only one any program we hold makes).
+                word = ((word << 16) | (word >> 16)) & 0xFFFFFFFF
             self.rdram.write_register(paddr & ~3, word)
             if self.mi.repeat:
                 self.mi.repeat_done()
@@ -195,33 +202,37 @@ class Bus:
             return _lanes(nibble, paddr, size)
         return self.rdram.read(paddr, size)
 
-    def _ram_write(self, paddr: int, size: int, value: int) -> None:
+    def _ram_write(self, paddr: int, size: int, value: int, word: int | None) -> None:
         mi = self.mi
+        if (mi.repeat or mi.ebus) and word is None:
+            word = _bus_word(value, paddr, size)
         if mi.repeat:
-            self._repeat_write(paddr, size, value)
+            self._repeat_write(paddr, size, value, word)
             mi.repeat_done()
             return
         self.rdram.write(paddr, size, value)
         if mi.ebus:
             base = paddr & ~3
-            word = _bus_word(value, paddr, size)
             for n in range(4):
                 if base + n >= paddr and base + n < paddr + size:
                     self.rdram.write_hidden(base + n, (word >> (3 - n)) & 1)
 
-    def _repeat_write(self, paddr: int, size: int, value: int) -> None:
+    def _repeat_write(self, paddr: int, size: int, value: int, word: int | None) -> None:
         """MI repeat ("init") mode: the 64-bit pattern (a 32-bit write's word in both
-        halves; a sub-word write's pre-shifted word) written over RepeatCount + 1 bytes
-        from ``paddr``, the count's carry out of bit 2 lost for an unaligned start (DOC:
-        MIPS Interface > Repeat Mode)."""
-        word = _bus_word(value, paddr, size) if size < 8 else None
+        halves; a sub-word write's pre-shifted bus word, all four lanes as the core drives
+        them) written from ``paddr`` up to the 8-byte-aligned start plus RepeatCount + 1
+        bytes (so an unaligned start writes fewer bytes, none when the count does not
+        reach past it), wrapping inside the 2 KiB block (TEST ROM: nemu64-test 9a8b9f7
+        mi::repeat SB, SH, SW over every start 0-16 and length 1-128, and Wrap2KiB; era3-28.
+        The wiki's "carry out of bit 2 lost" reading, used until then, wrote a byte too
+        many in those cases)."""
         pattern = (word << 32 | word) if word is not None else value
         data = pattern.to_bytes(8, "big")
         start, offset = paddr & ~7, paddr & 7
-        count = self.mi.mode & 0x7F
-        end = (count & 0x78) | (((count & 7) + offset) & 7)  # DOC: the carry is lost
-        for n in range(offset, end + 1):
-            self.rdram.write(start + n, 1, data[n & 7])
+        length = (self.mi.mode & 0x7F) + 1
+        block = start & ~0x7FF
+        for n in range(offset, length):
+            self.rdram.write(block | ((start + n) & 0x7FF), 1, data[n & 7])
 
     # -- the SysAD protocol ---------------------------------------------------------------
 
@@ -237,11 +248,15 @@ class Bus:
         # 0x10000004); sub-word PI reads other than that example: HYPOTHESIS.
         return _lanes(word, paddr, size), sclocks
 
-    def write(self, paddr: int, size: int, value: int, kind: int) -> int:
+    def write(self, paddr: int, size: int, value: int, kind: int, word: int | None = None) -> int:
+        """A single write. ``word`` is the whole bus word the core drives (vr4300-python's
+        SysAD.write); a caller that gives none (the board's own tests) drives the valid
+        bytes with zeros on the other lanes."""
         if paddr < rdram_mod.RDRAM_END:
-            self._ram_write(paddr, size, value)
+            self._ram_write(paddr, size, value, word)
             return RDRAM_SCLOCKS
-        word = _bus_word(value, paddr, size)
+        if word is None:
+            word = _bus_word(value, paddr, size)
         if self.log is not None:
             self.log.append(("w", paddr, size, word))
         return self._io_write(paddr, word)
@@ -263,11 +278,11 @@ class Bus:
         base = paddr & ~(4 * len(data) - 1)
         if base < rdram_mod.RDRAM_END:
             if self.mi.repeat:
-                self._repeat_write(base, 8, (data[0] << 32) | data[1])
+                self._repeat_write(base, 8, (data[0] << 32) | data[1], None)
                 self.mi.repeat_done()
             else:
                 for n, word in enumerate(data):
-                    self._ram_write(base + 4 * n, 4, word)
+                    self._ram_write(base + 4 * n, 4, word, word)
             return RDRAM_SCLOCKS + RDRAM_WORD_SCLOCKS * (len(data) - 1)
         if len(data) > 2:
             raise Freeze("cached access outside RDRAM", paddr)

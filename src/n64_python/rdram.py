@@ -42,6 +42,10 @@ BROADCAST_BASE = 0x03F80000  # broadcast register writes, 0x03F80000-0x03FFFFFF
 
 # RDRAM register numbers (DOC: RDRAM > RDRAM registers).
 DEVICE_TYPE, DEVICE_ID, DELAY, MODE = 0, 1, 2, 3
+#: Delay's writable fields (AckWinDelay 29-27, ReadDelay 21-19, AckDelay 12-11, WriteDelay
+#: 5-3) and its read-only field widths (AckWinBits 3, ReadBits 3, AckBits 2, WriteBits 3)
+#: (DOC: RDRAM, "0x02 - Delay").
+DELAY_WRITABLE, DELAY_BITS = 0x38381838, 0x03030203
 REF_INTERVAL, REF_ROW, RAS_INTERVAL, MIN_INTERVAL = 4, 5, 6, 7
 ADDRESS_SELECT, DEVICE_MANUFACTURER = 8, 9
 
@@ -137,6 +141,11 @@ class Chip:
             return with_cc_field(mode, cc_field(mode) ^ 0x3F)
         if number >= 10:
             return 0  # registers 10-15 read 0 (DOC)
+        if number == DELAY:
+            # the four delay fields as written, the read-only "Bits" fields 3, 3, 2, 3
+            # beside them (DOC: RDRAM, Delay 0x02; TEST ROM: nemu64-test rdram_regs
+            # "Read more" reads 0x2B3B1A0B after the IPL3's write; era3-28)
+            return (self.regs[DELAY] & DELAY_WRITABLE) | DELAY_BITS
         return self.regs[number]
 
     def write_reg(self, number: int, value: int) -> None:
