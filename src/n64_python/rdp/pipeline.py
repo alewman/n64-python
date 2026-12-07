@@ -350,13 +350,13 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
     # textures: each pixel's first and second texture (cycle 0's TEX0 and TEX1)
     for p in pxs:
         dec = p.dec
-        if prim.tex:
-            s, t = _texcoords(p, dec)
-            first = _sample(pipe, dec, tile0, s, t, 0)
-            second = _sample(pipe, dec, tile0 + 1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
-            p.tex = (first, second, s, t)
-        else:
-            p.tex = ([0, 0, 0, 0], [0, 0, 0, 0], 0, 0)
+        # a primitive without texture coefficients still samples, at S = T = W = 0
+        # (DOC: TEX0/TEX1 are invalid then; OBSERVED (black box): the texel the zero
+        # coordinates select)
+        s, t = _texcoords(p, dec)
+        first = _sample(pipe, dec, tile0, s, t, 0)
+        second = _sample(pipe, dec, tile0 + 1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
+        p.tex = (first, second, s, t)
     for i in range(count):
         p = pxs[i]
         dec = p.dec
@@ -373,7 +373,7 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
         else:
             if lag["tex1_one_cycle"]:
                 ns, nt = nxt.tex[2], nxt.tex[3]
-                t1 = _sample(pipe, dec, tile0, ns, nt, 1) if prim.tex else [0, 0, 0, 0]
+                t1 = _sample(pipe, dec, tile0, ns, nt, 1)
             else:
                 t1 = second
             c1 = _combiner_cycle(dec, p, 1, first, t1, prev_comb)
@@ -413,7 +413,8 @@ def _read_memory(core, dec: Decoded, y: int, x: int):
     return [0, 0, 0], 7
 
 
-def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, mcvg: int = 0):
+def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, memcvg: int = 0,
+          dshift: int = 0):
     """One blender cycle, force_blend's equation (DOC: p * a + m * b with the alphas'
     top 5 bits). OBSERVED (black box), 800 random probes and sweeps: the result is
     (P * a + M * (b + 1)) >> 5 with b = 31 - a for "1 - A", 31 for "1", 0 for "0", wrapping
@@ -425,13 +426,17 @@ def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, mcvg
         return (prev, mem, dec.blend[:3], dec.fog[:3])[sel]
 
     pc, mc = color(p_sel), color(m_sel)
-    if a_sel == 0 and b_sel == 0 and a_cc == 0xFF:
-        # OBSERVED (black box): the combiner's alpha at 255 with B = 1 - A gives P itself
+    if a_sel == 0 and b_sel == 0 and a_cc == 0xFF and cycle == dec.cycle:
+        # OBSERVED (black box): in the last cycle, the combiner's alpha at 255 with B =
+        # 1 - A gives P itself (in the first of two cycles it blends as usual)
         return list(pc)
     a = (a_cc, dec.fog[3], shade_alpha, 0)[a_sel] >> 3
     if b_sel == 1:
-        a3 = a >> 2
-        return [((pc[i] * a3 + mc[i] * (mcvg + 1)) >> 3) & 0xFF for i in range(3)]
+        # 3-bit weights: P's (a >> 2) >> (pixel dz code - memory's), M's (memory coverage
+        # >> (memory's code - pixel's), at most 3) + 1 (OBSERVED (black box))
+        a3 = (a >> 2) >> dshift if dshift > 0 else a >> 2
+        b3 = memcvg >> min(3, -dshift) if dshift < 0 else memcvg
+        return [((pc[i] * a3 + mc[i] * (b3 + 1)) >> 3) & 0xFF for i in range(3)]
     b = (31 - a) if b_sel == 0 else (31 if b_sel == 2 else 0)
     return [((pc[i] * a + mc[i] * (b + 1)) >> 5) & 0xFF for i in range(3)]
 
@@ -468,13 +473,18 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     fmt, size, width, addr = dec.image
     r, g, b, a = p.out
     cvg = p.cvg
-    # alpha fixups (DOC: cvg_x_alpha, alpha_cvg_select; OBSERVED (black box): coverage
-    # times alpha is (cvg * (a + 1)) >> 8, the blender's alpha cvg << 5 or (cvg * a) >> 3)
+    # alpha fixups (DOC: cvg_x_alpha, alpha_cvg_select). OBSERVED (black box): coverage
+    # times alpha is the product p = cvg * (a + 1) + 3, the coverage p >> 8 and, with
+    # alpha_cvg_select, the blender's alpha min(255, p >> 3); alpha_cvg_select alone gives
+    # the blender min(255, cvg << 5)
     a_bl = a
-    if dec.alpha_cvg_select:
-        a_bl = (cvg * a) >> 3 if dec.cvg_x_alpha else min(255, cvg << 5)
     if dec.cvg_x_alpha:
-        cvg = (cvg * (a + 1)) >> 8
+        prod = cvg * (a + 1) + 3
+        if dec.alpha_cvg_select:
+            a_bl = min(255, prod >> 3)
+        cvg = prod >> 8
+    elif dec.alpha_cvg_select:
+        a_bl = min(255, cvg << 5)
     # coverage rejection (DOC: Pipeline)
     if dec.aa:
         if not cvg:
@@ -495,20 +505,23 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     sha = p.shade[3]
     ad = _alpha_dither_value(dec, x, y)
     if ad is not None:
-        a_bl = min(255, a_bl + ad)
         sha = min(255, sha + ad)
+        if not dec.alpha_cvg_select:
+            # DOC (Pipeline, Dither Shade Alpha): with alpha_cvg_select off the dither
+            # reaches the alpha the compare and the blender take as well (OBSERVED (black
+            # box): with it on, the coverage alpha is compared undithered)
+            a_bl = min(255, a_bl + ad)
     if dec.alpha_compare:
         if a_bl < dec.blend[3]:
             return
-    # the blender's memory-coverage input, shifted right by the memory's dz code minus the
-    # pixel's (0-3) (OBSERVED (black box): sweeps of the primitive dz and the memory's code)
-    shift = min(3, max(0, zcode - max(0, dzpix.bit_length() - 1)))
-    mcvg = memcvg >> shift
-    out = blend(dec, 0, [r, g, b], mem, a_bl, sha, mcvg)
+    # B = memory coverage: the blender's 3-bit path, its weights shifted by the difference
+    # of the pixel's and the memory's dz codes (OBSERVED (black box): every pair of codes)
+    dshift = max(0, dzpix.bit_length() - 1) - zcode
+    out = blend(dec, 0, [r, g, b], mem, a_bl, sha, memcvg, dshift)
     last = 0
     if dec.cycle == TWO_CYCLE:
         prev0 = out
-        out = blend(dec, 1, out, mem, a_bl, sha, mcvg)
+        out = blend(dec, 1, out, mem, a_bl, sha, memcvg, dshift)
         last = 1
     else:
         prev0 = [r, g, b]

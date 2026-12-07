@@ -43,7 +43,7 @@ def shift_coord(coord: int, shift: int) -> int:
         return coord
     if shift <= 10:
         return coord >> shift
-    return coord << (16 - shift)
+    return _s16(coord << (16 - shift))  # the coordinate stays 16 bits (OBSERVED (black box))
 
 
 def clamp_and_shift(clamp: bool, coord: int, lo: int, hi: int, shift: int) -> int:
@@ -55,7 +55,7 @@ def clamp_and_shift(clamp: bool, coord: int, lo: int, hi: int, shift: int) -> in
     if clamp:
         if v < 0:
             v = 0
-        elif v > (hi - lo) << 3:
+        elif v >= (hi - lo) << 3:
             v = ((hi >> 2) - (lo >> 2)) << 5
     return v
 
