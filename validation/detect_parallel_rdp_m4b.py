@@ -125,7 +125,7 @@ def tri_words(rng: random.Random, shade: bool, tex: bool, z: bool, tile: int) ->
 
 
 #: combiner selector ranges allowed per family (DOC tables); 7 in RGB A is NOISE
-def random_combine(rng: random.Random, two_cycle: bool, lags: bool) -> int:
+def random_combine(rng: random.Random, two_cycle: bool, lags: bool, lod: bool = False) -> int:
     def pick(choices):
         return rng.choice(choices)
 
@@ -139,6 +139,7 @@ def random_combine(rng: random.Random, two_cycle: bool, lags: bool) -> int:
         fields[f"rgb_b{cycle}"] = pick([b for b in base if b != 6] + [6, 7, 8])
         cbase = [1, 3, 4, 5, 6, 8, 10, 11, 12, 14, 15, 16] + ([] if no_comb else [0, 7])
         cbase += [2, 9] if tex1_ok else []
+        cbase += [13] if lod else []
         fields[f"rgb_c{cycle}"] = pick(cbase)
         fields[f"rgb_d{cycle}"] = pick(
             [1, 3, 4, 5, 6, 7] + ([] if no_comb else [0]) + ([2] if tex1_ok else [])
@@ -146,7 +147,9 @@ def random_combine(rng: random.Random, two_cycle: bool, lags: bool) -> int:
         abase = [1, 3, 4, 5, 6, 7] + ([] if no_comb else [0]) + ([2] if tex1_ok else [])
         fields[f"alpha_a{cycle}"] = pick(abase)
         fields[f"alpha_b{cycle}"] = pick(abase)
-        fields[f"alpha_c{cycle}"] = pick([1, 3, 4, 5, 6, 7] + ([2] if tex1_ok else []))
+        fields[f"alpha_c{cycle}"] = pick(
+            [1, 3, 4, 5, 6, 7] + ([2] if tex1_ok else []) + ([0] if lod else [])
+        )
         fields[f"alpha_d{cycle}"] = pick(abase)
     from n64_python.rdp.pixel import COMBINE_FIELDS
 
@@ -160,6 +163,7 @@ def random_combine(rng: random.Random, two_cycle: bool, lags: bool) -> int:
 def random_case(rng: random.Random, n: int, family: str) -> Case:
     fb, zb, tx = FB0 + n * REGION, Z0 + n * ZREGION, TEX0 + n * TEXSPAN
     lags = family == "lags"
+    extra = family == "extra"
     two = rng.random() < 0.5
     size = rng.choice((2, 2, 3))
     modes = (1 if two else 0) << 52
@@ -207,8 +211,15 @@ def random_case(rng: random.Random, n: int, family: str) -> Case:
               (0x2C << 56) | rng.getrandbits(54), (0x2A << 56) | rng.getrandbits(56),
               (0x2B << 56) | rng.getrandbits(28)]  # fmt: skip
     # a 16x16 texture: random format
+    if extra:  # the LOD with sharpen and detail, convert_one (2-cycle), YUV textures
+        modes |= rng.randrange(2) << 48 | rng.randrange(2) << 49 | rng.randrange(2) << 50
+        modes |= (rng.randrange(2) << 41) if two else 0
+        words[1] = (0x2F << 56) | modes
+        words[2] = random_combine(rng, two, False, lod=True)
     fmt, tsize = rng.choice(((0, 2), (0, 2), (3, 2), (0, 3), (2, 1), (2, 0), (4, 1), (4, 0),
                              (3, 1), (3, 0)))  # fmt: skip
+    if extra and rng.random() < 0.3:
+        fmt, tsize = 1, 2  # YUV
     texture = bytes(rng.getrandbits(8) for _ in range(512))
     words += [texture_image(2, 16, tx), (0x35 << 56) | (2 << 51) | (4 << 41) | (7 << 24),
               load_tile(7, 0, 0, 15, 15), SYNC_LOAD]  # fmt: skip
@@ -216,7 +227,7 @@ def random_case(rng: random.Random, n: int, family: str) -> Case:
         words += [texture_image(2, 64, tx), (0x35 << 56) | (0x100 << 32) | (6 << 24),
                   (0x30 << 56) | (6 << 24) | ((63 << 2) << 12), SYNC_LOAD]  # fmt: skip
     line = max(1, (16 << tsize) // 16)
-    for tile in (0, 1):
+    for tile in range(8) if extra else (0, 1):
         tw = (0x35 << 56) | (fmt << 53) | (tsize << 51) | (line << 41) | (tile << 24)
         tw |= rng.randrange(16) << 20  # palette
         tw |= rng.randrange(2) << 19 | rng.randrange(2) << 18 | rng.choice((0, 3, 4)) << 14
@@ -271,9 +282,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--random", type=int, default=100)
     parser.add_argument("--seed", type=int, default=47)
-    parser.add_argument("--family", choices=("plain", "lags", "aa"), default="plain")
+    parser.add_argument("--family", choices=("plain", "lags", "aa", "extra"), default="plain")
     parser.add_argument(
         "--show", type=int, default=0, help="print the first N differing cases' words"
+    )
+    parser.add_argument(
+        "--their-lags",
+        action="store_true",
+        help="run this model with parallel-rdp's reading of the lags (none but RH#001's), to"
+        " attribute the lags family's differences to the lags",
     )
     args = parser.parse_args()
     binary = os.environ.get("PARALLEL_RDP_RUN")
@@ -282,6 +299,14 @@ def main() -> int:
         return 2
     rng = random.Random(args.seed)
     cases = [random_case(rng, n, args.family) for n in range(args.random)]
+    if args.their_lags:
+        from n64_python.rdp import timing
+
+        # parallel-rdp shading.h/depth_blend.comp: COMBINED in the first cycle reads 0 (the
+        # lag 0 reads the not yet computed output, 0 here), the second cycle's TEX1 is the
+        # current pixel's first texture, memory, shade alpha and the alpha compare current
+        timing.LAG.update(combined_cycle0=0, tex1_cycle1=0, memory_cycle0=0,
+                          shade_alpha_cycle1=0, alpha_compare_two_cycle=0)  # fmt: skip
     ours = run_ours(cases)
     theirs, _ = run_theirs(binary, cases, [SYNC_FULL])
     same = 0

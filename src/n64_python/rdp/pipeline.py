@@ -95,7 +95,13 @@ class Decoded:
         self.tex1_one_cycle = not self.two_cycle and (
             2 in (q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]) or q[2] == 9
         )
-        self.uses_lod = self.tex_lod or any(q[2] == 13 or q[6] == 0 for q in active)
+        # the LOD runs when tex_lod_en is set, or in 2-cycle mode when the combiner reads
+        # LOD_FRACTION; in 1-cycle mode LOD_FRACTION is "not valid" (DOC, TOVERIFY) and
+        # reads 0 unless tex_lod_en computes it (HYPOTHESIS; OBSERVED: parallel-rdp
+        # rdp_renderer.cpp ``combiner_uses_lod_frac`` counts only 2-cycle mode)
+        self.uses_lod = self.tex_lod or (
+            self.two_cycle and any(q[2] == 13 or q[6] == 0 for q in active)
+        )
 
         def rgba(v: int) -> list[int]:
             return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]

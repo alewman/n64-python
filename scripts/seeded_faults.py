@@ -11,8 +11,9 @@ a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's I
 1 MiB loaded by PI DMA); krom's RSPCPUADD and RSPIMEM through the board (M2a: SP DMA, the
 RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18 M2b's (sp.py:
 the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/, caught by
-tests/test_m4a.py); the RSP core's own faults are rsp-python's scripts/seeded_faults.py.
-About eight minutes on PyPy.
+tests/test_m4a.py), 25-32 M4b's (rdp/: 1- and 2-cycle mode, caught by tests/test_m4b.py); the
+RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
+``--first 25`` runs M4b's only.
 """
 
 from __future__ import annotations
@@ -178,6 +179,56 @@ FAULTS = [
         "                word = self._fetch(self.current)\n"
         "                self.current = (self.current + 8) & 0xFFFFFF",
     ),
+    # M4b (era3-47): 1- and 2-cycle mode (rdp/raster.py, texture.py, pixel.py, pipeline.py,
+    # timing.py), each caught by tests/test_m4b.py
+    (
+        "edge slope sign flipped (DxHDy)",
+        "rdp/raster.py",
+        "st.dxhdy = sext((w2 & 0xFFFFFFFF) >> 2, 28) >> 1",
+        "st.dxhdy = -(sext((w2 & 0xFFFFFFFF) >> 2, 28) >> 1)",
+    ),
+    (
+        "perspective divide skipped",
+        "rdp/pipeline.py",
+        "                if dec.persp:",
+        "                if False:",
+    ),
+    (
+        "combiner inputs A and B swapped",
+        "rdp/pixel.py",
+        "ra, rb, rc, rd = _rgb_a(i, sel[0]), _rgb_b(i, sel[1]), _rgb_c(i, sel[2]), _rgb_d(i, sel[3])",
+        "rb, ra, rc, rd = _rgb_a(i, sel[0]), _rgb_b(i, sel[1]), _rgb_c(i, sel[2]), _rgb_d(i, sel[3])",
+    ),
+    (
+        "bilinear without the 3-point mode (never pivots on t11)",
+        "rdp/texture.py",
+        "        if sum_frac >= 32:  # the lower-right triangle of the footprint: pivot on t11",
+        "        if False:  # the lower-right triangle of the footprint: pivot on t11",
+    ),
+    (
+        "2-cycle COMBINED in the first cycle reading the current pixel",
+        "rdp/timing.py",
+        '    "combined_cycle0": -1,',
+        '    "combined_cycle0": 0,',
+    ),
+    (
+        "dither always on",
+        "rdp/pipeline.py",
+        "            if dec.rgb_dither != 3:",
+        "            if True:",
+    ),
+    (
+        "unsynced attribute changes never corrupt",
+        "rdp/pipeline.py",
+        "        n = timing.CORRUPTION[row][1 if two_cycle else 0]",
+        "        n = 0",
+    ),
+    (
+        "coverage: the AA-off rule ignores the first sample",
+        "rdp/pipeline.py",
+        "if cov_raw == 0 or (not dec.aa and not cov_raw & 1):",
+        "if cov_raw == 0:",
+    ),
 ]
 
 
@@ -209,6 +260,7 @@ def gate(src: Path, python: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--python", default=sys.executable)
+    parser.add_argument("--first", type=int, default=1, help="run faults from this number on")
     args = parser.parse_args()
     clean = gate(ROOT / "src", args.python)
     if clean:
@@ -217,7 +269,8 @@ def main() -> int:
     if not os.environ.get("EMU_TOOLS_GPL"):
         print("note: EMU_TOOLS_GPL unset, the PI DMA dumps are not part of this run")
     caught = 0
-    for name, module, old, new in FAULTS:
+    run = FAULTS[args.first - 1 :]
+    for name, module, old, new in run:
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src"
             shutil.copytree(ROOT / "src", src, copy_function=shutil.copy)  # fresh timestamps
@@ -230,8 +283,8 @@ def main() -> int:
             failed = gate(src, args.python)
         caught += bool(failed)
         print(f"{'caught' if failed else 'MISSED'}: {name} ({', '.join(failed) or 'no check'})")
-    print(f"{caught} / {len(FAULTS)} caught")
-    return 0 if caught == len(FAULTS) else 1
+    print(f"{caught} / {len(run)} caught (faults {args.first}-{len(FAULTS)})")
+    return 0 if caught == len(run) else 1
 
 
 if __name__ == "__main__":
