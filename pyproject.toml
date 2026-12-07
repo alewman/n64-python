@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "n64-python"
 version = "0.1.0.dev0"
-description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1), the SP interface and the RSP (M2a, M2b, M2c)"
+description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1), the SP interface and the RSP (M2), the RDP (M4a: FILL, COPY, loads; M4b: 1- and 2-cycle mode)"
 readme = "README.md"
 # The floor is the newest Python PyPy supports (3.11); raise it when PyPy does.
 requires-python = ">=3.11"

@@ -36,7 +36,11 @@ encode their lower-right coordinate and dxt.
 `parallel-rdp/rdp_device.cpp`, `parallel-rdp/shaders/texture.h`, `shaders/tmem_update.comp`),
 each tagged OBSERVED with its file and line, and FILL/COPY rasterising rules observed as the
 output of parallel-rdp-standalone (commit 388d70f) run as a black box;
-`scripts/parallel_rdp/prdp_run.cpp` drives that build. No code is copied.
+`scripts/parallel_rdp/prdp_run.cpp` drives that build. M4b's `src/n64_python/rdp/raster.py`,
+`texture.py`, `pixel.py` and `pipeline.py` record the 1- and 2-cycle pipeline's arithmetic as
+observed in parallel-rdp (`rdp_device.cpp`, `rdp_renderer.cpp` and its shaders, each named
+where used), and `raster.py` carries its perspective-divide reciprocal table (64 pairs); the
+code is written here. `validation/detect_parallel_rdp_m4b.py` runs the same build.
 
     Copyright (c) 2020 Themaister
 
@@ -67,7 +71,9 @@ modules; no text is copied.
 `src/n64_python/rdp/interface.py` restate facts (expected values) from nemu64-test's
 hardware-run programs (`src/tests/rsp/registers.rs`, `src/tests/rsp/mod.rs`,
 `src/tests/sp_memory/dma.rs`, `src/tests/rdp/mod.rs`, `src/tests/rsp_timing/mod.rs`, commit
-9a8b9f7); no code is copied.
+9a8b9f7); no code is copied. `tests/test_m4b.py` restates `src/tests/rdp/filled_triangle.rs`:
+its triangles and scissors, and its `render_on_cpu` model translated to Python
+(`nemu64_cpu_model`), under this notice.
 
     Copyright (c) 2021 lemmy-64, MIT License
 

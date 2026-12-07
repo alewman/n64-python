@@ -17,10 +17,17 @@ the first cycle, TEX1 in the second, memory colour or coverage in the first blen
 or shade alpha in the second of 2-cycle mode, alpha compare in 2-cycle mode), no chroma
 key, no LOD, no YUV, no convert_one, no anti-aliased divide. ``lags``: the same with the
 lag inputs allowed: these differ where this model follows n64brew's hazards and
-parallel-rdp does not model them (its shading.h says so); counted, not compared further.
+parallel-rdp does not model them (its shading.h says so); ``--their-lags`` gives this model
+parallel-rdp's reading of the lags, to attribute every such difference. ``aa``: plain with
+anti-aliasing and the blender's divide. ``extra``: plain with the LOD (sharpen, detail),
+convert_one and YUV textures, all eight tiles set.
+
+Setup facts the comparison needs: parallel-rdp's hidden RDRAM (the 9th bits) starts as all
+ones (rdp_device.cpp ``clear_hidden_rdram``), so ours is set so; a tile never set has no
+implied clamp there, so every tile used is set.
 
     PARALLEL_RDP_RUN="$SCRATCH/prdp/build/prdp_run" python3 validation/detect_parallel_rdp_m4b.py \\
-        --random 150 --seed 47 [--family plain|lags|aa]
+        --random 100 --seed 47 [--family plain|lags|aa|extra] [--their-lags]
 """
 
 from __future__ import annotations

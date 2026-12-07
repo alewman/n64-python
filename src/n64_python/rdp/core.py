@@ -13,9 +13,8 @@ What M4a builds (validation.md, M4):
 
 - every command's length (``command_length``), the no-op opcodes, the sync stalls as data
   (timing.py);
-- the state: colour, depth and texture images, scissor, other modes (stored whole; FILL and
-  COPY honoured), fill and blend colours (the others stored for M4b), eight tile
-  descriptors, set tile size;
+- the state: colour, depth and texture images, scissor, other modes (stored whole), the
+  colour registers, combine, keys, convert, primitive depth, eight tile descriptors;
 - TMEM (4 KB, loads wrap): LOAD_BLOCK (2048 texels at most; the odd-line 32-bit word swap
   by the u1.11 dxt counter), LOAD_TILE (odd lines swapped), LOAD_TLUT (each entry stored
   four times);
@@ -23,8 +22,12 @@ What M4a builds (validation.md, M4):
   rectangles, plain and flipped, with or without a TLUT; FILL rectangle in COPY mode and
   texture rectangle in FILL mode as the Commands page says.
 
-Not built (M4b): triangles (read and skipped by their length), and any rectangle in 1- or
-2-cycle mode (read and skipped): the combiner, blender, coverage and Z.
+What M4b adds (era3-47; docs/rdp.md, "M4b as built"): the eight triangle commands and every
+rectangle in 1- and 2-cycle mode through the pipeline (pipeline.py: raster.py, texture.py,
+pixel.py), FILL-mode triangles; the state snapshots the pipeline's pixels carry and the
+unsynced-attribute corruption (``_unsynced``); the core's time (``now``) placing pixels
+among the commands that follow them. Not built: COPY-mode triangles (read, counted in
+``undrawn``), chroma key, the span buffers.
 """
 
 from __future__ import annotations
@@ -165,7 +168,7 @@ class RDPCore:
         self.scissor = (0, 0, 0, 0, 0, 0)  # xh, yh, xl, yl (u10.2), field, odd
         self.fill_color = 0
         self.blend_color = 0
-        # stored for M4b: fog, primitive, environment colours; combine; keys; convert; prim Z
+        # the pipeline's colours, combine, keys, convert, primitive depth (M4b: pipeline.py)
         self.fog_color = self.prim_color = self.env_color = 0
         self.combine = self.key_gb = self.key_r = self.convert = self.prim_depth = 0
         self.words: list[int] = []  # the command being assembled (the FIFO's head)

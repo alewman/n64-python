@@ -173,6 +173,33 @@ RDP's time (decisions.md, "Chip-level choices made in M4a": work done inside the
 write, the timing table feeding only the counters), the fractional-edge rules (OBSERVED from
 parallel-rdp), the COPY corners, the FLUSH and hang states.
 
+## M4b: 1- and 2-cycle mode (era3-47)
+
+Measured on the tree of `6db8c5d` (2026-12-07; the docs commit after it changes no code but
+docstrings and `tests/test_m4b.py`'s two added checks), PyPy 7.3.23, `nice taskset -c
+0-19,21-31`, 4 jobs at most, shared machine (load 50-60). Cores unchanged: vr4300-python
+`03e5131`, rsp-python `8c574c0`. What was built: rdp.md, "M4b as built".
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| krom's RSPTest/XBUS (1-cycle fill rectangles with Z over the XBUS) and RDPTest/CPU, RDPTest/RSP | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 2` (about 40 s) | **3 / 3 PASS**: XBUS's distinct lines identical to its picture (5 / 5; 234 / 240 rows identical, the picture repeating a line at three edges); the two RDPTest programs unchanged (222 / 240 rows, the counter lines) |
+| nemu64-test `filled_triangle` (TEST ROM, restated) | in the unit tests | 5 named triangles and 4 scissor sweeps (88 scissors) pass; the randomized test not adopted (21 / 100 of its seed-0 trapezoids differ from its CPU model: rdp.md, finding) |
+| tex_sampling_rom | not run | **owed** (no ROM, needs libultra and a MIPS GCC; no expected pictures) |
+| parallel-rdp, detector (tier 5) | `PARALLEL_RDP_RUN=... python3 validation/detect_parallel_rdp_m4b.py --random 100 --seed S --family F` (about 1-2 min each; the build as M4a) | `plain` seeds 1, 2, 3: **300 / 300**; `aa` seed 3: **100 / 100**; `extra` seed 5: **99 / 100** (classified: 1-cycle TEX1's tile under the LOD); `lags` seed 3: **77 / 100**, and **100 / 100** with `--their-lags` (every difference is the hazards' lags) |
+| M4a's detector cases | `validation/detect_parallel_rdp.py` | not re-run: FILL/COPY code unchanged |
+| M1's and M2's judges | their commands above | Dillon **26 / 26**; krom CPUTest **44 / 45** (44 / 44 match their pictures' verdict text, 41 pixel-identical, as at M1); krom RSPTest **48 PASS, 7 classified** of 55 (48 / 55 match their pictures' text, 38 pixel-identical, as at M2d) |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **119 passed** (81 earlier + 38 M4b), CPython 3.14.4 and PyPy |
+| Seeded faults | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 25` (about 10 min) | **8 / 8 caught** (M4b's eight: edge slope sign flipped, perspective divide skipped, combiner A/B swapped, bilinear without the 3-point mode, 2-cycle COMBINED reading the current pixel, dither always on, unsynced changes never corrupting, the AA-off rule ignoring the first sample; each caught by `tests/test_m4b.py`). The first run caught 6 / 8 (the slope and 3-point faults passed tests with vertical edges and a symmetric footprint); two checks were added and the eight re-run. Faults 1-24 not re-run: their modules are unchanged but `rdp/core.py` and `rdp/interface.py` (M4a's faults there still apply as text and are caught by `tests/test_m4a.py`, which passes) |
+
+Verified versus assumed: verified (tier 3, capture unverified) is krom's XBUS picture: 1-cycle
+rectangles with the blender's first cycle, Z compare and update from the primitive depth, on
+a 16-bit image; verified as TEST ROM restatements, nemu64-test's whole-pixel and scissored
+triangles. Fidelity to a detector (tier 5, not hardware): the edge walker's subpixel rules,
+interpolation, the divide, texturing, the combiner, blender, dither, coverage and Z against
+parallel-rdp. Assumed (decisions.md, "Chip-level choices made in M4b"): the lags' corners,
+the corruption window's alignment and its TBC rows, the blender's divide, the noise, RH#004,
+the 1-cycle LOD_FRACTION, the 9th bits' lane order.
+
 ## Environment
 
 ```sh
@@ -228,6 +255,10 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   accumulator write timing, rung 6); nemu64-test's `op_vector_arithmetic`, `op_vmov_vrcp`
   and `stresstests_div` through the board when era3-28's runner lands; `rsp_timing` and
   rsp-python rung 6 for M2's exit.
+- M4b's open corners (M4c): chroma key, COPY-mode triangles, FILL-triangle hazards, the span
+  buffers, the RDP's time for its writes; tex_sampling_rom, libdragon's rdpq tests and
+  nemu64-test's `rdp` group (the randomized `filled_triangle` finding) as judges; the
+  choices in decisions.md's M4b table.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
   (parallel-rdp does not write them); FLUSH and the SYNC_FULL hang hazards; the random
@@ -237,8 +268,8 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-M4b (krom's RSPTest/XBUS; 1- and 2-cycle mode, the combiner, blender, coverage, Z, the pipeline's lags
-under decision 4; tex_sampling_rom, libdragon's rdpq tests, nemu64-test `filled_triangle`),
+M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
+libdragon's rdpq tests, nemu64-test's `rdp` group through era3-28's runner),
 the RSP, DMA and RDP timing with M6 (rsp-python rung 6 and nemu64-test `rsp_timing` close
 M2). nemu64-test's `rsp` groups (scalar, rung 2, rung 3) and `sp_memory` once
 era3-28's runner exists.

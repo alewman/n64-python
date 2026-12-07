@@ -56,6 +56,19 @@ RDPTest/RSP **2 / 2** (their checks pass; every picture row identical but the th
 lines, which the pictures show as 0); parallel-rdp as a detector **1007 / 1012** cases
 identical; earlier judges unchanged ([docs/rdp.md](docs/rdp.md), "M4a as built").
 
+**M4b (2026-12-07):** 1- and 2-cycle mode: triangles (the edge walker, 8-sample coverage,
+shade, S/T/W and Z interpolated, the perspective divide), rectangles as left-major
+triangles, texture sampling (every format, the TLUT, clamp/mirror/mask, the 3-point filter,
+the mid-texel average, the YUV step, the LOD), the combiner, the alpha fixups and compare,
+dither, the blender, coverage and Z. Decision 4's model: spans evaluated in the RDP's order
+with the hazards' one-pixel lags (RH#001-003, the 2-cycle bugs) as a table, and n64brew's
+unsynced-attribute corruption table applied to the pixels still in the pipeline. krom's
+RSPTest/XBUS **PASS** (its picture's distinct lines), nemu64-test's `filled_triangle`
+triangles and scissor sweeps pass as unit tests, parallel-rdp as a detector identical on
+**499 / 500** random cases outside the lags (every lag difference attributed); the
+arithmetic is OBSERVED from parallel-rdp, so it is fidelity to a detector, not hardware
+accuracy ([docs/rdp.md](docs/rdp.md), "M4b as built").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -66,7 +79,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
 python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
-python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a judges
+python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4b judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

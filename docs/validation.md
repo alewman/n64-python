@@ -34,7 +34,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | M1 | the bus responder (memory-map.md, incl. freezes and open bus), RDRAM with the 9th bit, PI serving a ROM (DMA and direct, the measured corners), MI, a functional boot (HLE IPL1-2, real IPL3 or libdragon's), a frame-buffer reader | vr4300-python rungs 1-2 pass through it; n64_pi_dma_test's dumps reproduced exactly; nemu64-test `cart_memory`, `rdram`, `mi`, `startup` |
 | M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit (M2a: the SP interface and the scalar unit, done 2026-12-04; M2b: the vector loads, stores and moves (rsp-python rung 2) and the CPU/RSP collision rule, done 2026-12-04; M2c on: the rest of the vector unit by rsp-python's rungs) | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
 | M3 | VI (scan-out with the filters) and AI | krom's VI-dependent tests against their photos; the VI errata as test cases |
-| M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z (M4a: the front end, FILL, COPY, rectangles and TMEM loads, done 2026-12-07; M4b: 1- and 2-cycle mode, the combiner, blender, coverage, Z and the pipeline's lags) | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
+| M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z (M4a: the front end, FILL, COPY, rectangles and TMEM loads, done 2026-12-07; M4b: 1- and 2-cycle mode, the combiner, blender, coverage, Z and the pipeline's lags, done 2026-12-07; M4c: chroma key, COPY triangles, the RDP's time, the judges owed) | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
 | M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM | mimi, n64_controller_test, SaveTest-N64; nemu64-test `pif_memory` |
 | M6 | timing across domains: interrupt latency, DMA durations, RDP and RSP cycle counts | nemu64-test `timing`/`rsp_timing` and the `cycle` feature build; PI timing dumps |
 | M7 | the real boot from a player-supplied PIF ROM; the CIC exchange; commercial cartridges as short slices from Rust save states | first frames of a curated set (pixel compare against the Rust tier and detectors) |
@@ -128,7 +128,7 @@ machine. The RDP's front end, FILL, COPY and the TMEM loads (rdp.md, "M4a as bui
 | krom's RDPTest/CPU | the CPU points DPC_START/END at a list in RDRAM (scissor, FILL mode, a 320x240 RGBA32 colour image, two fills, SYNC_FULL), then prints the eight DPC registers and checks four | **PASS**: its four checks pass (START $0001B070, END and CURRENT $0001B0B0, STATUS $80); 222 / 240 rows pixel-identical to its picture, the 18 others all in the CLOCK, BUFBUSY and PIPEBUSY lines (the picture shows 0; classified: timing, rdp.md) (`validation/run_krom_rdp.py`) |
 | krom's RDPTest/RSP | the same list in DMEM, XBUS set, DPC_START/END written by the RSP's MTC0 c8/c9 | **PASS**: START 0, END and CURRENT $40, STATUS $81; 222 / 240 rows identical, the same three lines differ |
 | nemu64-test `rdp` (6 interface tests) | not run on the board | era3-28's runner has not landed; restated in `tests/test_m4a.py` (masking, start-valid, flags during a run, three DMEM runs); `filled_triangle` is M4b's |
-| tex_sampling_rom, libdragon rdpq tests | not run | M4b (1- and 2-cycle sampling and filtering) |
+| tex_sampling_rom, libdragon rdpq tests | not run | M4b (1- and 2-cycle sampling and filtering): see M4b results |
 | parallel-rdp (detector) | 13 named and 4 x 240 seeded random FILL/COPY/load cases through both (`validation/detect_parallel_rdp.py`, seeds 46, 1, 2, 3) | all COPY and load cases and the final TMEM identical; FILL identical except pixels at x at or beyond the image's width (parallel-rdp does not write them; DOC says the width has no effect); COPY to an 8-bit image differs in the second half of each 8-pixel step (ours HYPOTHESIS). Counts in status.md |
 | Unit tests | `tests/test_m4a.py` | the rules above pinned; nemu64-test's facts restated |
 | Seeded faults | `scripts/seeded_faults.py` | M4a's six (status.md) |
@@ -137,6 +137,28 @@ What these settled: the interface's register behaviour as nemu64-test and krom s
 consoles (TEST ROM), FILL to a 32-bit image through both command paths (krom). What they
 could not settle: anything about the RDP's time (the counters, CMD_BUSY, how a FILL races the
 CPU), COPY on a console (no COPY judge with a hardware picture is held), the loads' corners.
+
+## M4b results (2026-12-07, era3-47)
+
+Measured on the tree named in [status.md](status.md), PyPy 7.3.23, 4 jobs at most, shared
+machine (load 50-60). 1- and 2-cycle mode (rdp.md, "M4b as built").
+
+| Judge | What runs | Result |
+| --- | --- | --- |
+| krom's RSPTest/XBUS | the RSP starts a DMEM list over the XBUS: FILL clears, then four 1-cycle fill rectangles with Z from the primitive depth, compare and update, overlapping by depth | **PASS**: distinct lines identical to its picture (5 / 5); 234 / 240 rows identical, the picture one line longer at three edges (repeated lines, as other RSPTest pictures) (`validation/run_krom_rdp.py`) |
+| krom's RDPTest/CPU and RDPTest/RSP | as M4a | unchanged: **2 / 2** |
+| nemu64-test `filled_triangle` | restated in `tests/test_m4b.py` (era3-28's runner has not landed) | its five named triangles and four scissor sweeps against its CPU model: **all pass**; its randomized test not adopted: 21 / 100 of its seed-0 trapezoids differ from its CPU model on fractional edges (rdp.md: finding, not settled) |
+| tex_sampling_rom | not run | **owed**: no ROM shipped; needs libultra and a MIPS GCC (neither held, libultra not usable); an interactive demo without expected pictures |
+| libdragon rdpq tests | not run | owed (M4c) |
+| parallel-rdp (detector) | seeded random 1-/2-cycle triangles and rectangles (`validation/detect_parallel_rdp_m4b.py`) | `plain` 300 / 300 identical, `aa` 100 / 100, `extra` 99 / 100 (one LOD corner, classified), `lags` 77 / 100 with every difference attributed to the hazards' lags (`--their-lags`: 100 / 100) |
+| Unit tests | `tests/test_m4b.py` | DOC rules, the lags, the corruption snippet, nemu64-test's triangles pinned |
+| Seeded faults | `scripts/seeded_faults.py --first 25` | M4b's eight (status.md) |
+
+What these settled: the edge walker against a hardware-run test's model on whole-pixel and
+scissored triangles (TEST ROM), 1-cycle rectangles with the blender's first cycle and Z on
+a 16-bit image (krom, tier 3). What they could not settle: everything else in 1- and 2-cycle
+mode is judged only by DOC rules in unit tests and by fidelity to parallel-rdp (tier 5); no
+picture we hold shows texturing, the combiner, anti-aliasing or a hazard on a console.
 
 ### nemu64-test build (decision 10)
 

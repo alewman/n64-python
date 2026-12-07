@@ -343,6 +343,19 @@ def test_triangle_slope_and_major_side():
         assert row == (list(range(1, y)) if 1 <= y < 7 else []), (y, row)
 
 
+def test_triangle_sloped_major_edge():
+    """DOC: XH is the major edge's X at floor(yh), stepped by DxHDy each line: a left-major
+    triangle whose major edge runs from (4, 0) down-left with slope -1 and whose minor edge
+    is vertical at x 6 covers, on line y, the pixels 4 - y to 5 (each pixel's first sample
+    at its line's top: x + 0, y + 0)."""
+    sc = Scene(8, 8, 3)
+    sc.run([modes(NO_DITHER | (2 << 8)), PRIM_ONLY, cmd(0x3A, 0xFFFFFFFF),
+            *triangle(4, 4, 0, 6, 6, 4, dl=0, dm=0, dh=-1, left_major=True)])  # fmt: skip
+    for y in range(8):
+        row = [x for x in range(8) if sc.pixel(x, y)]
+        assert row == (list(range(4 - y, 6)) if y < 4 else []), (y, row)
+
+
 # -- attribute interpolation ---------------------------------------------------------------
 
 
@@ -435,6 +448,9 @@ def test_three_point_filter():
     assert texture.sample(smp, tile, 24, 24, **kw)[0] == 0
     # upper-left half: t00 + fs (t10 - t00) + ft (t01 - t00), rounded (OBSERVED)
     assert texture.sample(smp, tile, 8, 8, **kw)[0] == 255 + ((-255 * 8 - 255 * 8 + 16) >> 5)
+    # pivoted on t11, t10's weight is 1 - ft: with only t10 bright, 255 * 8/32 (rounded)
+    smp = _sampler_2x2([0, _red(31), 0, 0])
+    assert texture.sample(smp, tile, 24, 24, **kw)[0] == (255 * 8 + 16) >> 5
 
 
 def test_mid_texel_average():

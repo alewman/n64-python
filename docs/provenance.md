@@ -71,9 +71,26 @@ standalone, which carries no angrylion code (`alp-core` is only in parallel-rdp'
 top-level CMake file, which was not built). **Not opened:** angrylion-rdp-plus, ares, cen64,
 MAME, any GPL emulator.
 
+## What was read while writing M4b (2026-12-07, era3-47)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Display Processor/Commands", "/Pipeline", "/Hazards", "Color Combiner" (pinned revisions) | CC BY-SA 4.0 | the document: the triangle words, the combiner's inputs, othermodes, blender, dither matrices, coverage and Z modes, the hazards RH#001-004, the 2-cycle bugs, the corruption table; cited DOC in `rdp/` | clean |
+| nemu64-test `src/tests/rdp/filled_triangle.rs`, `src/rdp/rdp_assembler.rs` (`TriangleBase`) (9a8b9f7) | MIT | the hardware-run test's triangles, scissors and its CPU model of the edge walker, restated in `tests/test_m4b.py` (`nemu64_cpu_model`, written here from the Rust); the oorandom PCG32 restated in a scratch script only (not committed) | cite (NOTICE.md) |
+| krom's RSPTest/XBUS `RSPXBUSRDP.asm` and its picture (7085543) | Unlicense | the program's command list and layout (`validation/run_krom_rdp.py`) | clean |
+| parallel-rdp (the commit in `scripts/pinned_repos.json`) `parallel-rdp/rdp_device.cpp` (triangle and attribute decoding, othermodes, combine, set tile, rectangles, convert, keys, `clear_hidden_rdram`), `rdp_renderer.cpp` (triangle fixups, span allocation, derived attributes, dz, combiner constants, convert, primitive depth, the combiner-use rules), `shaders/span_setup.comp`, `coverage.h`, `interpolation.h`, `perspective.h`, `clamping.h`, `combiner.h`, `texture.h`, `dither.h`, `blender.h`, `depth_test.h`, `z_encode.h`, `memory_interfacing.h`, `shading.h`, `depth_blend.comp`, `noise.h` | MIT | read for the arithmetic n64brew leaves open, each fact tagged OBSERVED with its file in `rdp/raster.py`, `texture.py`, `pixel.py`, `pipeline.py`; the perspective divide's 64-pair table is the one data table taken (with the notice); the code was written here in its own structure (spans as a whole, the lags as data, snapshots for the corruption), in the same session as the files were read: the arithmetic follows theirs step for step where it is a fact (bit widths, roundings, orders), which is the brief's "best-supported reading"; the blender's divider table (`luts.hpp`) was not read or used; its noise hash was not followed | cite (NOTICE.md) |
+| parallel-rdp-standalone (388d70f), built outside the repository (M4a's build) | MIT | run as a black box by `validation/detect_parallel_rdp_m4b.py` | cite (NOTICE.md) |
+
+parallel-rdp's authors state its arithmetic is bit-exact against angrylion-rdp-plus (MAME's
+old non-commercial licence: a closed box here). The facts taken are facts (bit widths,
+roundings, a reciprocal table), cited to the MIT source they were read in; no angrylion file
+was opened, and the `angrylion-rdp-plus` submodule stays unchecked-out (checked 2026-12-07).
+Whether facts whose origin is a non-commercial emulator need Aubrey's word is recorded for
+him in the era3-47 report (the M4a precedent read parallel-rdp the same way).
+
 ## Author respect
 
-No fact, constant, rule or verdict in M1, M2a, M2b or M4a comes through a set-aside lineage (furrtek and his
+No fact, constant, rule or verdict in M1, M2a, M2b, M4a or M4b comes through a set-aside lineage (furrtek and his
 lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
 docs/sources.md "set aside (author's wishes)").
 
