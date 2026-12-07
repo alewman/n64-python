@@ -378,7 +378,12 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
             lod = max(abs(nx[0] - s), abs(nx[1] - t), abs(sy - s), abs(ty - t))
             t0, t1, p.lodfrac = texture.lod_select(dec, tile0, max_level, lod)
         first = _sample(pipe, dec, t0, s, t, 0)
-        second = _sample(pipe, dec, t1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
+        if dec.convert_one and dec.cycle == TWO_CYCLE:
+            # DOC (Set Other Modes, convert_one): the second filter stage takes the first
+            # stage's result; it converts it when bi_lerp_1 is 0 (HYPOTHESIS for that)
+            second = first if dec.bilerp[1] else texture.convert(first, dec.k)
+        else:
+            second = _sample(pipe, dec, t1, s, t, 1 if dec.cycle == TWO_CYCLE else 0)
         p.tex = (first, second, s, t)
     # the combiner, slot by slot in the walk's order (COMBINED's lag reads the previous
     # slot's output), the slot past the end included for the lags that read the next pixel
