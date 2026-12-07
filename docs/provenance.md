@@ -53,9 +53,27 @@ emulator. No emulator source was open while M2a's code was written.
 **Not opened:** rsp-ruination (moved aside unopened), ares, cen64, MAME, any GPL emulator.
 No emulator source was open while M2b's code was written.
 
+## What was read while writing M4a (2026-12-07, era3-46)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Display Processor", "/Interface", "/Commands", "/Pipeline", "/Hazards" (pinned revisions) | CC BY-SA 4.0 | the document: registers, command layouts, modes, loads, syncs; facts cited in `rdp/` | clean |
+| nemu64-test `src/tests/rdp/mod.rs`, `src/rdp/rdp.rs`, `src/tests/rsp_timing/mod.rs` (clock tests) (9a8b9f7) | MIT | expected values of hardware-run tests, restated in `tests/test_m4a.py` and cited in `rdp/interface.py`; nothing copied | cite (NOTICE.md) |
+| krom's RDPTest .asm files and LIB macros (CPU, RSP) (PeterLemon/N64 7085543) | Unlicense | the programs' command lists, checks and screen layout (`validation/run_krom_rdp.py`) | clean |
+| libdragon `include/rdpq.h` (e356bf3): `rdpq_load_tile_fx`, `rdpq_load_tlut_raw`, `rdpq_load_block_fx`/`rdpq_load_block` | Unlicense | how a driver encodes the load commands' lower-right (inclusive) and dxt; the TLUT's quadrupled storage (agrees with DOC) | cite (NOTICE.md) |
+| parallel-rdp (1cecd04) `parallel-rdp/rdp_device.cpp` 700-830, `shaders/texture.h` 40-80 and 355-480, `shaders/interpolation.h` 55-76, `shaders/memory_interfacing.h` 395-480, `shaders/tmem_update.comp` 25-400, the top-level `CMakeLists.txt` and `generate_standalone_codebase.sh` | MIT | read for facts the wiki does not give (the flipped rectangle's stepping, the COPY lane added to s, the odd-line XOR in sampling, the TLUT entry copy per lane, the 32-bit TMEM split, LOAD_BLOCK's TMEM stride), each tagged OBSERVED with file and line in `rdp/core.py`; read in the same session as `core.py` was written (the core is written in its own form from the wiki's rules; parallel-rdp's code was consulted for the listed facts only); nothing transcribed (its sampler's 8-bit replication corner was deliberately not followed) | cite (NOTICE.md) |
+| parallel-rdp-standalone (388d70f), cloned and built outside the repository | MIT | run as a black box (the detector) through our driver `scripts/parallel_rdp/prdp_run.cpp`; its `config.mk` and `rdp_device.hpp`/`context.hpp` signatures read to write the driver; the fractional-edge rules for FILL/COPY rectangles come from black-box probes of its output (OBSERVED) | cite (NOTICE.md) |
+
+`reference/src/parallel-rdp` has its two submodules (`angrylion-rdp-plus`, under MAME's old
+non-commercial licence, and `Granite`) **not checked out** (empty directories, checked
+2026-12-07): no angrylion source is kept here; the detector build uses parallel-rdp-
+standalone, which carries no angrylion code (`alp-core` is only in parallel-rdp's own
+top-level CMake file, which was not built). **Not opened:** angrylion-rdp-plus, ares, cen64,
+MAME, any GPL emulator.
+
 ## Author respect
 
-No fact, constant, rule or verdict in M1, M2a or M2b comes through a set-aside lineage (furrtek and his
+No fact, constant, rule or verdict in M1, M2a, M2b or M4a comes through a set-aside lineage (furrtek and his
 lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
 docs/sources.md "set aside (author's wishes)").
 

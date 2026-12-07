@@ -7,7 +7,8 @@
 A readable, pure-Python **Nintendo 64** board, to be built: the RCP (the RDP and the MI, PI,
 SI, AI, VI and RI interfaces), RDRAM, the PIF and the CIC, controllers, paks and save types,
 composing two pinned cores: [vr4300-python](../vr4300-python) (the CPU) and
-[rsp-python](../rsp-python) (the RSP, rung 1: the scalar unit).
+[rsp-python](../rsp-python) (the RSP, rung 3: the scalar unit, vector loads, stores and
+multiplies).
 
 **Status (2026-12-04): M1.** The bus responder (the memory map, its freezes and open bus),
 RDRAM with its 9th bit and the registers an IPL3 initialises, the PI (direct I/O and DMA),
@@ -38,6 +39,16 @@ TransposeMatrix), M2a's 17 and M1's judges unchanged; seeded faults 18 / 18.
 VMUDL, VMUDN, VMADL, VMADN and VSAR **7 / 7** pixel-identical; the 20 earlier krom RSP
 programs and M1's judges unchanged ([docs/status.md](docs/status.md)).
 
+**M4a (2026-12-07):** the RDP begins, as a board package (`n64_python.rdp`): the DPC
+interface (command DMA from RDRAM and over the XBUS from DMEM, the pending transfer, the
+status bits and counters, SYNC_FULL raising the DP interrupt), every command's length, the
+state, TMEM with LOAD_BLOCK, LOAD_TILE and LOAD_TLUT, FILL rectangles and COPY texture
+rectangles (plain, flipped, with a TLUT). The RDP does its work inside the register write
+that starts it (no time yet: HYPOTHESIS). Measured at `0cd1d43`: krom's RDPTest/CPU and
+RDPTest/RSP **2 / 2** (their checks pass; every picture row identical but the three counter
+lines, which the pictures show as 0); parallel-rdp as a detector **1007 / 1012** cases
+identical; earlier judges unchanged ([docs/rdp.md](docs/rdp.md), "M4a as built").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -48,6 +59,7 @@ Start with [docs/start-here.md](docs/start-here.md), then
 python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
 python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a, M2b and M2c judges
+python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a judges
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

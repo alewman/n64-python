@@ -27,6 +27,34 @@ commit 6e67c8b): the rule its normal-mode writes apply to RDRAM's 9th bits (U18,
 `src/n64_python/rdram.py` takes the RDRAM register layouts and the chip-enumeration protocol an
 IPL3 uses from libdragon's open IPL3 (`boot/rdram.c`, Giovanni Bajo, commit e356bf3), released
 into the public domain under the Unlicense; credited here though no notice is required.
+`src/n64_python/rdp/core.py` cites `include/rdpq.h` (same commit) for how the load commands
+encode their lower-right coordinate and dxt.
+
+## parallel-rdp (MIT)
+
+`src/n64_python/rdp/core.py` records facts observed in parallel-rdp (commit 1cecd04:
+`parallel-rdp/rdp_device.cpp`, `parallel-rdp/shaders/texture.h`, `shaders/tmem_update.comp`),
+each tagged OBSERVED with its file and line, and FILL/COPY rasterising rules observed as the
+output of parallel-rdp-standalone (commit 388d70f) run as a black box;
+`scripts/parallel_rdp/prdp_run.cpp` drives that build. No code is copied.
+
+    Copyright (c) 2020 Themaister
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this
+    software and associated documentation files (the "Software"), to deal in the Software
+    without restriction, including without limitation the rights to use, copy, modify, merge,
+    publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+    to whom the Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or
+    substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+    INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+    PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+    FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
 
 ## n64brew wiki (CC BY-SA 4.0)
 
@@ -35,14 +63,16 @@ modules; no text is copied.
 
 ## nemu64-test (MIT)
 
-`tests/test_m2a.py` and `src/n64_python/sp.py` restate facts (expected values) from
-nemu64-test's hardware-run programs (`src/tests/rsp/registers.rs`, `src/tests/rsp/mod.rs`,
-`src/tests/sp_memory/dma.rs`, commit 9a8b9f7); no code is copied.
+`tests/test_m2a.py`, `tests/test_m4a.py`, `src/n64_python/sp.py` and
+`src/n64_python/rdp/interface.py` restate facts (expected values) from nemu64-test's
+hardware-run programs (`src/tests/rsp/registers.rs`, `src/tests/rsp/mod.rs`,
+`src/tests/sp_memory/dma.rs`, `src/tests/rdp/mod.rs`, `src/tests/rsp_timing/mod.rs`, commit
+9a8b9f7); no code is copied.
 
     Copyright (c) 2021 lemmy-64, MIT License
 
 ## krom's N64 tests (Unlicense)
 
-`validation/run_krom.py`, `validation/run_krom_rsp.py` and `src/n64_python/sp.py` use the
-programs' screen layouts and DMAAlignment-SP's expected register values (PeterLemon/N64,
+`validation/run_krom.py`, `validation/run_krom_rsp.py`, `validation/run_krom_rdp.py` and
+`src/n64_python/sp.py` use the programs' screen layouts and DMAAlignment-SP's expected register values (PeterLemon/N64,
 commit 7085543), released under the Unlicense; credited here though no notice is required.

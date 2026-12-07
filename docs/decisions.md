@@ -11,14 +11,14 @@ the Phase 0's record; this file is the current status.
 - **Aubrey**: a policy question only Aubrey answers; the build proceeds on the stated
   fallback.
 
-Counts: 10 taken (provisional), 3 Aubrey.
+Counts: 10 taken (provisional), 3 Aubrey. Chip-level choices per milestone below.
 
 | # | Decision | Status | What the build does |
 | --- | --- | --- | --- |
 | 1 | Names | taken (provisional) | Repository `n64-python`, package `n64_python`, class `N64` with a `MachineRow(region, memory_mib, vr4300_prid, mi_version)` (machine.py); cores `vr4300-python` and `rsp-python`. |
 | 2 | The RSP as its own core | taken (provisional) | `rsp-python` exists (rung 0 at `0725d26`): it is a CPU (the chip rule's CPU exception). The board keeps the SP interface (`sp.py`: DMEM, IMEM, the SP registers, SP DMA) and gives the core a memory object at M2. |
-| 3 | The RDP in the board | taken (provisional) | A board package from M4 (no second user in the family: the chip rule). |
-| 4 | The RDP's modelling level | taken (provisional, M4) | Pixel by pixel with the documented hazards modelled from their one-pixel lags; the corruption tables as data; every "TBC" row HYPOTHESIS. Nothing built in M1. |
+| 3 | The RDP in the board | taken (provisional) | A board package from M4 (no second user in the family: the chip rule). Built in M4a (era3-46): `n64_python.rdp` (`interface.DPC`, `core.RDPCore`, `timing`), pin-shaped: command words in, an RDRAM port out, a SYNC_FULL pin. |
+| 4 | The RDP's modelling level | taken (provisional, M4) | Pixel by pixel with the documented hazards modelled from their one-pixel lags; the corruption tables as data; every "TBC" row HYPOTHESIS. M4a builds the modes that need no pipeline (FILL, COPY, loads) with no time (below); the pipeline model lands with M4b. |
 | 5 | Boot | taken (provisional) | **Functional boot first** (B): `boot.py` performs IPL1-IPL2's observable effects; the cartridge's own IPL3 then runs on the core, never read or copied. The player's PIF ROM through `N64_PIF_ROM` (read in place) becomes its judge in M7. A functional IPL3 only later, for speed, in the Rust tiers. |
 | 6 | The 6105 challenge | taken (provisional, M7) | Deferred to M7: look for a clean-room description first; else the player-supplied path, else a named concession. |
 | 7 | Gate without sweeps | taken for this board | Test ROMs plus curated slices started from Rust-tier save states; no library sweep in Python, ever (the board's gate; recorded in docs/validation.md). Whether it becomes an era-3 methodology rule is Aubrey's (the methodology is his document): proposed in the era3-12 report. |
@@ -77,3 +77,22 @@ side records its access in `read_word`/`write_word`.
 | **When**: the CPU's SP memory access at board time T collides with the RSP instruction whose RCP cycle [t, t + 3) holds T (the next instruction the board steps after `sync(T)`), if that instruction uses the same bank (DMEM: a scalar or vector load or store; IMEM: every fetch); only the CPU's last access in a cycle counts; nothing collides while the RSP is halted | HYPOTHESIS (the simplest reading of "at the same time" under one RSP instruction per RCP cycle; the RSP's real memory stage is rung 6's, the CPU's real bus cycle M6's) | the same probe, at several offsets |
 | **Byte lanes**: each byte of a colliding RSP DMEM read returns the CPU word's byte in lane `address & 3`; a colliding vector load gets the CPU's word in every 4-byte group | HYPOTHESIS (rsp-python P13 makes vector accesses byte by byte; the real DMEM width and lane mapping are not on the pages we hold) | the same probe with LQV |
 | **Not modelled**: a CPU access during an SP DMA moving the DMA's address (DOC: "the address of the memory access performed by VR4300 becomes the current address of the DMA transfer"); the RDP's XBUS reads | DMA completes at once here (M2a's choice), so no CPU access can fall inside one; XBUS is M4 | M6 (DMA timing, nemu64-test `timing`); M4 |
+
+## Chip-level choices made in M4a (each provisional, each in `rdp/`)
+
+| Choice | Evidence | What would settle it |
+| --- | --- | --- |
+| **No time**: a transfer's commands run inside the register write that starts or extends it (DPC_END, or the FREEZE clear that releases it); every RDRAM write lands at once; CMD_BUSY, TMEM_BUSY read 0, DMA_BUSY only for a transfer FREEZE holds, CBUF_READY always 1, GCLK = PIPE_BUSY while not frozen | HYPOTHESIS; TEST ROM agrees at rest (nemu64-test "Flags during a run": 0xA8, 0x80); krom's RDPTest pictures fit it (rdp.md) | nemu64-test `timing`, a console program polling DPC_STATUS/CURRENT during a long FILL; M4b's pipeline and M6 |
+| **The timing table** (`rdp/timing.py`): 1 cycle a command; the syncs 25/50/33 (DOC); FILL one cycle a 64-bit word (DOC: 64 bits at a time); COPY one a step; loads one a TMEM word or TLUT entry; a line above the scissor one (DOC); SYNC_FULL 1 | HYPOTHESIS except the DOC rows; feeds only DPC_BUFBUSY, DPC_PIPEBUSY, DPC_TMEM | M6 (nemu64-test `timing`, the counters read on a console) |
+| START writes while START_PENDING is set are ignored | TEST ROM (nemu64-test "start-valid") over DOC ("will update the pending value") | settled for this program; a console run of the wiki's case |
+| A transfer fetches while CURRENT < END; never wraps | TEST ROM (nemu64-test's "internal START < END check") | settled for DMEM; an RDRAM END below START on a console |
+| PIPE_BUSY rises when a transfer starts or is extended, even with no words (also while frozen); power-on DPC_STATUS 0x80 | TEST ROM (0xA8 after START = END); power-on HYPOTHESIS | a console read of DPC_STATUS at the IPL3's entry |
+| FLUSH drops the running and pending transfers and a partly fetched command; CURRENT stays | DOC ("instantly terminated"), the rest HYPOTHESIS | a console FLUSH during a frozen transfer |
+| A set/clear pair with both bits set changes nothing (XBUS, FREEZE, FLUSH) | HYPOTHESIS (as the MI's and the SP's pairs; nemu64-test lists it as a TODO) | the test nemu64-test proposes |
+| FILL to a 4-bit image: the RDP hangs (nothing more processed, CMD_BUSY reads 1) | DOC (crash), the observable state HYPOTHESIS | a console (risky: a hard reset) |
+| FILL/COPY fractional edges: quarter-pixel rules in `core.py` `_rows_and_columns` | OBSERVED (parallel-rdp black-box probes; n64brew: "TODO understand this better") | a console test of fractional scissors in FILL mode |
+| Pixels at x at or beyond the colour image's width are written (on the next line) | DOC ("the color image width has no effect"); parallel-rdp does not write them (detector finding) | a console FILL wider than its image |
+| COPY: attributes stepped from the rectangle's corner, not the scissor's; the flipped form steps s a line and t a step with the lane on s; each pixel of a step reads its own TLUT copy | OBSERVED (parallel-rdp, rdp.md) and HYPOTHESIS | tex_sampling_rom (M4b) and libdragon's rdpq tests on the board |
+| COPY corners: 8-bit images (a 4-bit tile's nibble times 0x11, a 16-bit tile's upper byte, a TLUT entry's upper byte), 4- or 8-bit tiles into 16-bit images, 32-bit images (nothing written), 32-bit tiles; the random `dither_alpha_en` threshold (the blend alpha used) | HYPOTHESIS (DOC: most are invalid combinations); parallel-rdp differs on 8-bit images (detector finding) | M4b's judges |
+| TMEM: 32-bit texels split red-green low, blue-alpha high; LOAD_BLOCK adds the tile's `line` to the TMEM address once a line; the first word of a block is on line 0; LOAD_TILE writes only the texels' bytes; a multi-line LOAD_TLUT continues in TMEM | OBSERVED (parallel-rdp) for the first two, HYPOTHESIS for the rest | tex_sampling_rom; libdragon `test_rdpq_tex` on the board |
+| The RDP's 9th-bit writes: RDRAM's normal-mode rule (each halfword's bit 0, U18) | HYPOTHESIS (agrees with parallel-rdp's coverage for 5551 pixels, alpha bit times 7) | M4b (coverage), a console EBus read after a FILL |
