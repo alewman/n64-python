@@ -143,6 +143,14 @@ def test_rcp_registers_freeze_on_64_bit_reads_and_ignore_the_size():
     assert bus.write(0x90000000, 4, 1, STORE) >= 0  # ignored above 0x80000000 (DOC)
 
 
+def test_a_cache_line_fill_from_the_rdram_registers_reads_them_word_by_word():
+    # TEST ROM: nemu64-test 9a8b9f7 rdram_regs ``Read00`` reads the RDRAM registers through
+    # kseg0 (a D-cache line fill since vr4300-python's rung 4) as through kseg1
+    bus = machine().board.bus
+    words, _sclocks = bus.block_read(0x03F00004, 4, LOAD)
+    assert words == tuple(bus.read(0x03F00000 + 4 * n, 4, LOAD)[0] for n in range(4))
+
+
 def test_pi_open_bus_and_the_halfword_quirk():
     m = machine()
     m.insert(Cartridge(bytes([0x80, 0x37, 0x12, 0x40]) + bytes(range(4, 256))))

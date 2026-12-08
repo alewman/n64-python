@@ -23,7 +23,7 @@ dev = ["pytest>=8", "ruff==0.16.8"]
 [tool.n64-python.pins]
 # The core this board is built and gated against (decision 1; handoff-brief "The import
 # boundary"). Repin by changing this line and re-running scripts/setup_env.py.
-vr4300-python = "492d6b93786e8029c342136294f6c5f39be7b2f5"
+vr4300-python = "fa68aa127f4bcb6e667071ad8312cb17f57af02d"
 # The RSP core (M2d: its rungs 4-5, the whole vector unit: adds, compares, clips, merge,
 # logic, VMOV, the reciprocal unit; on rung 3's multiplies and rung 2's moves, loads and
 # stores, with the fetch through _fetch for the board's collision rule).

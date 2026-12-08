@@ -269,6 +269,17 @@ class Bus:
         if base < rdram_mod.RDRAM_END:
             data = tuple(self._ram_read(base + 4 * n, 4) for n in range(words))
             return data, RDRAM_SCLOCKS + RDRAM_WORD_SCLOCKS * (words - 1)
+        if words > 2 and base < 0x04000000:
+            # A D-cache line fill from the RDRAM registers: word by word, as the 2-word
+            # read below (TEST ROM: nemu64-test 9a8b9f7 rdram_regs ``Read00`` reads them
+            # through kseg0 and expects the same values as through kseg1; reached once
+            # vr4300-python's rung 4 cached kseg0). Other spaces: HYPOTHESIS, a freeze.
+            data, sclocks = [], 0
+            for n in range(words):
+                word, cost = self._io_read(base + 4 * n)
+                data.append(word)
+                sclocks += cost
+            return tuple(data), sclocks
         if words > 2:
             raise Freeze("cached access outside RDRAM", paddr)
         if 0x04000000 <= base < 0x05000000:

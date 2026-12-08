@@ -381,6 +381,31 @@ Choices: decisions.md, "Chip-level choices made in M4c".
 | Seeded faults 19-53 (rdp/ changed: M4a's and M4b's re-run, M4c's 48-53 new) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 19` (without `EMU_TOOLS_GPL`) | **35 / 35 caught** (M4c's six by tests/test_m4c.py; the first run missed two, the right-major step and the crossed quarter lines, and two checks were added before the re-run; faults 23 and 25's mutated lines were re-anchored, unchanged in effect, because M4c's code repeats them) |
 | krom VI/Input, SaveTest-N64 | `run_krom_vi.py --jobs 2`; `run_savetest.py --fields 60 --jobs 2` | unchanged: **9 PASS, 1 classified**, CoverageTest 2,079 / 75,840; SaveTest **5 / 5** (FlashRAM's picture checked by eye) |
 
+## vr4300-python rung 4 repinned (2026-12-08, third sitting)
+
+The core repinned from `492d6b9` to `fa68aa1` (vr4300-python rung 4: the I- and D-caches,
+CACHE's operations and address checks, the write buffer, Random's reset two instructions
+after a write to Wired). One board change: a D-cache line fill from the RDRAM registers
+(0x03F00000-0x03FFFFFF) is read word by word as the 2-word read already was (`bus.py`;
+TEST ROM: nemu64-test rdram_regs `Read00` through kseg0; the board froze there once kseg0
+was cached); a line fill from any other non-RDRAM space still freezes (HYPOTHESIS). Measured
+on the tree of the commit recording this section, PyPy 7.3.23, `nice taskset -c
+0-19,21-31`, at most 2 jobs (load 13-15); the base-list run used the core's working tree on
+`PYTHONPATH` before the repin (the same source as `fa68aa1`, with this board change), the
+rest the pinned install (the timing build and krom CPU were run both ways, identical). "Before" is the M4c/M6 section above (core `492d6b9`).
+
+| Judge | Command | Before | After |
+| --- | --- | --- | --- |
+| nemu64-test `timing` build | `run_nemu64.py --build timing` (about 1 min) | **3 / 26 finished**; cop0 Random (decrement), Random (masking) failed; Compare (signalling 2) 61 iterations for 666, then stuck | **26 / 26 finished, 10 / 26 pass**: cop0 3 / 4 (Random (decrement), Random (masking), Count (overflow)); rsp_timing 4 / 4; timing 3 / 18 (RepeatedMFC0Count, CachedLoadsAndStoreTiming, CacheSizeTest). "Failed 1338 of 1604" values. Compare (signalling 2) loops 799 for 666 (0x31F for 0x29A: the MFC0-to-SRL load interlock, vr4300 rung 5); the CPU timing rows wait for rung 5; LoadMiss* measure 28-29 cycles (41-43 expected), LoadFromUncached* 13 (32-36): the bus costs, M6 |
+| nemu64-test base build | `run_nemu64.py` (about 4.5 min) | 983 / 1040, "Failed 60 of 4637" | **1032 / 1040**, "Failed 8 of 4637": cache **47 / 47** (was 10), cop0 **38 / 38** (was 29), address_error_exception **11 / 11** (was 9), cart_memory **22 / 22** (was 21: the write decay passes now that the wait loop runs from the I-cache); left: cop1 `CFC1CTC1_0` (FCR0, vr4300 decision 30), endian_re 2 / 9 (Status.RE, vr4300 decision 37); every other group as before |
+| Dillon's 26 | `run_dillon.py --jobs 1` | 26 / 26 | **26 / 26** |
+| krom CPUTest/CPU | `run_krom.py --jobs 1` | 44 / 45 (44 / 44 verdict text, 41 pixel-identical) | **44 / 45**, 44 / 44, 41 pixel-identical (CPUTIMINGNTSC classified: rung 5 and M6) |
+| krom CPUTest/CP0, Exceptions | `run_krom.py --folder CP0`, `--folder Exceptions` | 2 / 2; 16 / 17 | **2 / 2; 17 / 17**: ExceptionCompareDisabled passes (its "No clear" Count delta now in the picture's range: the I-cache) |
+| krom CPUTest/CP1 | `run_krom.py --folder CP1` | 45 / 46 (45 / 45, all pixel-identical) | **45 / 46**, 45 / 45, all 45 pixel-identical (CP1TIMINGNTSC classified) |
+| n64_pi_dma_test dumps | `EMU_TOOLS_GPL=... pi_dma_dumps.py --timing` | 24,512 / 24,512; timing 24,509 | **24,512 / 24,512**; timing **24,509 / 24,512** |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | 170 | **171 passed**, CPython 3.14.4 and PyPy (the RDRAM-register line fill) |
+| Seeded faults | `EMU_TOOLS_GPL=... scripts/seeded_faults.py --python .venv-pypy/bin/python` | 53 | **53 / 53 caught** (no new fault: the line-fill rule is caught by its unit test) |
+
 ## Environment
 
 ```sh
@@ -390,8 +415,8 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 # or DILLON_N64_TESTS / KROM_N64
 ```
 
-The cores: vr4300-python pinned at `03e5131` (its `ad92786` plus CACHE with no effect until
-rung 4, a fix this board raised: a 6102 IPL3 stops at its first CACHE otherwise);
+The cores: vr4300-python pinned at `fa68aa1` (its rung 4: the I- and D-caches, CACHE, the
+write buffer, Random's reset after Wired; 2026-12-08);
 rsp-python pinned at `8c574c033a56a9948d306d1c3af3480334710287` (rungs 1-5: the scalar unit
 and the whole vector unit; M2d).
 krom's RSPTest is read from this repository's `reference/src/krom-n64` (vr4300-python's copy
@@ -409,9 +434,9 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Open items
 
-- **nemu64-test (era3-28, done)**: M1 closed; the classified rows left: cart_memory's write
-  decay (timing: vr4300 rung 4 and M6), FCR0 (vr4300 decision 30), the caches and CACHE's
-  address checks (vr4300 rung 4), Status.RE (vr4300 decision 37). The sub-word write corner
+- **nemu64-test (era3-28, done)**: M1 closed; the classified rows left since vr4300 rung 4
+  (2026-12-08: the write decay and the caches pass): FCR0 (vr4300 decision 30), Status.RE
+  (vr4300 decision 37). The sub-word write corner
   (C3) is decided: the core passes the whole bus word. Not in the ROM's base build, so not
   run: `timing`/`rsp_timing` (M6's `timing` feature build), the stress tests (one cargo
   feature each, e.g. `stresstests_div`'s `vrcp32_stress_test`), the experimental
@@ -443,7 +468,9 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 - The VI's AA filter: ares and MAME agree on CoverageTest, the board differs (1,982 of
   151,680 dots more than 4 levels): HYPOTHESIS arithmetic to re-fit against the detectors by
   black-box probes (no console picture is held).
-- M6: blocked on vr4300-python rung 4 (above, Next); the Timing list's rsp_timing clock rows
+- M6: unblocked by vr4300-python rung 4 (2026-12-08): the Timing build runs to its end, 10 /
+  26 pass; the CPU rows wait for vr4300-python rung 5 (interlocks), the cache-miss and
+  uncached rows for this board's bus costs with it. The rsp_timing clock rows are also
   restated in tests/test_m6.py.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
@@ -454,12 +481,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-08's second sitting):** vr4300-python rung 4
-upstream (the I- and D-caches with their timing, CACHE's operations and address checks, and
-Random decrementing once per instruction), with its own gate, then the repin here and
-`run_nemu64.py --build timing` again: the Timing-level list cannot get past cop0's
-`Compare (signalling 2)` until the CPU runs its loop from the I-cache (M6 is blocked there).
-After that: the VI's AA filter against ares and MAME (they agree on CoverageTest; the board
+**The next sitting's first step (from 2026-12-08's third sitting):** M6's bus costs against
+the Timing build's LoadMiss* (41-43 cycles measured by its author; the board gives 28-29)
+and LoadFromUncached* (32-36; the board gives 13) rows, together with vr4300-python rung 5
+(the interlocks: `Compare (signalling 2)` loops 799 times for 666 until the MFC0 load
+interlock exists). Done 2026-12-08: vr4300-python rung 4 upstream and repinned (section
+"vr4300-python rung 4 repinned"). After that: the VI's AA filter against ares and MAME (they agree on CoverageTest; the board
 differs in 1.3 % of dots: black-box probes of CoverageTest-style buffers through both,
 written in our arithmetic), then M6's DMA durations and the RSP pipeline (rsp-python rung 6).
 mimi and n64_controller_test stay owed: they need a MIPS GCC (GPL, a build tool: belongs in
