@@ -94,8 +94,12 @@ the right-major FILL triangle's hang, chroma key (DOC's formula; no detector mod
 the RDP's time as SYNC_FULL's interrupt and DPC_STATUS show it; parallel-rdp agrees on
 297 / 300 COPY and 297 / 300 FILL triangle cases. krom's Sound programs: the AI's stream
 equals each PCM program's own buffer and ares's DAC samples; krom's CoverageTest: ares and
-MAME agree and the board's AA filter differs (a lead). M6 started and blocked on
-vr4300-python rung 4 (the caches) ([docs/status.md](docs/status.md)).
+MAME agree and the board's AA filter differs (a lead).
+
+**M6 (2026-12-08):** with vr4300-python's rungs 4 (the caches) and 5 (the pipeline's time)
+and the board's RDRAM read time fitted to nemu64-test's timing rows, nemu64-test's Timing
+build passes 26 / 26 (1604 values); DMA durations and the RSP's and RDP's cycle counts are
+still owed ([docs/status.md](docs/status.md), "M6").
 
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).

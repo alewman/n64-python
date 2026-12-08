@@ -406,6 +406,49 @@ rest the pinned install (the timing build and krom CPU were run both ways, ident
 | Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | 170 | **171 passed**, CPython 3.14.4 and PyPy (the RDRAM-register line fill) |
 | Seeded faults | `EMU_TOOLS_GPL=... scripts/seeded_faults.py --python .venv-pypy/bin/python` | 53 | **53 / 53 caught** (no new fault: the line-fill rule is caught by its unit test) |
 
+## M6: the board's RDRAM read time, vr4300-python rung 5 repinned (2026-12-08, fourth sitting)
+
+The core repinned from `fa68aa1` to `5baa663` (vr4300-python rung 5: the pipeline's time as
+stall rules, `abf2434`; and its decision 61, an uncached read with a miss's stall around the
+board's answer). The board: RDRAM reads answer in 17 SClocks to the first word and 2 per
+further word, and while the VI scans out a line fill waits 1 SClock more, a single read 2
+more in VI_ORIGIN's bank (bus.py; FITTED to nemu64-test's timing rows: decisions.md "M6");
+RDRAM writes, RCP registers and PI direct reads keep their HYPOTHESIS costs (no row measures
+them). The runner gained the `cycle` feature build (`--build cycle`, built this sitting,
+validation.md). A judge fix: `run_krom_vi.py`'s InterruptVI found the program's counter in
+RDRAM, where since the rung-4 repin it no longer is (the program's kseg0 stores sit in the
+write-back D-cache); it now reads memory as the CPU sees it (`common.cpu_view`). That
+failure dated from the rung-4 repin (`fa68aa1`, whose sitting did not rerun the VI judges):
+with core `492d6b9` the old runner passes, with `fa68aa1` it fails.
+
+Measured with the core's tree at `5baa663` on `PYTHONPATH` (the timing build and the unit
+tests again on the pinned install, identical), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
+1 job (2 at most on the machine), load 15-25. "Before" is the section above (core
+`fa68aa1`).
+
+| Judge | Command | Before | After |
+| --- | --- | --- | --- |
+| nemu64-test `timing` build | `run_nemu64.py --build timing` | 10 / 26 pass, "Failed 1338 of 1604" | **26 / 26**, "Failed 0 of 1604": cop0 4 / 4 (Compare (signalling 2) 666 for 666), rsp_timing 4 / 4, timing 18 / 18 (LoadMiss VI off median 41, LoadFromUncached VI off 32-33; the VI-on rows in range) |
+| nemu64-test `cycle` build (new) | `run_nemu64.py --build cycle` | 0 / 12 (13 values) | **0 / 12**: stage-level corners of the core (vr4300-python status.md, rung 5): self-modifying code in a fetched block (6), a CTC1 exception's staging (2), a branch in a delay slot (4) |
+| nemu64-test base build | `run_nemu64.py` | 1032 / 1040, "Failed 8 of 4637" | **1032 / 1040**, "Failed 8 of 4637" (FCR0, endian_re: unchanged) |
+| Dillon's 26 | `run_dillon.py --jobs 1` | 26 / 26 | **26 / 26** |
+| krom CPUTest/CPU | `run_krom.py --jobs 1` | 44 / 45 (44 / 44, 41 pixel-identical) | **44 / 45**, 44 / 44, 41 pixel-identical (CPUTIMINGNTSC classified: still all red; not investigated this sitting) |
+| krom CPUTest/CP0, Exceptions | `--folder CP0`, `--folder Exceptions` | 2 / 2; 17 / 17 | **2 / 2; 17 / 17** |
+| krom CPUTest/CP1 | `--folder CP1` | 45 / 46 (45 / 45) | **45 / 46**, 45 / 45 (CP1TIMINGNTSC classified, all red) |
+| krom RSPTest | `run_krom_rsp.py --jobs 1` | 48 PASS, 7 classified | **48 PASS, 7 classified** |
+| krom RDPTest + XBUS | `run_krom_rdp.py --jobs 1` | 3 / 3 | **3 / 3** (rows as before) |
+| krom VI/Input, CoverageTest | `run_krom_vi.py --jobs 1` | 9 PASS, 1 classified (at `01f4fc2`, core `492d6b9`) | **9 PASS, 1 classified** with the runner's fix (8 PASS before it: InterruptVI, the runner's blind spot above); CoverageTest 2,079 / 75,840 (unchanged) |
+| krom Sound | `KROM_N64=reference/src/krom-n64 run_krom_sound.py --fields 60 --jobs 1` | MONO-16 22,079 / 22,079, STEREO-16 44,180 / 44,180 | every captured pair equal: MONO-16 **22,078 / 22,078**, STEREO-16 **44,178 / 44,178** (one and two pairs fewer reach the 60 fields: the CPU is slower now) |
+| SaveTest-N64 | `run_savetest.py --fields 60 --jobs 1` | 5 / 5 | **5 / 5** detected as fitted (by eye; the none and SRAM pictures' bytes differ from the last sitting's, their text the same) |
+| n64_pi_dma_test dumps | `EMU_TOOLS_GPL=... pi_dma_dumps.py --timing` | 24,512 / 24,512; 24,509 | **24,512 / 24,512**; timing **24,509 / 24,512** |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | 171 | **173 passed**, CPython 3.14.4 and PyPy (2 M6: the RDRAM read times, the VI's share) |
+| Seeded faults | `scripts/seeded_faults.py --python .venv-pypy/bin/python --first 54` | 53 | **4 / 4** new (54-57: the RDRAM time, the per-word time, the VI's share by bank, the VI's share while off), each caught by tests/test_m6.py; 1-53 not re-run (their modules unchanged but bus.py, whose earlier faults are not in its changed lines) |
+
+Not done in M6 this sitting: DMA durations (SP, SI, AI) and the RSP's and RDP's cycle
+counts: no row of the pinned test list times them (decisions.md "M6"); RCP register read
+costs (no row). CPUTIMINGNTSC and CP1TIMINGNTSC, now that the pipeline is timed, are the next
+timing judges to read closely (instructions per VI half-line against krom's pictures).
+
 ## Environment
 
 ```sh
@@ -415,8 +458,8 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 # or DILLON_N64_TESTS / KROM_N64
 ```
 
-The cores: vr4300-python pinned at `fa68aa1` (its rung 4: the I- and D-caches, CACHE, the
-write buffer, Random's reset after Wired; 2026-12-08);
+The cores: vr4300-python pinned at `5baa663` (its rung 5: the pipeline's time, and its
+decision 61, an uncached read with a miss's stall; 2026-12-08, M6);
 rsp-python pinned at `8c574c033a56a9948d306d1c3af3480334710287` (rungs 1-5: the scalar unit
 and the whole vector unit; M2d).
 krom's RSPTest is read from this repository's `reference/src/krom-n64` (vr4300-python's copy
@@ -468,10 +511,11 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 - The VI's AA filter: ares and MAME agree on CoverageTest, the board differs (1,982 of
   151,680 dots more than 4 levels): HYPOTHESIS arithmetic to re-fit against the detectors by
   black-box probes (no console picture is held).
-- M6: unblocked by vr4300-python rung 4 (2026-12-08): the Timing build runs to its end, 10 /
-  26 pass; the CPU rows wait for vr4300-python rung 5 (interlocks), the cache-miss and
-  uncached rows for this board's bus costs with it. The rsp_timing clock rows are also
-  restated in tests/test_m6.py.
+- M6 (2026-12-08, fourth sitting): the Timing build passes 26 / 26 with vr4300-python rung 5
+  and the board's fitted RDRAM read time; open: the VI's share is a fitted constant, not a
+  model of its fetches; RCP register, RDRAM write and PI direct costs stay HYPOTHESIS; DMA
+  durations and RSP/RDP cycle counts have no judge yet; the `cycle` build's 12 tests are the
+  core's stage-level corners.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
   (parallel-rdp does not write them); FLUSH and the SYNC_FULL hang hazards; the random
@@ -481,7 +525,14 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-08's third sitting):** M6's bus costs against
+**The next sitting's first step (from 2026-12-08's fourth sitting):** CPUTIMINGNTSC and
+CP1TIMINGNTSC against krom's pictures now that the core's pipeline and the RDRAM reads are
+timed (both still all red: read the counts they print); then the VI's AA filter (below) and
+M6's remaining parts, DMA durations and RSP/RDP cycle counts, which need judges the pinned
+test list does not have. Done in the fourth sitting: M6's RDRAM read time with vr4300-python
+rung 5 (section "M6"), the timing build 26 / 26.
+
+Earlier first step (from 2026-12-08's third sitting, done): M6's bus costs against
 the Timing build's LoadMiss* (41-43 cycles measured by its author; the board gives 28-29)
 and LoadFromUncached* (32-36; the board gives 13) rows, together with vr4300-python rung 5
 (the interlocks: `Compare (signalling 2)` loops 799 times for 666 until the MFC0 load

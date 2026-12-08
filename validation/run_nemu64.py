@@ -79,6 +79,10 @@ BUILDS = {
     "timing": ("nemu64-test-9a8b9f7-timing.z64",
                "b0ec03c03c13585e97e5d966df0e2ef8e7e4e2e28d8fdc173bfdcb6266a21d33",
                {"Timing"}, False),
+    # cargo --no-default-features --features cycle: the Cycle level only (vr4300 rung 5)
+    "cycle": ("nemu64-test-9a8b9f7-cycle.z64",
+              "e4d66405d7c5129779e4de2f864664534ca4a3e51fbdc00860addcf34305917c",
+              {"Cycle"}, False),
     # cargo --features experimental_rdp: the base list, then the filled-triangle tests
     "experimental_rdp": ("nemu64-test-9a8b9f7-base-experimental_rdp.z64",
                          "616f062323f62fda27c4b4b362c94c5afcba43cd881bbaa3f4b30f727e4000bd",

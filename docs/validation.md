@@ -324,6 +324,9 @@ core each, then kept git-ignored in `reference/build/` (never committed):
     cargo run --release -j 1 --features experimental_rdp
         -> nemu64-test-9a8b9f7-base-experimental_rdp.z64, SHA-256 616f062323f62fda27c4b4b362c94c5afcba43cd881bbaa3f4b30f727e4000bd
 
+    cargo run --release -j 1 --no-default-features --features cycle     (2026-12-08, fourth sitting)
+        -> nemu64-test-9a8b9f7-cycle.z64, SHA-256 e4d66405d7c5129779e4de2f864664534ca4a3e51fbdc00860addcf34305917c
+
 (`--no-default-features --features experimental_rdp` alone builds a ROM that runs nothing:
 the filled-triangle tests are level RDPBasic, which only the `base` feature enables.) The
 runner picks one with `--build timing|experimental_rdp`; the test list is read from the

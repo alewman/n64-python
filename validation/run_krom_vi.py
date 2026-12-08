@@ -40,7 +40,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, boot, parallel, run_to_entry  # noqa: E402
+from common import ROOT, boot, cpu_view, parallel, run_to_entry  # noqa: E402
 
 KROM = Path(os.environ.get("KROM_N64", ROOT / "reference/src/krom-n64"))
 
@@ -123,10 +123,12 @@ def one(name: str, png_out: str | None) -> str:
             why = run_frames(machine, 1)
             if why != "until":
                 return f"{name} FAIL run {why}"
+            # the counter as the CPU sees it: since vr4300-python's rung 4 the program's
+            # kseg0 increments sit in its write-back D-cache (common.cpu_view)
             if snapshot is None:
-                snapshot = machine.board.rdram.dump(0x00000, 0x40000)
+                snapshot = cpu_view(machine, 0x00000, 0x40000)
                 continue
-            now = machine.board.rdram.dump(0x00000, 0x40000)
+            now = cpu_view(machine, 0x00000, 0x40000)
             if word_at is None:
                 for off in range(0, len(now), 4):
                     if now[off : off + 4] == b"\0\0\0\1" and snapshot[off : off + 4] == b"\0\0\0\0":

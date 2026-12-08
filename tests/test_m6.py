@@ -58,3 +58,29 @@ def test_dpc_clock_is_24_bits_and_read_only():
     assert dpc.read(CLOCK, t) == 5
     dpc.write(CLOCK, 0x12345, t)
     assert dpc.read(CLOCK, t + 3) == 6
+
+
+VI_CTRL, VI_ORIGIN = 0x04400000, 0x04400004
+
+
+def test_rdram_read_times():
+    """FITTED (decisions.md, M6) to nemu64-test timing ``LoadFromUncachedVIDisabled`` and
+    ``LoadMissVIDisabled``: 17 SClocks to the first word, 2 per further word."""
+    bus = N64().board.bus
+    assert bus.read(0x2000, 4, 1)[1] == 17
+    assert bus.block_read(0x2000, 4, 1)[1] == 17 + 2 * 3
+    assert bus.block_read(0x2000, 8, 0)[1] == 17 + 2 * 7
+
+
+def test_the_vis_share_of_rdram_while_it_scans_out():
+    """FITTED to ``LoadMissVIEnabled`` (a line fill: 1 SClock more in any bank) and
+    ``LoadFromUncachedVIEnabled`` (a single read: 2 more in VI_ORIGIN's 1 MiB bank only);
+    nothing with the VI's type blank."""
+    bus = N64().board.bus
+    bus.write(VI_ORIGIN, 4, 0x00100000, 2)
+    assert bus.read(0x00100040, 4, 1)[1] == 17  # VI off
+    bus.write(VI_CTRL, 4, 0x3, 2)  # 32-bit colour: scanning out
+    assert bus.read(0x00100040, 4, 1)[1] == 17 + 2
+    assert bus.read(0x00200040, 4, 1)[1] == 17
+    assert bus.block_read(0x00200040, 4, 1)[1] == 23 + 1
+    assert bus.block_read(0x00100040, 4, 1)[1] == 23 + 1

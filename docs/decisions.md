@@ -45,7 +45,7 @@ Counts: 10 taken (provisional), 3 Aubrey. Chip-level choices per milestone below
 | RDRAM chips: 2 MiB each, NEC, read data lost in manual current mode below inverted CC 16 | rdram.py | DOC (geometry), HYPOTHESIS (maker, threshold) | libdragon IPL3's debug build on a console prints the per-level accuracy |
 | An odd RDRAM register read without MI upper mode returns 0 | rdram.py | HYPOTHESIS | nemu64-test `rdram` |
 | A 64-bit write to an RCP register stores the first (MSB) word | bus.py | TEST ROM for the PI (nemu64-test cart_memory: "for 64 bit writes, only the upper ... are used", passing since era3-28); HYPOTHESIS for the RCP registers (C3) | a 64-bit write to an RCP register read back |
-| RCP / bus latencies (4 SClocks a register, 8 a RDRAM word) | bus.py | HYPOTHESIS (U1, U2) | nemu64-test `timing`, M6 |
+| RCP / bus latencies (4 SClocks a register, 8 a RDRAM word) | bus.py | HYPOTHESIS (U1, U2). M6: RDRAM reads replaced (decisions "M6" below); RCP registers and RDRAM writes unchanged | nemu64-test `timing`, M6 |
 | The VI counts lines from the moment it is turned on; FIELD stays 0 | vi.py | HYPOTHESIS | krom's VI tests, M3 |
 | IPL2's other general registers are 0 at the IPL3's entry | boot.py | HYPOTHESIS (MAME shows checksum intermediates) | the player-supplied PIF ROM run (M7) |
 | The PIF's command bits are acknowledged at once | regfiles.py | HYPOTHESIS | M5's joybus judges |
@@ -205,3 +205,16 @@ unread: fidelity to a tier-5 detector, never a console measurement.
 | Chroma key: per channel clamp(width - abs(signed 9-bit combiner result), 0, 255) in 1/256 units, the smallest of the three replaces the combiner's alpha for everything after it (fixups, compare, blender) | rdp/pipeline.py `chroma_key` | DOC for the formula; the combination, units and destination HYPOTHESIS (the Pipeline page lists the stage as TODO); no detector (parallel-rdp shows no effect of key_en in any probe) and no test ROM | a console capture of a keyed sprite; the SGI programming manual (tier 2, not fetched) |
 | The RDP's time: pixels still land in the register write's cycle (M4a), but SYNC_FULL's effects (PIPE_BUSY falling, the DP interrupt) come at the RCP cycle the work before it ends (the run's start, or the end of earlier work still running, plus timing.py's cycles); CMD_BUSY reads 1 until then; the Board brings the DPC to time as the VI, AI and SI | rdp/interface.py, machine.py | DOC for SYNC_FULL waiting for the work; the cycle costs timing.py's table, HYPOTHESIS; CMD_BUSY as "busy" HYPOTHESIS | nemu64-test `timing`-level RDP probes (none in the pinned list); a console probe of DPC_STATUS and MI_INTR after a long FILL |
 | DPC_CURRENT, DMA_BUSY and the counters keep M4a's at-once values | rdp/interface.py | HYPOTHESIS (unchanged) | as above |
+
+## Chip-level choices made in M6 (2026-12-08; each provisional, each in its module)
+
+Taken as defaults. The judge is nemu64-test 9a8b9f7's `timing` build (tier 3: its author's
+console runs, not ours), with vr4300-python at its rung 5 (the pipeline's time) and its
+decision 61 (an uncached read has a miss's stall around the board's answer).
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| An RDRAM read answers in 17 SClocks to the first word, 2 per further word of a block (a D-cache line fill 23, an I-cache fill 31) | bus.py `RDRAM_READ_SCLOCKS`, `RDRAM_WORD_SCLOCKS` | FITTED to `LoadFromUncachedVIDisabled` (median 32, average 32.54) and `LoadMissVIDisabled` (median 41, average 42.5) together with vr4300 decision 61; the per-word 2 was the M1 placeholder and fits the difference (9-10 PCycles for 3 words); the split between the core's share and this one HYPOTHESIS | an RDRAM read probe at several row/bank states; RCP documentation of the RI's timing |
+| While the VI scans out, an RDRAM line fill waits 1 SClock more anywhere, a single read 2 more in VI_ORIGIN's 1 MiB bank | bus.py `VI_BLOCK_SCLOCKS`, `VI_BANK_SCLOCKS`, `_vi_share` | FITTED to `LoadMissVIEnabled` (both banks: 42 / 43.25) and `LoadFromUncachedVIEnabled` (VI's bank 36 / 36.3, another 32 / 32.5); a constant per access, not the VI's fetches in time: the mechanism HYPOTHESIS, the fill paying in every bank while a single read does not unexplained | a probe sweeping an access's position within a scan line; the RDRAM arbitration order (U1) |
+| RDRAM writes keep 8 SClocks; RCP register reads and writes keep 4; PI direct reads keep pi.py's cycles | bus.py, pi.py | HYPOTHESIS (U1, U2, U3): no timing row of the pinned list measures them (`UncachedWriteBufferTest` sees only that four writes fit the buffer) | a timing probe of an RCP register read (the wiki's unattributed "5-6 PClocks, MI about 2") |
+| DMA durations (SP, SI, AI) and the RSP's and RDP's cycle counts are not changed in M6 | sp.py, pif.py, ai.py, rdp/ | no test-ROM row of the pinned list times them (rsp_timing's four rows pass: the clock ratio, its width); rsp-python rung 6 owns the RSP's pipeline | nemu64-test rows or console probes for each DMA's length-to-time curve |

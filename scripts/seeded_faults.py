@@ -366,6 +366,30 @@ FAULTS = [
         "        due = self._run_base + (self.core.now - self._run_mark)",
         "        due = self._at",
     ),
+    (
+        "M6: an RDRAM read at M1's placeholder time",
+        "bus.py",
+        "RDRAM_READ_SCLOCKS = 17\n",
+        "RDRAM_READ_SCLOCKS = 8\n",
+    ),
+    (
+        "M6: a block read without its per-word time",
+        "bus.py",
+        "            sclocks = RDRAM_READ_SCLOCKS + RDRAM_WORD_SCLOCKS * (words - 1)\n",
+        "            sclocks = RDRAM_READ_SCLOCKS\n",
+    ),
+    (
+        "M6: the VI's share in every bank for a single read",
+        "bus.py",
+        "        if (paddr ^ vi[vi_mod.ORIGIN]) & 0xF00000 == 0:\n",
+        "        if True:\n",
+    ),
+    (
+        "M6: the VI's share while it is off",
+        "bus.py",
+        "        if not vi[vi_mod.CTRL] & vi_mod.TYPE_MASK:\n            return 0\n",
+        "",
+    ),
 ]
 
 

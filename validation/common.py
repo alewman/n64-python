@@ -45,6 +45,24 @@ def boot(path: Path, **options):
     return machine, cart
 
 
+def cpu_view(machine, start: int, length: int) -> bytes:
+    """RDRAM from ``start`` as the CPU sees it: valid dirty D-cache lines over memory. Since
+    vr4300-python's rung 4 a program's kseg0 stores sit in the write-back D-cache until a
+    line is replaced or written back, so a judge reading RDRAM alone misses them (as a
+    console's DMA would; the program's own reads and its screen see them). The line's
+    physical address is its tag and the index's page-offset bits (vr4300-python
+    docs/caches.md, "Organisation")."""
+    data = bytearray(machine.board.rdram.dump(start, length))
+    cpu = machine.cpu
+    for index in range(512):
+        if cpu.dcache_valid[index] and cpu.dcache_dirty[index]:
+            paddr = (cpu.dcache_ptag[index] << 12) | ((index << 4) & 0xFF0)
+            offset = paddr - start
+            if 0 <= offset <= length - 16:
+                data[offset : offset + 16] = cpu.dcache_data[16 * index : 16 * index + 16]
+    return bytes(data)
+
+
 def run_to_entry(machine, cart, limit: int = 40_000_000) -> str:
     """Run the IPL3 until the PC first reaches the header's entry point."""
     entry = cart.header.entry & 0xFFFFFFFF

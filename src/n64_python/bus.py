@@ -34,15 +34,18 @@ big-endian. This module answers each by region:
   span-buffer test registers (0x04200000) stay storage (regfiles.py).
 
 Time: each request returns how many SClocks (= RCP cycles, 62.5 MHz) the CPU waits.
-The figures are placeholders until M6, each HYPOTHESIS: RCP register access 4 SClocks
-(the wiki's unattributed "5-6 PClocks", U2), RDRAM 8 SClocks for a single word and 2 per
-further word of a block (U1), PI direct reads per pi.py, SI 4. Nothing in M1's judges
-measures them; MAME (the rung-1 detector) counts one cycle an instruction.
+M6 fitted RDRAM reads (17 SClocks to the first word, 2 per further word, and the VI's
+share while it scans out) to nemu64-test's timing rows, with vr4300-python's stall around
+every uncached read and line fill (its decision 61): FITTED, constants below. Still
+HYPOTHESIS: RCP register access 4 SClocks (the wiki's unattributed "5-6 PClocks", U2),
+RDRAM writes 8 (U1), PI direct reads per pi.py, SI 4: no row of the pinned list measures
+them. MAME (the rung-1 detector) counts one cycle an instruction.
 """
 
 from __future__ import annotations
 
 from . import rdram as rdram_mod
+from . import vi as vi_mod
 from .mi import MI
 from .pi import PI
 from .rdram import Rdram
@@ -52,8 +55,29 @@ from .sp import SPInterface
 from .vi import VI
 
 RCP_SCLOCKS = 4  # HYPOTHESIS (U2)
-RDRAM_SCLOCKS = 8  # HYPOTHESIS (U1)
-RDRAM_WORD_SCLOCKS = 2  # HYPOTHESIS (U1)
+#: RDRAM reads: SClocks from the request to the first word, and per further word of a
+#: block. FITTED (M6, with vr4300-python decision 61's stall around every uncached read and
+#: line fill) to nemu64-test 9a8b9f7 timing ``LoadFromUncachedVIDisabled`` (an uncached LW:
+#: median 32, average 32.54 cycles) and ``LoadMissVIDisabled`` (a D-cache line fill: median
+#: 41, average 42.5): 1 + 5 + the SClock wait + 1.5 x 17 + 1 = 32.5-33.5 and, with 3 more
+#: words at 2, 41.5-42.5 PCycles. Tier 3 (its author's console runs).
+RDRAM_READ_SCLOCKS = 17
+RDRAM_WORD_SCLOCKS = 2
+#: RDRAM writes (through the core's write buffer: they stall the CPU only when it is full or
+#: a read must wait for it): HYPOTHESIS (U1); nemu64-test ``UncachedWriteBufferTest`` sees
+#: only that four fit.
+RDRAM_SCLOCKS = 8
+#: The VI's share of RDRAM while it scans out (VI_CTRL's type not blank): a CPU line fill
+#: waits 1 SClock more wherever it reads, a single read 2 more in the 1 MiB bank VI_ORIGIN
+#: points into (none elsewhere). FITTED to nemu64-test timing ``LoadMissVIEnabled`` (both
+#: banks: median 42, average 43.25 against 41 / 42.5 with the VI off) and
+#: ``LoadFromUncachedVIEnabled`` (the VI's bank: median 36, average 36.3; another bank 32,
+#: 32.5). A constant per access, not a model of the VI's fetches: the mechanism (bank or
+#: row conflicts against the VI's DMA, its timing within a line) is HYPOTHESIS, and a
+#: line fill paying in every bank while a single read pays only in the VI's is what the
+#: rows say, unexplained (decisions.md, M6).
+VI_BLOCK_SCLOCKS = 1
+VI_BANK_SCLOCKS = 2
 
 
 class Freeze(Exception):
@@ -237,11 +261,23 @@ class Bus:
         for n in range(offset, length):
             self.rdram.write(block | ((start + n) & 0x7FF), 1, data[n & 7])
 
+    def _vi_share(self, paddr: int, words: int) -> int:
+        """The SClocks an RDRAM read waits for the VI's scan-out (VI_BLOCK_SCLOCKS,
+        VI_BANK_SCLOCKS: FITTED)."""
+        vi = self.vi.regs
+        if not vi[vi_mod.CTRL] & vi_mod.TYPE_MASK:
+            return 0
+        if words > 2:
+            return VI_BLOCK_SCLOCKS
+        if (paddr ^ vi[vi_mod.ORIGIN]) & 0xF00000 == 0:
+            return VI_BANK_SCLOCKS
+        return 0
+
     # -- the SysAD protocol ---------------------------------------------------------------
 
     def read(self, paddr: int, size: int, kind: int) -> tuple[int, int]:
         if paddr < rdram_mod.RDRAM_END:
-            return self._ram_read(paddr, size), RDRAM_SCLOCKS
+            return self._ram_read(paddr, size), RDRAM_READ_SCLOCKS + self._vi_share(paddr, 1)
         word, sclocks = self._io_read(paddr)
         if self.log is not None:
             self.log.append(("r", paddr, size, word))
@@ -268,7 +304,8 @@ class Bus:
         base = paddr & ~(4 * words - 1)
         if base < rdram_mod.RDRAM_END:
             data = tuple(self._ram_read(base + 4 * n, 4) for n in range(words))
-            return data, RDRAM_SCLOCKS + RDRAM_WORD_SCLOCKS * (words - 1)
+            sclocks = RDRAM_READ_SCLOCKS + RDRAM_WORD_SCLOCKS * (words - 1)
+            return data, sclocks + self._vi_share(base, words)
         if words > 2 and base < 0x04000000:
             # A D-cache line fill from the RDRAM registers: word by word, as the 2-word
             # read below (TEST ROM: nemu64-test 9a8b9f7 rdram_regs ``Read00`` reads them
