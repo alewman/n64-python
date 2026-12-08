@@ -328,7 +328,7 @@ open: decisions.md "Chip-level choices made in the clean-room rewrite of M4b".
 
 ## M3 and M5: the VI and AI; the SI, joybus devices and saves (2026-12-08, w5-console-m1)
 
-Measured on the tree of COMMIT (2026-12-08), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
+Measured on the tree of `01f4fc2` (2026-12-08; the docs commit after it changes no code), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
 at most 2 jobs, shared machine (load 15-20). Cores unchanged: vr4300-python `492d6b9`,
 rsp-python `8c574c0`. What was built: `vi.py`, `ai.py` (M3); `pif.py`, `joybus.py`,
 `saves.py`, `pif_rom.py` (M5); `Board.timed` in `machine.py` (the VI's lines, the AI's
