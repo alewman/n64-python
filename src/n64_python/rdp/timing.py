@@ -10,6 +10,9 @@ and DPC_TMEM. Decision 4's pipeline model, where these cycles become pixel lags,
 the costs themselves are measured nowhere we hold, so each row is HYPOTHESIS until M6
 (nemu64-test ``rdp``/``timing``, a console) except where a row says DOC.
 
+M4c: the same cycles now also place SYNC_FULL in board time (interface.py: the DP interrupt
+and PIPE_BUSY's fall come when the work before it is done; CMD_BUSY reads 1 until then).
+
 Sources: n64brew "Reality Display Processor/Commands" and "/Pipeline" (pinned revisions,
 CC BY-SA 4.0, facts only, tier 3).
 """
@@ -32,9 +35,6 @@ COPY_STEP = 1
 #: loads: one 64-bit TMEM word a cycle (HYPOTHESIS), one TLUT entry a cycle (HYPOTHESIS)
 LOAD_WORD = 1
 TLUT_ENTRY = 1
-#: primitives the model reads but does not draw (COPY-mode triangles): their command
-#: cycles only (HYPOTHESIS)
-UNDRAWN = 0
 
 # -- 1- and 2-cycle mode (M4b) --------------------------------------------------------------
 #

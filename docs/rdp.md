@@ -356,3 +356,42 @@ carried over). The span is the pixels from the first to the last covered pixel.
 - Judges: tex_sampling_rom (an open build and captures), libdragon's rdpq tests, nemu64-test's
   `rdp` group through era3-28's runner (and the randomized `filled_triangle` finding above),
   M3's VI for any picture that depends on the VI's filters.
+
+## M4c as built (2026-12-08, work-queue w5-console-m1)
+
+Written from n64brew and black-box probes of parallel-rdp-standalone `388d70f` (its built
+binary run as a program through `scripts/parallel_rdp/prdp_run.cpp`; its source not read:
+docs/provenance.md, "M4c"). Each rule is tagged in the code.
+
+| Part | Rule | Evidence |
+| --- | --- | --- |
+| COPY-mode triangles (`core._copy_triangle`) | texels copied along each line; S and T start at the major edge stepped down the line (V + dV/de * n, no correction for the edge's fraction; three quarters of dV/de - dV/dy added on lines where the major edge leans away, as 1-cycle mode's `off` lines); dS/dx and dT/dx added once per 64-bit step, not per pixel (subtracted for right-major triangles, walked right to left); each pixel adds its lane, in walking order, to S; the texel, TLUT and alpha compare as COPY rectangles; 32-bit images not written | DOC (Pipeline, Copy: "texture coordinates are interpolated", "64-bits at a time"); OBSERVED (black box) for the rest |
+| The FILL/COPY triangle span (`raster.copy_spans`) | per quarter line inside [YH, YL) and the scissor's rows, the walker's major and minor X compared at quarter-pixel resolution; quarter lines in order count; the span runs from the floor of the leftmost major X to the floor of the rightmost minor X over them, both inclusive; the scissor's columns applied in quarter pixels as for COPY/FILL rectangles (nothing when the clipped left passes the right, or the left reaches the scissor's right edge) | DOC: no coverage in these modes; OBSERVED (black box) for the rule; DOC calls FILL triangles' scissor patterns "not properly understood" |
+| FILL-mode triangles not left-major | the RDP hangs (CMD_BUSY for ever, nothing more processed) | DOC: "a high likelihood of deadlocking"; "every time" HYPOTHESIS |
+| Chroma key (`pipeline.chroma_key`) | with key_en, per channel clamp(width - abs(the combiner's signed 9-bit result), 0, 255) in 1/256 units (width 4.8); the smallest of the three replaces the combiner's alpha for the alpha fixups, alpha compare and blender | DOC for the formula; the rest HYPOTHESIS. No detector: parallel-rdp shows **no effect of key_en** in any probe (64 random rows x 6 variants: AA, alpha compare at threshold 0 and 0x80, cvg_x_alpha, alpha_cvg_select, image read with wrap; small and large widths), so it is not compared |
+| The RDP's time (`interface.py`) | pixels still land in the register write's cycle (M4a); SYNC_FULL's effects (PIPE_BUSY falling, the DP interrupt) come when the work before it is done: the run's start (or the end of earlier work still running) plus timing.py's cycles; CMD_BUSY reads 1 until then; the Board brings the DPC to time as it does the VI, AI and SI | DOC (SYNC_FULL waits for all work); the cycles timing.py's table, HYPOTHESIS |
+
+### Judges (2026-12-08; status.md for the commands and the commit)
+
+- **parallel-rdp, detector** (`validation/detect_parallel_rdp_m4c.py`, seeded random cases):
+  `copy` (COPY triangles, left- and right-major, random edges and S/T gradients) seeds 1-3:
+  **297 / 300** identical; the three: four pixels (one step) whose S is one texel apart,
+  each where S lands within a few units of a texel boundary (a rounding the probes have not
+  pinned). `fill` (left-major FILL triangles, random scissors) seeds 1-3: **297 / 300**;
+  the three: one pixel each at the scissor's left edge where the minor edge lies within
+  rounding of a quarter pixel. Fidelity to a detector, never a hardware claim.
+- **nemu64-test's `experimental_rdp` build** (the base list plus its 12 filled-triangle
+  tests, `validation/run_nemu64.py --build experimental_rdp`): the base list unchanged
+  (`rdp` 6 / 6 of the base tests); the filled-triangle tests **1 / 12** pass ("right
+  major"); **in all ten named failures the pixel set is the ROM's own CPU model's**: the
+  difference is the colour, the board writing the blend colour register's bytes as DOC
+  says (R in bits 31:24, so RED.with_alpha(255) = 0xFFFF0000 writes 0xFFFF00E0) where the
+  test's CPU model expects the ARGB8888 value with the coverage as its alpha (0xE0FF0000);
+  parallel-rdp writes what the board writes. The ROM reports only the first failing value
+  of each test, so its scissor sweeps are judged here only by their first scissor (the
+  sweeps pass as M4b's unit tests restate them). The randomized test differs in its pixel
+  set, as M4b's finding. The author marks these tests "not stable on hardware yet": read
+  as a finding about the test's colour model, not a board change.
+- krom's RDPTest/CPU, RDPTest/RSP, RSPTest/XBUS: **3 / 3**, every row as before; XBUS now
+  ends with DPC_STATUS 0xE9 (the program stops while the RDP's last work is still running
+  in board time).

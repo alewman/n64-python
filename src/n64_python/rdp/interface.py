@@ -52,7 +52,14 @@ M4a's chip-level choices (decisions.md; each provisional):
   while it is set nothing is fetched (DOC: "all DMA transfers are instantly terminated";
   what CURRENT then reads is HYPOTHESIS: unchanged).
 - **The SYNC_FULL hazards** (another command or transfer while one is in progress may hang
-  the RDP, DOC) are not modelled: with no time, nothing is ever in progress.
+  the RDP, DOC) are not modelled.
+
+M4c (decisions.md, "Chip-level choices made in M4c"): the work still happens in the
+register write, but it now has a duration (timing.py's cycles, HYPOTHESIS): ``busy_until``
+is the RCP cycle it ends (a transfer started while earlier work runs starts after it);
+SYNC_FULL's effects come at the cycle its work ends (``syncs``, brought to time by
+``update`` from the Board's run loop and before every register access); CMD_BUSY reads 1
+until ``busy_until``.
 """
 
 from __future__ import annotations
@@ -101,6 +108,14 @@ class DPC:
         self.cycles_seen = 0  # core.cycles already counted
         self.tmem_seen = 0
         self._at = 0  # the RCP cycle of the register access being served
+        # the RDP's time (M4c): the RCP cycle its work so far ends, the SYNC_FULLs still to
+        # complete (their RCP cycles), and the board's event hooks (machine.Board.timed)
+        self.busy_until = 0
+        self._run_base = 0  # RCP cycle the work of the current _run starts from
+        self._run_mark = 0  # core.now at that start
+        self.syncs: list[int] = []
+        self.next_event = 1 << 62  # board time (half-PClocks) of the next SYNC_FULL
+        self.wake = lambda when: None
 
     # -- the core's pins ---------------------------------------------------------------------
 
@@ -108,12 +123,29 @@ class DPC:
         return self.rdram.read(addr, size)
 
     def _sync_full(self) -> None:
-        """SYNC_FULL: PIPE_BUSY falls and the DP interrupt is raised in the MI (DOC)."""
+        """SYNC_FULL reached by the command processor. Its effects (PIPE_BUSY falls, the DP
+        interrupt rises in the MI: DOC) come when the RDP's work up to it is done: the
+        RCP cycle the run started from plus the core's cycles since (M4c; the cycles are
+        timing.py's table, HYPOTHESIS). The pixels themselves have already landed (M4a's
+        choice, kept)."""
         self._account()
-        if self.pipe_busy:
-            self.pipe_count += self.pipe_work + max(0, self._at - self.pipe_since)
-            self.pipe_busy = False
-        self.mi.raise_(MI_DP)
+        due = self._run_base + (self.core.now - self._run_mark)
+        self.syncs.append(due)
+        when = 3 * due  # RCP cycles to board time (timing.rcp_cycles)
+        if when < self.next_event:
+            self.next_event = when
+            self.wake(when)
+
+    def update(self, now: int) -> None:
+        """Brings the RDP's time to board time ``now``: completes every SYNC_FULL due."""
+        at = timing.rcp_cycles(now)
+        while self.syncs and self.syncs[0] <= at:
+            due = self.syncs.pop(0)
+            if self.pipe_busy and not self.syncs:
+                self.pipe_count += self.pipe_work + max(0, due - self.pipe_since)
+                self.pipe_busy = False
+            self.mi.raise_(MI_DP)
+        self.next_event = 3 * self.syncs[0] if self.syncs else 1 << 62
 
     def _account(self) -> None:
         """Move the core's new table cycles into the counters."""
@@ -148,6 +180,8 @@ class DPC:
         """Fetch and execute until the transfer (and a pending one) is done, unless frozen
         or flushed (module notes: all in this RCP cycle)."""
         core = self.core
+        self._run_base = max(self._at, self.busy_until)  # the RDP is busy until then
+        self._run_mark = core.now
         while not self.flags & (FREEZE | FLUSH):
             while self.current < self.active_end and not core.hung:
                 word = self._fetch(self.current)
@@ -164,6 +198,7 @@ class DPC:
                 continue
             break
         self._account()
+        self.busy_until = self._run_base + (core.now - self._run_mark)
 
     def _flush(self) -> None:
         self.active_end = self.current
@@ -173,7 +208,10 @@ class DPC:
     # -- registers -------------------------------------------------------------------------
 
     def read(self, offset: int, now: int | None = None) -> int:
-        self._at = timing.rcp_cycles(self.now() if now is None else now)
+        board_now = self.now() if now is None else now
+        self._at = timing.rcp_cycles(board_now)
+        if self.syncs:
+            self.update(board_now)
         number = (offset >> 2) & 7
         if number == 0:
             return self.start
@@ -201,8 +239,10 @@ class DPC:
             value |= PIPE_BUSY
             if not self.flags & FREEZE:
                 value |= GCLK
-        if self.core.hung:
-            value |= CMD_BUSY  # HYPOTHESIS: a crashed RDP looks busy for ever
+        if self.core.hung or self._at < self.busy_until:
+            # M4c: busy while its work is not done (HYPOTHESIS: CMD_BUSY as the RDP's own
+            # busy signal, its time timing.py's table); a crashed RDP looks busy for ever
+            value |= CMD_BUSY
         if self.running:
             value |= DMA_BUSY
         if self.end_pending:
@@ -212,7 +252,10 @@ class DPC:
         return value
 
     def write(self, offset: int, value: int, now: int | None = None) -> None:
-        self._at = timing.rcp_cycles(self.now() if now is None else now)
+        board_now = self.now() if now is None else now
+        self._at = timing.rcp_cycles(board_now)
+        if self.syncs:
+            self.update(board_now)
         number = (offset >> 2) & 7
         value &= 0xFFFFFFFF
         if number == 0:

@@ -165,6 +165,22 @@ PIF ROM, CIC or IPL3 code. No detector was run this sitting: the one detector co
 emulators' VI code; nothing was transcribed from memory, and every filter rule is either
 the patent's or marked HYPOTHESIS where it is a choice.
 
+## What was read while writing M4c and the owed judges (2026-12-08, w5-console-m1)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Reality Display Processor/Commands" (Set Key GB/R, Fill Triangle's notes, Set Other Modes), "/Pipeline" (Copy, Fill, Synchronization), "/Hazards" (pinned revisions) | CC BY-SA 4.0 | facts: the key formula and fields, COPY's 64-bit steps, the FILL triangle deadlock, SYNC_FULL; cited DOC in `rdp/` | clean |
+| parallel-rdp-standalone `388d70f`, the binary built in era3-55's scratch folder, run through our driver | MIT | black-box probes only (scratch scripts in `/data/emu/scratch-n64-m4c-2026-12-08/tools`, not committed): COPY triangles' steps, lanes, alignment and right-major walk; the FILL/COPY span's quarter-line rule and the scissor; chroma key (no effect found); written in this repository's arithmetic, tagged OBSERVED (black box) | clean (outputs only) |
+| nemu64-test `src/tests/rdp/{mod.rs,filled_triangle.rs}`, `src/rdp/rdp.rs`, `rdp_assembler.rs` (set_blendcolor), `src/graphics/color.rs` (ARGB8888), `src/tests/rsp_timing/mod.rs`, `src/tests/cop0/compare.rs`, `src/tests/testlist.rs`, `src/tests/mod.rs`, `Cargo.toml` (9a8b9f7) | MIT | what the tests assert and how they wait; the features' levels; the colour model behind the filled-triangle expectations | clean |
+| krom's `Sound/*` .asm files (7085543) | Unlicense | the AI setup and which file is the AI's buffer (`run_krom_sound.py`) | clean |
+| emu-tools `tools/ares/README.md` (audio.wav is the DAC's samples, 1:1) | MIT (ours) | how to read ares's sound | clean |
+
+**Not opened:** parallel-rdp's, ares's, MAME's, cen64's, angrylion's or any other emulator's
+RDP, VI or AI source; the M4b modules moved aside in era3-55. ares and MAME were run as
+programs only (detectors). **What the writer brings:** as for M4b's rewrite: nothing
+transcribed from memory; every rule fitted to black-box outputs or DOC, or marked
+HYPOTHESIS.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

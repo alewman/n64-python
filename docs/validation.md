@@ -312,3 +312,50 @@ Commands (carts unpacked outside every repository for MAME; ares reads the No-In
   kept as `reference/build/nemu64-test-9a8b9f7.z64` (git-ignored, never committed):
   2,608,848 bytes, **SHA-256 `f76f8baec9f9a4bf114e778858d802786d8f6b03a949ff6e7cf59caee2005ffe`**,
   IPL3 CRC-32 0xB531BDE6 (libdragon r7 `prod`), entry 0x8006A018.
+
+### nemu64-test feature builds (2026-12-08)
+
+Decision 10's recipe, unchanged, from a fresh clone of the pinned source at `9a8b9f7` in a
+scratch folder outside every repository (the toolchain of era3-12's build reused), one
+core each, then kept git-ignored in `reference/build/` (never committed):
+
+    cargo run --release -j 1 --no-default-features --features timing
+        -> nemu64-test-9a8b9f7-timing.z64, SHA-256 b0ec03c03c13585e97e5d966df0e2ef8e7e4e2e28d8fdc173bfdcb6266a21d33
+    cargo run --release -j 1 --features experimental_rdp
+        -> nemu64-test-9a8b9f7-base-experimental_rdp.z64, SHA-256 616f062323f62fda27c4b4b362c94c5afcba43cd881bbaa3f4b30f727e4000bd
+
+(`--no-default-features --features experimental_rdp` alone builds a ROM that runs nothing:
+the filled-triangle tests are level RDPBasic, which only the `base` feature enables.) The
+runner picks one with `--build timing|experimental_rdp`; the test list is read from the
+pinned source with that build's levels (and the appended filled-triangle list).
+
+## M4c and the owed M3 judges (2026-12-08, work-queue w5-console-m1, second sitting)
+
+Commands and counts: status.md, "M4c, the owed judges, M6 started". In short:
+
+| Judge | Tier | Result |
+| --- | --- | --- |
+| parallel-rdp on COPY and FILL triangles (`detect_parallel_rdp_m4c.py`) | 5 | 297 / 300 and 297 / 300 identical; six one-step / one-pixel rounding cases classified (rdp.md) |
+| nemu64-test filled-triangle tests (`--build experimental_rdp`) | 3 | 1 / 12; ten failures are the test's colour model (pixel sets equal), the randomized one M4b's finding (rdp.md) |
+| krom Sound: the AI stream against the program's own buffer | 3 (the program's data; DOC that the AI plays it) | PCM 16-bit mono and stereo: every pair equal |
+| krom Sound against ares | 5 | four PCM programs every DAC sample equal; A-law and mu-law (decoded by the CPU) all but the first pair |
+| krom Sound against MAME | 5 | r 0.982-0.998, within 0.16 dB (MAME resamples to 44.1 kHz) |
+| krom CoverageTest: ares beside MAME and the board | 5 | ares and MAME agree (0 dots > 4 levels); the board differs in 1.3 % of dots: the board's AA arithmetic is the lead |
+
+What these settled: the AI's DMA, pairing and rates as the programs and ares see them (the
+sound judge M3 owed); COPY-mode triangles and the FILL/COPY span as the detector draws them.
+What they could not settle: anything analogue (the DAC, the VI's output stage), chroma key
+(no detector models it), the RDP's time beyond SYNC_FULL, the VI's filter arithmetic on a
+console.
+
+## M6 started (2026-12-08)
+
+The `timing` build runs 26 Timing-level tests; on the board **3 finish**: cop0's `Random
+(decrement)` and `Random (masking)` fail (Random reads 2 more than expected: the core
+decrements it otherwise than once per instruction), and `Compare (signalling 2)`'s first
+value fails its loop count (61 iterations where the console's I-cache gives 666) before its
+offset-4 value waits for a Compare value already passed, so the run cannot reach
+`rsp_timing` or `timing`. The ROM cannot skip tests. This blocks M6 on vr4300-python rung
+4 (the caches) and the Random register's step, both upstream in the core with its gate.
+`rsp_timing`'s two clock rows (DPC_CLOCK at 4/3 of Count; 24 bits, read-only) are restated
+in tests/test_m6.py and pass.

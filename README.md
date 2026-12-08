@@ -89,6 +89,14 @@ VI scrolling programs, the four FrameBuffer programs and two of three Input prog
 No picture of a console's VI output is held, so the filters' arithmetic is not judged on
 hardware ([docs/validation.md](docs/validation.md), "M3 and M5 results").
 
+**M4c and the owed judges (2026-12-08):** COPY-mode triangles, the FILL/COPY triangle span,
+the right-major FILL triangle's hang, chroma key (DOC's formula; no detector models it) and
+the RDP's time as SYNC_FULL's interrupt and DPC_STATUS show it; parallel-rdp agrees on
+297 / 300 COPY and 297 / 300 FILL triangle cases. krom's Sound programs: the AI's stream
+equals each PCM program's own buffer and ares's DAC samples; krom's CoverageTest: ares and
+MAME agree and the board's AA filter differs (a lead). M6 started and blocked on
+vr4300-python rung 4 (the caches) ([docs/status.md](docs/status.md)).
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -100,7 +108,8 @@ python3 scripts/setup_env.py                           # .venv, .venv-pypy with 
 python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
 PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py   # nemu64-test, all groups
 python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
-python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4b judges
+python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4c judges
+python3 validation/run_krom_sound.py --python .venv-pypy/bin/python --out DIR  # M3 AI judge
 python3 validation/run_krom_vi.py --python .venv-pypy/bin/python  # M3 and M5 krom judges
 python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR  # M5 SaveTest-N64
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/

@@ -13,7 +13,8 @@ RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18
 the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/, caught by
 tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room on
 2026-12-07, caught by tests/test_m4b.py), 35-42 M3's (vi.py, ai.py: tests/test_m3.py),
-43-47 M5's (pif.py, joybus.py, saves.py: tests/test_m5.py); the
+43-47 M5's (pif.py, joybus.py, saves.py: tests/test_m5.py), 48-53 M4c's (rdp/: COPY and
+FILL triangles, chroma key, the RDP's time: tests/test_m4c.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 """
@@ -168,8 +169,9 @@ FAULTS = [
     (
         "DP interrupt without SYNC_FULL (at the end of every transfer)",
         "rdp/interface.py",
-        "        self._account()\n\n    def _flush",
-        "        self._account()\n        self.mi.raise_(MI_DP)\n\n    def _flush",
+        "        self.busy_until = self._run_base + (core.now - self._run_mark)\n\n    def _flush",
+        "        self.busy_until = self._run_base + (core.now - self._run_mark)\n"
+        "        self.mi.raise_(MI_DP)\n\n    def _flush",
     ),
     (
         "DPC_END below START wraps round the address space",
@@ -186,8 +188,12 @@ FAULTS = [
     (
         "edge slope sign flipped",
         "rdp/raster.py",
-        "major = _wrap_x(xh15 + dh3 * (q - y0))",
-        "major = _wrap_x(xh15 - dh3 * (q - y0))",
+        "major = _wrap_x(xh15 + dh3 * (q - y0))\n            if q < ym:\n"
+        "                minor = _wrap_x(xm15 + dm3 * (q - y0))\n            else:\n"
+        "                minor = _wrap_x(xl15 + dl3 * (q - ym))\n            left, right",
+        "major = _wrap_x(xh15 - dh3 * (q - y0))\n            if q < ym:\n"
+        "                minor = _wrap_x(xm15 + dm3 * (q - y0))\n            else:\n"
+        "                minor = _wrap_x(xl15 + dl3 * (q - ym))\n            left, right",
     ),
     (
         "perspective divide skipped",
@@ -323,7 +329,43 @@ FAULTS = [
         "self.data[base + n] &= self.page[n]",
         "self.data[base + n] = 0",
     ),
-
+    # M4c (2026-12-08): COPY/FILL triangles, chroma key, the RDP's time (tests/test_m4c.py)
+    (
+        "COPY triangle: S stepped per pixel instead of per 64-bit step",
+        "rdp/core.py",
+        "                step, lane = divmod(i, lanes)",
+        "                step, lane = i, 0",
+    ),
+    (
+        "COPY triangle: right-major steps not negated",
+        "rdp/core.py",
+        "s = (s0 + dsdx * step * line.step) >> 16",
+        "s = (s0 + dsdx * step) >> 16",
+    ),
+    (
+        "FILL/COPY span: crossed quarter lines counted",
+        "rdp/raster.py",
+        "            if (major <= minor) if st.lmajor else (major >= minor):",
+        "            if True:",
+    ),
+    (
+        "FILL triangle: a right-major one does not hang",
+        "rdp/core.py",
+        "        if mode == FILL and not setup.lmajor:",
+        "        if False:",
+    ),
+    (
+        "Chroma key: the largest channel instead of the smallest",
+        "rdp/pipeline.py",
+        "        alpha = min(alpha, max(0, min(255, k)))",
+        "        alpha = max(0, min(255, k))",
+    ),
+    (
+        "RDP time: SYNC_FULL's interrupt at once",
+        "rdp/interface.py",
+        "        due = self._run_base + (self.core.now - self._run_mark)",
+        "        due = self._at",
+    ),
 ]
 
 

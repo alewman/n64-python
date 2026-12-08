@@ -5,6 +5,8 @@
         [--python .venv-pypy/bin/python] [--rom ADD/CPUADD.N64 ...]
     EMU_TOOLS=... N64_PIF_DIR=... MAME_ROMPATH=... NO_INTRO_DIR=... \\
         python3 validation/detector_compare.py carts --out RUNS --unpacked DIR [--cart NAME ...]
+    EMU_TOOLS=... N64_PIF_DIR=... KROM_N64=... python3 validation/detector_compare.py coverage \\
+        --out RUNS --python .venv-pypy/bin/python
 
 ``krom``: krom's CPUTest/CPU programs (validation/run_krom.py's set, read in place from
 ``KROM_N64``), each on the board (run_krom.py ``--one --png``: the frame buffer when the
@@ -207,6 +209,38 @@ def audio_pair(a: Path, b: Path, max_lag: int = 300) -> dict:
             "seconds": round(n / 100, 1)}  # fmt: skip
 
 
+def cmd_coverage(args) -> int:
+    """krom's RCP/VI/CoverageTest (M3's owed second detector): the board's VI picture
+    (run_krom_vi.py ``--one CoverageTest --png``), ares's VI picture (frames 60-120) and
+    MAME's (``CoverageTest.png`` beside the ROM, 320 x 237: a MAME capture, docs/
+    validation.md), each pair matched."""
+    rom = krom_dir() / "RCP/VI/CoverageTest/CoverageTest.N64"
+    out = args.out / "coverage"
+    out.mkdir(parents=True, exist_ok=True)
+    board_png = out / "board.png"
+    if not args.compare_only:
+        env = dict(os.environ, PYPY_GC_NURSERY="1M")
+        verdict = subprocess.run(
+            ["nice", "taskset", "-c", CPUS, args.python, str(HERE / "run_krom_vi.py"), "--one",
+             "CoverageTest", "--png", str(board_png)], capture_output=True, text=True, env=env,
+        ).stdout.strip().splitlines()  # fmt: skip
+        print("board:", verdict[-1] if verdict else "(no output)")
+        detectors.run("ares", out / "ares", rom=rom, frames=120,
+                      frames_at=range(60, 121, 10), audio=False)  # fmt: skip
+    shots = detectors.load(out / "ares")
+    mame = rom.with_name("CoverageTest.png")
+    rows = {"label": shots.label}
+    for name, ref in (("board~ares", board_png), ("mame~ares", mame)):
+        if ref.exists() and shots.pictures:
+            m = detectors.match_picture(detectors.read_rgb(ref), shots.pictures)
+            rows[name] = describe(m)
+            print(f"{name}: {rows[name]['text']}")
+    print(shots.label)
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -220,14 +254,16 @@ def main() -> int:
     carts.add_argument("--window", type=int, default=300, help="MAME's frames each way")
     carts.add_argument("--detector", action="append", choices=detectors.DETECTORS,
                        help="run only these (the others' runs are read as they are)")
-    for p in (krom, carts):
+    coverage = sub.add_parser("coverage")
+    coverage.add_argument("--python", default=sys.executable, help="the board's interpreter")
+    for p in (krom, carts, coverage):
         p.add_argument("--compare-only", action="store_true",
                        help="read the runs already in --out; run nothing")
         p.add_argument("--out", type=Path, required=True)
-        p.add_argument("--jobs", type=int, default=4)
+        p.add_argument("--jobs", type=int, default=2)
         p.add_argument("--json", type=Path)
     args = parser.parse_args()
-    return cmd_krom(args) if args.command == "krom" else cmd_carts(args)
+    return {"krom": cmd_krom, "carts": cmd_carts, "coverage": cmd_coverage}[args.command](args)
 
 
 if __name__ == "__main__":

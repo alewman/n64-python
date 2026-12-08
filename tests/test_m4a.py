@@ -28,8 +28,9 @@ from n64_python.mi import DP as MI_DP  # noqa: E402
 from n64_python.rdp import command_length  # noqa: E402
 from n64_python.rdp.core import NOOPS  # noqa: E402
 from n64_python.rdp.interface import (  # noqa: E402
-    CBUF_READY, DMA_BUSY, END_PENDING, FREEZE, GCLK, PIPE_BUSY, START_PENDING, XBUS,
+    CBUF_READY, CMD_BUSY, DMA_BUSY, END_PENDING, FREEZE, GCLK, PIPE_BUSY, START_PENDING, XBUS,
 )  # fmt: skip
+from n64_python.rdp import timing  # noqa: E402
 
 START, END, CURRENT, STATUS, CLOCK, BUFBUSY, PIPEBUSY, TMEM = range(0, 32, 4)
 SET_XBUS, CLR_XBUS, SET_FREEZE, CLR_FREEZE, SET_FLUSH = 2, 1, 8, 4, 0x20
@@ -118,6 +119,20 @@ class Rig:
     def poke(self, offset: int, value: int) -> None:
         self.dpc.write(offset, value)
 
+    def wait(self, rcp_cycles: int) -> None:
+        """Board time passes (the RDP's work takes time since M4c)."""
+        self.m.cpu.time += 3 * rcp_cycles
+        self.board.timed(self.m.cpu.time)
+
+    def wait_status(self, goal: int, polls: int = 10_000, step: int = 16) -> int:
+        """nemu64-test's ``wait_for_status``: poll DPC_STATUS until it reads ``goal``."""
+        for _ in range(polls):
+            status = self.reg(STATUS)
+            if status == goal:
+                return status
+            self.wait(step)
+        return self.reg(STATUS)
+
     def put_list(self, words: list[int], addr: int = LIST) -> int:
         self.rdram.load(addr, b"".join(w.to_bytes(8, "big") for w in words))
         return addr + 8 * len(words)
@@ -184,7 +199,8 @@ def test_status_flags_during_a_run():
     """TEST ROM (nemu64-test "RDP STATUS: Flags during a run"): START = END gives 0xA8
     (CBUF_READY | PIPE_BUSY | GCLK) with START and CURRENT at the list; one command at a
     time keeps 0xA8; the fill is done before the first SYNC_FULL; each SYNC_FULL leaves
-    0x80; START keeps the list's address."""
+    0x80; START keeps the list's address. The test ROM polls for each status (its
+    ``wait_for_status``), as here: the RDP's work takes time (M4c)."""
     r = Rig()
     blue = 0x003E  # RGBA5551 blue, alpha 0
     words = [*scene_16(8, (0, 0, 7 << 2, 7 << 2)), fill_color(blue << 16 | blue),
@@ -192,17 +208,18 @@ def test_status_flags_during_a_run():
     end = r.put_list(words)
     r.poke(START, LIST)
     r.poke(END, LIST)
-    assert r.reg(STATUS) == CBUF_READY | PIPE_BUSY | GCLK == 0xA8
+    assert r.wait_status(0xA8) == CBUF_READY | PIPE_BUSY | GCLK == 0xA8
     assert r.reg(START) == r.reg(CURRENT) == LIST
     r.poke(END, LIST + 8)
-    assert r.reg(STATUS) == 0xA8 and r.reg(START) == LIST
+    assert r.wait_status(0xA8) == 0xA8 and r.reg(START) == LIST
     r.poke(END, end - 16)
-    assert r.reg(STATUS) == 0xA8
+    assert r.wait_status(0xA8) == 0xA8
     r.poke(END, end - 8)
-    assert r.reg(STATUS) == 0x80
+    assert r.reg(STATUS) & CMD_BUSY  # M4c: the fill's cycles have not passed yet
+    assert r.wait_status(0x80) == 0x80
     assert r.u16(FB) == blue
     r.poke(END, end)
-    assert r.reg(STATUS) == 0x80 and r.reg(START) == LIST and r.reg(CURRENT) == end
+    assert r.wait_status(0x80) == 0x80 and r.reg(START) == LIST and r.reg(CURRENT) == end
 
 
 @pytest.mark.parametrize("where", ["start", "end", "overflow"])
@@ -223,7 +240,7 @@ def test_run_from_dmem(where):
     r.poke(STATUS, SET_XBUS)
     r.poke(START, start)
     r.poke(END, start + length)
-    assert r.reg(STATUS) == CBUF_READY | XBUS
+    assert r.wait_status(CBUF_READY | XBUS) == CBUF_READY | XBUS
     r.poke(STATUS, CLR_XBUS)
     assert r.reg(CURRENT) == start + length
     assert r.u16(FB) == green
@@ -249,6 +266,9 @@ def test_sync_full_raises_the_dp_interrupt_and_only_it():
     assert not r.board.mi.interrupt & MI_DP
     assert r.reg(STATUS) & PIPE_BUSY
     r.run([SYNC_FULL], LIST + 0x100)
+    # M4c: the interrupt comes when the RDP's work up to the SYNC_FULL is done
+    assert not r.board.mi.interrupt & MI_DP
+    r.wait(r.dpc.busy_until - timing.rcp_cycles(r.m.cpu.time))
     assert r.board.mi.interrupt & MI_DP
     assert not r.reg(STATUS) & PIPE_BUSY
     r.board.mi.write(0, 1 << 11)
@@ -338,7 +358,12 @@ def test_rsp_programs_the_rdp_through_cop0():
                "mfc0 $a1, $c11", "sw $a1, 0x40($zero)", "break"])  # fmt: skip
     r.start(0)
     r.run_until_halted()
-    assert r.dword(0x40) == 0x81
+    # the RSP reads the status right after its MTC0: the RDP is still at work (M4c)
+    assert r.dword(0x40) == 0x81 | PIPE_BUSY | GCLK | CMD_BUSY
+    dpc = r.m.board.rdp
+    r.m.cpu.time = 3 * dpc.busy_until
+    r.m.board.timed(r.m.cpu.time)
+    assert dpc.read(STATUS) == 0x81
     assert r.m.board.rdram.read(FB, 2) == 0x1234
 
 
@@ -357,7 +382,7 @@ def test_every_commands_length():
 
 def test_noops_and_triangles_are_skipped_by_their_length():
     """DOC: 0x00-0x07, 0x10-0x23 and 0x31 are no-ops of one cycle; a triangle's words are
-    consumed whole (here in COPY mode, where the model does not draw triangles: M4b)."""
+    consumed whole (here in COPY mode; its all-ones edges cover no line)."""
     r = Rig()
     assert NOOPS == set(range(8)) | set(range(0x10, 0x24)) | {0x31}
     tri = [cmd(0x0F)] + [0xFFFFFFFFFFFFFFFF] * 21  # all-ones words: SYNC_FULL if misread
@@ -365,7 +390,7 @@ def test_noops_and_triangles_are_skipped_by_their_length():
            fill_color(0x5555AAAA), fill_rect(0, 0, 1, 0)])  # fmt: skip
     assert r.u32(FB) == 0x5555AAAA
     assert not r.board.mi.interrupt & MI_DP
-    assert r.core.undrawn == 1
+    assert not r.core.hung
 
 
 def test_sync_stalls_are_counted():

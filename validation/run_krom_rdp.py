@@ -125,7 +125,7 @@ def xbus(rel: str, png_out: str | None, limit: int) -> str:
         f"{'PASS' if distinct else 'FAIL'} {rel} distinct lines"
         f" {'MATCH' if distinct else 'DIFFER'} ({len(ours)} / {len(theirs)}), picture rows"
         f" identical {same}/{ph}{lengths}; DPC_STATUS {dpc.status:#x}, RDP pixels"
-        f" {dpc.core.pipeline.pixels}, undrawn {dpc.core.undrawn}"
+        f" {dpc.core.pipeline.pixels}"
         f" ({machine.instructions} CPU instructions)"
     )
 
@@ -154,7 +154,7 @@ def one(rel: str, png_out: str | None, limit: int) -> str:
     text = (
         f"{rel} checks {'PASS' if own else 'FAIL'} (green {len(area['green'])}"
         f" red {len(area['red'])}; DPC_STATUS {dpc.status:#x}, MI_INTERRUPT"
-        f" {machine.board.mi.interrupt:#x}, RDP undrawn {dpc.core.undrawn})"
+        f" {machine.board.mi.interrupt:#x})"
     )
     verdict = own
     picture = path.with_suffix(".png")

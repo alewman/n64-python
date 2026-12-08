@@ -221,6 +221,66 @@ def walk(st: Setup, scissor) -> list[Line]:
     return lines
 
 
+def copy_spans(st: Setup, scissor) -> list[Line]:
+    """A COPY- or FILL-mode triangle's lines (M4c): no coverage (DOC: Pipeline, Fill: "no
+    coverage is computed"). OBSERVED (black box), probes of sloped, crossing and fractional
+    edges and random scissors: of the line's quarter lines inside [YH, YL) and the
+    scissor's rows, those whose major and minor X (the walker's, above) are in order at
+    quarter-pixel resolution (X >> 13 in the walker's units) count; the line's pixels run
+    from the floor of the leftmost major X to the floor of the rightmost minor X over them,
+    both ends inclusive (an edge at exactly 22.0 draws pixel 22, as COPY and FILL
+    rectangles' lower-right is inclusive, DOC), clipped to the scissor's columns by their
+    integer parts, inclusive. Right-major lines mirror it, walked right to left. ``n``
+    counts lines from floor(YH); ``masks`` is empty."""
+    sxh, syh, sxl, syl, field, odd = scissor
+    yh, ym, yl = st.yh, st.ym, st.yl
+    y0 = yh & ~3
+    xh15, xm15, xl15 = st.xh >> 1, st.xm >> 1, st.xl >> 1
+    dh3, dm3, dl3 = st.dxh >> 3, st.dxm >> 3, st.dxl >> 3
+    first_q, last_q = max(yh, syh), min(yl, syl)
+    lines: list[Line] = []
+    if first_q >= last_q:
+        return lines
+    for y in range(first_q >> 2, ((last_q - 1) >> 2) + 1):
+        if field and (y & 1) != odd:
+            continue
+        majors, minors = [], []
+        for k in range(4):
+            q = 4 * y + k
+            if q < first_q or q >= last_q:
+                continue
+            major = _wrap_x(xh15 + dh3 * (q - y0))
+            if q < ym:
+                minor = _wrap_x(xm15 + dm3 * (q - y0))
+            else:
+                minor = _wrap_x(xl15 + dl3 * (q - ym))
+            major, minor = major >> 13, minor >> 13  # quarter pixels
+            if (major <= minor) if st.lmajor else (major >= minor):
+                majors.append(major)
+                minors.append(minor)
+        if not majors:
+            continue
+        # the scissor in quarter pixels, as COPY/FILL rectangles (core._rows_and_columns)
+        if st.lmajor:
+            lq, rq = min(majors), max(minors)
+        else:
+            lq, rq = min(minors), max(majors)
+        qa = max(lq, sxh)
+        if qa > rq or lq >= sxl:
+            continue
+        a, b = qa >> 2, min(rq, sxl) >> 2
+        if st.lmajor:
+            first, last, step = a, b, 1
+        else:
+            first, last, step = b, a, -1
+        line = Line()
+        line.y, line.n, line.off = y, y - (yh >> 2), False
+        line.x0, line.fr8, line.masks = first, 0, {}
+        line.first, line.last, line.step = first, last, step
+        lines.append(line)
+    return lines
+
+
 def coverage(mask: int) -> int:
     """Covered samples, 0-8 (DOC: Coverage Unit; the mask holds only checkerboard bits)."""
     return bin(mask).count("1")

@@ -355,6 +355,32 @@ AI's buffers and carry, the joybus frame and devices. Assumed (HYPOTHESIS, decis
 every filter's bit-level arithmetic beyond the patent's method, all SI, joybus and AI
 timing, the RTC's power-on state, FlashRAM's operation times and chip quirks.
 
+## M4c, the owed judges, M6 started (2026-12-08, w5-console-m1, second sitting)
+
+Measured on the tree of this sitting's M4c commit (2026-12-08), PyPy 7.3.23, `nice taskset
+-c 0-19,21-31`, at most 2 jobs, shared machine (load 15-20). Cores unchanged: vr4300-python
+`492d6b9`, rsp-python `8c574c0`. What was built: docs/rdp.md "M4c as built" (COPY-mode
+triangles, the FILL/COPY triangle span, the right-major FILL triangle's hang, chroma key, the
+RDP's time as DPC_STATUS and the DP interrupt show it); `run_nemu64.py --build`
+(`timing`, `experimental_rdp`); `validation/detect_parallel_rdp_m4c.py`;
+`validation/run_krom_sound.py`; `detector_compare.py coverage`; tests/test_m4c.py, test_m6.py.
+Choices: decisions.md, "Chip-level choices made in M4c".
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| parallel-rdp detector, `copy` and `fill` (tier 5) | `PARALLEL_RDP_RUN=... python3 validation/detect_parallel_rdp_m4c.py --family F --random 100 --seed S`, S 1-3 | `copy` **297 / 300**, `fill` **297 / 300** identical (the six classified: rdp.md) |
+| nemu64-test `experimental_rdp` build (base list + 12 filled-triangle tests) | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py --build experimental_rdp` (about 5.5 min) | base list unchanged (every group as at M3/M5; "Failed 71 of 4649" with the 12 tests' values); filled triangles **1 / 12**, the ten named failures the test's colour model (pixel sets equal to its CPU model: rdp.md), the randomized one as M4b's finding |
+| krom RDPTest/CPU, RDPTest/RSP, RSPTest/XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 1` | **3 / 3** (rows as before) |
+| krom Sound (6 programs), the AI's stream against each program's own buffer file (PCM 16-bit) | `KROM_N64=reference/src/krom-n64 python3 validation/run_krom_sound.py --python .venv-pypy/bin/python --out DIR --fields 60` (about 30 s) | MONO-16 **22,079 / 22,079** pairs equal to `Sample.bin`, STEREO-16 **44,180 / 44,180** to `SampleL.bin` (from the first sound; the stream's one leading silent pair skipped) |
+| the same against ares (tier 5, DAC samples 1:1) and MAME 0.285 (tier 5, 44.1 kHz) | the same with `--detectors` (EMU_TOOLS, N64_PIF_DIR, MAME_ROMPATH) | ares: the four PCM programs **every pair equal** over ares's run (7,886, 15,775, 3,942, 7,887 pairs); ALAW and MULAW (decoded by the CPU) 7,505 / 7,506 and 7,507 / 7,508 (the stream's first pair); MAME: r 0.982-0.998, level within 0.16 dB. OBSERVED (ares v148 @ 0aafd85, via ares-n64-detector 0.1.0 @ 3480cd6); OBSERVED (MAME 0.285) |
+| krom CoverageTest: ares's VI picture beside MAME's and the board's | `EMU_TOOLS=... N64_PIF_DIR=... KROM_N64=... python3 validation/detector_compare.py coverage --out DIR --python .venv-pypy/bin/python` | **ares and MAME agree**: 0 dots more than 4 levels apart (469 within 4) of 75,840; the board against ares: 1,982 of 151,680 dots more than 4 apart (1,688 within 4, mean 0.5): the board's AA filter arithmetic (HYPOTHESIS, M3) is the outlier: a lead (Open items) |
+| nemu64-test `timing` build (Timing level only: cop0's 4 Timing rows, compare 1, rsp_timing 4, timing 18) | `... validation/run_nemu64.py --build timing` | **3 / 26 finished**: cop0 `Random (decrement)`, `Random (masking)` fail (Random 2 apart: one per instruction expected); `Compare (signalling 2)`'s first value fails (61 loop iterations for 666: the CPU's uncached instruction fetches, no I-cache) and its offset-4 value then waits for a Compare already passed (about 2^32 Count ticks): the run cannot go on. Blocked on vr4300-python rung 4 (the caches) and its Random register timing |
+| rsp_timing's clock rows, restated | `tests/test_m6.py` | DPC_CLOCK 4/3 of Count over 100,000 ticks (within 20); 24 bits, read-only: **pass** |
+| M1-M5 judges | their commands above, 1-2 jobs | Dillon **26 / 26**; krom CPUTest/CPU **44 / 45** (44 / 44 verdict text), CP0 **2 / 2**, Exceptions **16 / 17**, CP1 **45 / 46** (45 / 45); RSPTest **48 PASS, 7 classified** (unchanged) |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **170 passed**, CPython 3.14.4 and PyPy (159 earlier + 9 M4c + 2 M6; test_m4a's four status tests now poll as the test ROM does, its RSP test reads the busy bits, its no-op test no longer counts undrawn COPY triangles) |
+| Seeded faults 19-53 (rdp/ changed: M4a's and M4b's re-run, M4c's 48-53 new) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 19` (without `EMU_TOOLS_GPL`) | **35 / 35 caught** (M4c's six by tests/test_m4c.py; the first run missed two, the right-major step and the crossed quarter lines, and two checks were added before the re-run; faults 23 and 25's mutated lines were re-anchored, unchanged in effect, because M4c's code repeats them) |
+| krom VI/Input, SaveTest-N64 | `run_krom_vi.py --jobs 2`; `run_savetest.py --fields 60 --jobs 2` | unchanged: **9 PASS, 1 classified**, CoverageTest 2,079 / 75,840; SaveTest **5 / 5** (FlashRAM's picture checked by eye) |
+
 ## Environment
 
 ```sh
@@ -409,11 +435,16 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   accumulator write timing, rung 6); nemu64-test's `op_vector_arithmetic` (40 / 40) and
   `op_vmov_vrcp` (21 / 21) pass through the board (era3-28); `stresstests_div` needs its
   feature build; `rsp_timing` (the timing build) and rsp-python rung 6 for M2's exit.
-- M4b's open corners (M4c): chroma key, COPY-mode triangles, FILL-triangle hazards, the span
-  buffers, the RDP's time for its writes; tex_sampling_rom, libdragon's rdpq tests and
-  nemu64-test's experimental `filled_triangle` build as judges (its base `rdp` group passes,
-  6 / 6, era3-28); the
-  choices in decisions.md's M4b table.
+- M4c's open corners: chroma key has no judge (parallel-rdp does not key; no test ROM); the
+  RDP's time stops at SYNC_FULL and CMD_BUSY (pixels and CURRENT still at once); the span
+  buffers and atomic_prim; the six detector cases (rdp.md); nemu64-test's filled-triangle
+  colour model (the ROM's, not ours: rdp.md). tex_sampling_rom and libdragon's rdpq tests
+  stay owed (an open MIPS build). M4b's choices as in decisions.md.
+- The VI's AA filter: ares and MAME agree on CoverageTest, the board differs (1,982 of
+  151,680 dots more than 4 levels): HYPOTHESIS arithmetic to re-fit against the detectors by
+  black-box probes (no console picture is held).
+- M6: blocked on vr4300-python rung 4 (above, Next); the Timing list's rsp_timing clock rows
+  restated in tests/test_m6.py.
 - M4a's open corners: the RDP's time (the counters' values, CMD_BUSY, a FILL racing the CPU;
   M4b and M6); COPY to 8-bit images (parallel-rdp differs); pixels beyond the image's width
   (parallel-rdp does not write them); FLUSH and the SYNC_FULL hang hazards; the random
@@ -423,10 +454,19 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step:** M4c (chroma key, COPY-mode triangles, the RDP's time),
-then the owed M3/M5 judges: a MIPS toolchain in a scratch folder (or emu-tools) to build
-mimi and n64_controller_test, a sound comparison of krom's Sound programs against ares or
-MAME (detectors), and ares's VI picture of CoverageTest as a second detector beside MAME's.
+**The next sitting's first step (from 2026-12-08's second sitting):** vr4300-python rung 4
+upstream (the I- and D-caches with their timing, CACHE's operations and address checks, and
+Random decrementing once per instruction), with its own gate, then the repin here and
+`run_nemu64.py --build timing` again: the Timing-level list cannot get past cop0's
+`Compare (signalling 2)` until the CPU runs its loop from the I-cache (M6 is blocked there).
+After that: the VI's AA filter against ares and MAME (they agree on CoverageTest; the board
+differs in 1.3 % of dots: black-box probes of CoverageTest-style buffers through both,
+written in our arithmetic), then M6's DMA durations and the RSP pipeline (rsp-python rung 6).
+mimi and n64_controller_test stay owed: they need a MIPS GCC (GPL, a build tool: belongs in
+emu-tools-gpl) and libdragon (Unlicense); listed for the coordinator, not installed.
+
+Earlier step (done 2026-12-08): M4c, then the owed M3/M5 judges (the sound comparison,
+ares's CoverageTest picture).
 
 Earlier plan: M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
 libdragon's rdpq tests, nemu64-test's experimental `filled_triangle` build), the RSP, DMA

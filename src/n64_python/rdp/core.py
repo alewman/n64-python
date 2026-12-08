@@ -26,8 +26,12 @@ What M4b adds (era3-47; docs/rdp.md, "M4b as built"): the eight triangle command
 rectangle in 1- and 2-cycle mode through the pipeline (pipeline.py: raster.py, texture.py,
 pixel.py), FILL-mode triangles; the state snapshots the pipeline's pixels carry and the
 unsynced-attribute corruption (``_unsynced``); the core's time (``now``) placing pixels
-among the commands that follow them. Not built: COPY-mode triangles (read, counted in
-``undrawn``), chroma key, the span buffers.
+among the commands that follow them.
+
+What M4c adds (docs/rdp.md, "M4c as built"): COPY-mode triangles (``_copy_triangle``), the
+FILL- and COPY-mode triangle span (raster.copy_spans), the non-left-major FILL triangle's
+deadlock (a hang), chroma key (pipeline.py), and the RDP's time as the DPC registers show
+it (interface.py). Not built: the span buffers.
 """
 
 from __future__ import annotations
@@ -176,7 +180,6 @@ class RDPCore:
         self.cycles = 0  # the table's cycles for every command done (timing.py)
         self.tmem_cycles = 0
         self.hung: str | None = None
-        self.undrawn = 0  # primitives read but not drawn (COPY-mode triangles)
         self.log: list | None = None  # ("w", addr, size, value) RDRAM writes, when a list
         self.now = 0  # RCP cycles of work so far (timing.py: places pixels among commands)
         self._snap: PipeState | None = None
@@ -352,11 +355,8 @@ class RDPCore:
     def triangle(self, op: int, words: list[int]) -> int:
         """A triangle (0x08-0x0F, DOC): the edges, then shade (8 words), texture (8), Z (2)
         as its opcode's bits say. FILL mode writes the fill colour over its spans; COPY-
-        mode triangles are not drawn (counted in ``undrawn``)."""
+        mode triangles copy texels (M4c, ``_copy_triangle``)."""
         mode = self.cycle_type
-        if mode == COPY:
-            self.undrawn += 1
-            return timing.UNDRAWN
         setup = raster.decode_edges(words, skip_xfrac=False)
         attr = raster.Attributes()
         k = 4
@@ -369,9 +369,85 @@ class RDPCore:
             k += 8
         if z:
             raster.decode_depth(attr, words[k : k + 2])
+        if mode == FILL and not setup.lmajor:
+            # DOC (Fill Triangle): "In FILL mode, rendering a triangle primitive with the
+            # left-major flag unset has a high likelihood of deadlocking the RDP": modelled
+            # as the hang, every time (HYPOTHESIS: "high likelihood"; the observable state of
+            # a crashed RDP as for FILL to a 4-bit image)
+            self.hung = "FILL-mode triangle not left-major (DOC: likely deadlocks the RDP)"
+            return 0
+        if mode == COPY:
+            return self._copy_triangle(setup, attr if tex else None)
         return self.pipeline.draw(
             setup, attr, shade, tex, z, self.snapshot(), self.scissor, fill_mode=mode == FILL
         )
+
+    def _copy_triangle(self, setup, attr) -> int:
+        """A triangle in COPY mode (M4c; DOC: Pipeline, Copy: "Texture coordinates are
+        interpolated for each pixel", texels written 64 bits a step, no filtering or
+        clamping, a TLUT and the alpha compare as for COPY rectangles).
+
+        OBSERVED (black box: parallel-rdp-standalone run as a program, its source unread;
+        docs/rdp.md "M4c"): the pixels are raster.copy_spans' (the floors of the edges,
+        both ends inclusive, as FILL-mode triangles); S and T start at the major edge
+        stepped down the line, V + dV/de * n with no correction for the edge's fraction,
+        plus three quarters of (dV/de - dV/dy) on lines where the major edge leans away
+        from the span (as 1-cycle mode's ``off`` lines, raster.line_start); they advance by
+        dS/dx and dT/dx once per 64-bit step, not per pixel (subtracted when the span is
+        walked right to left), the steps counted from the line's first pixel and each
+        pixel adding its lane (0-3 for a 16-bit image, in walking order) to S, as a texture
+        rectangle's dsdx is per step (DOC: Texture Rectangle). Without texture
+        coefficients S = T = 0. The texel, TLUT and alpha compare are the COPY
+        rectangles' (``_copy_texel``)."""
+        self.pipeline.settle(everything=True)
+        image = self.color_image
+        lines = raster.copy_spans(setup, self.scissor)
+        if not lines:
+            return 0
+        if image.size == 3:  # COPY to a 32-bit image writes nothing (as rectangles)
+            return sum(abs(ln.last - ln.first) // 4 + 2 for ln in lines)
+        tile = self.tiles[setup.tile]
+        modes = self.other_modes
+        tlut = bool(modes & TLUT_EN)
+        compare = bool(modes & ALPHA_COMPARE_EN)
+        size = image.size
+        lanes = 4 if size == 2 else 8 if size == 1 else 16
+        bpp = 2 if size == 2 else 1
+        threshold = self.blend_color & 0xFF
+        off = setup.dxh < 0 if setup.lmajor else setup.dxh > 0
+        cycles = 0
+        for line in lines:
+            if attr is not None:
+                (sv, dsdx, dsde, dsdy), (tv, dtdx, dtde, dtdy) = attr.stw[0], attr.stw[1]
+                s0 = sv + dsde * line.n
+                t0 = tv + dtde * line.n
+                if off:
+                    s0 += (192 * ((dsde >> 9) - (dsdy >> 9))) << 1
+                    t0 += (192 * ((dtde >> 9) - (dtdy >> 9))) << 1
+            else:
+                s0 = t0 = dsdx = dtdx = 0
+            row = image.addr + line.y * image.width * bpp
+            count = abs(line.last - line.first) + 1
+            cycles += (count + lanes - 1) // lanes + timing.DEAD_PIXELS_PER_LINE
+            for i in range(count):
+                x = line.first + i * line.step
+                step, lane = divmod(i, lanes)
+                s = (s0 + dsdx * step * line.step) >> 16  # s10.21 to s10.5
+                t = (t0 + dtdx * step * line.step) >> 16
+                if size == 0:
+                    if not compare:
+                        self._put(image.addr + ((line.y * image.width + x) >> 1), 1, 0)
+                    continue
+                texel = self._copy_texel(tile, s, t, lane, size, tlut)
+                if size == 2:
+                    if compare and not texel & 1:
+                        continue
+                    self._put(row + 2 * x, 2, texel)
+                else:
+                    if compare and texel < threshold:
+                        continue
+                    self._put(row + x, 1, texel)
+        return cycles
 
     def _rectangle_1_2(self, xh, yh, xl, yl, tile, s, t, dsdx, dtdy, flip) -> int:
         """A rectangle in 1- or 2-cycle mode: a left-major triangle, the lower-right edges

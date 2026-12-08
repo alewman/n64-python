@@ -109,6 +109,8 @@ class Decoded:
         kg, kr = st.key_gb, st.key_r
         self.key_center = [(kr >> 8) & 0xFF, (kg >> 24) & 0xFF, (kg >> 8) & 0xFF]
         self.key_scale = [kr & 0xFF, (kg >> 16) & 0xFF, kg & 0xFF]
+        # the keying window's half-widths, 4.8 (DOC: Set Key R 27:16, Set Key GB 55:44, 43:32)
+        self.key_width = [(kr >> 16) & 0xFFF, (kg >> 44) & 0xFFF, (kg >> 32) & 0xFFF]
         self.views = [texture.TileView(t) for t in st.tiles]
         self.image = st.image
 
@@ -145,9 +147,9 @@ class Pipeline:
     def draw(self, setup, attr, shade, tex, z, snap: PipeState, scissor, fill_mode) -> int:
         """Walks a primitive and enqueues its spans; returns its cycles (timing.py)."""
         core = self.core
-        lines = raster.walk(setup, scissor)
         if fill_mode:
-            return self._fill_triangle(lines, snap)
+            return self._fill_triangle(raster.copy_spans(setup, scissor), snap)
+        lines = raster.walk(setup, scissor)
         dec = snap.decoded()
         pc = timing.PIXEL_CYCLES.get(dec.cycle, 1)
         prim = Prim()
@@ -170,8 +172,11 @@ class Pipeline:
         return cycles
 
     def _fill_triangle(self, lines, snap: PipeState) -> int:
-        """A triangle in FILL mode: the fill colour written over each line's covered pixels
-        (DOC: Pipeline, Fill: no coverage, no attributes; which pixels HYPOTHESIS)."""
+        """A triangle in FILL mode: the fill colour written over each line's span (DOC:
+        Pipeline, Fill: no coverage, no attributes). Which pixels: raster.copy_spans, the
+        floors of the edges inclusive (M4c, OBSERVED (black box): the same span as COPY-mode
+        triangles; n64brew calls FILL triangles' interaction with the scissor "not properly
+        understood", so the scissor's part is HYPOTHESIS)."""
         core = self.core
         fmt, size, width, addr = snap.image
         if size == 0:
@@ -340,6 +345,24 @@ def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
     return out
 
 
+def chroma_key(dec: Decoded, combined) -> int:
+    """The chroma key stage after the combiner's last cycle (M4c), when key_en is set.
+
+    DOC (Set Key GB): key_alpha = clamp(Width - |Combined|, 0.0, 1.0), with the combiner
+    expected to compute (X - Center) * Scale. Read here as: per colour channel, the
+    combiner's signed 9-bit result (before its clamp) against that channel's 4.8 width,
+    both in 1/256 units, clamped to 0-255; the pixel's alpha becomes the smallest of the
+    three (HYPOTHESIS: the channels' combination, the units, and that the key alpha replaces
+    the combiner's alpha for the alpha fixups, alpha compare and blender; the Pipeline page
+    lists the stage as TODO). No detector: parallel-rdp shows no effect of key_en in any
+    black-box probe (docs/rdp.md, "M4c as built"); no test ROM we hold keys."""
+    alpha = 255
+    for ch in range(3):
+        k = dec.key_width[ch] - abs(sext9(combined[ch]))
+        alpha = min(alpha, max(0, min(255, k)))
+    return alpha
+
+
 def evaluate_span(pipe: Pipeline, span: Span) -> None:
     core = pipe.core
     line, prim = span.line, span.prim
@@ -412,6 +435,8 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
             c1 = _combiner_cycle(dec, p, 1, first, t1, prev_comb)
             out = [clamp9(v) for v in c1]
             p.alpha_c0 = out[3]
+        if dec.key_en:
+            out[3] = chroma_key(dec, c1)
         p.out = out
         if i < count:
             saved = out

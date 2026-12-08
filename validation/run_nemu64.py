@@ -40,6 +40,10 @@ goes from the start until the last selected group's last test has finished
     python3 validation/run_nemu64.py --groups cart_memory rdram mi startup
     python3 validation/run_nemu64.py                       # the whole list (long)
     python3 validation/run_nemu64.py --list-groups
+    python3 validation/run_nemu64.py --build timing            # the Timing-level build (M6)
+    python3 validation/run_nemu64.py --build experimental_rdp  # base + filled triangles (M4c)
+
+(The feature builds: ``BUILDS`` below and docs/validation.md "nemu64-test feature builds".)
 
 Verdicts per group: tests run, tests with no failing value, and each failing line.
 """
@@ -57,13 +61,39 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT  # noqa: E402
 
-ROM = ROOT / "reference/build/nemu64-test-9a8b9f7.z64"
-ROM_SHA256 = "f76f8baec9f9a4bf114e778858d802786d8f6b03a949ff6e7cf59caee2005ffe"
 SOURCE = ROOT / "reference/src/nemu64-test"
 SOURCE_COMMIT = "9a8b9f7d94ee2f6f57d7feed70c98c22cdc30e6c"
 
 #: Levels the ``base`` build runs (src/tests/mod.rs ``run``: configuration::BASE).
 BASE_LEVELS = {"BasicFunctionality", "RarelyUsed", "Weird", "RDPBasic", "RDPPrecise"}
+
+#: The feature builds of the pinned source (decision 10's recipe with ``--features``; each
+#: built unmodified in a scratch folder, kept git-ignored in reference/build, docs/
+#: validation.md "nemu64-test feature builds"): ROM, SHA-256, the levels it runs, whether
+#: its list has the experimental RDP tests appended.
+BUILDS = {
+    "base": ("nemu64-test-9a8b9f7.z64",
+             "f76f8baec9f9a4bf114e778858d802786d8f6b03a949ff6e7cf59caee2005ffe",
+             BASE_LEVELS, False),
+    # cargo --no-default-features --features timing: the Timing level only (M6)
+    "timing": ("nemu64-test-9a8b9f7-timing.z64",
+               "b0ec03c03c13585e97e5d966df0e2ef8e7e4e2e28d8fdc173bfdcb6266a21d33",
+               {"Timing"}, False),
+    # cargo --features experimental_rdp: the base list, then the filled-triangle tests
+    "experimental_rdp": ("nemu64-test-9a8b9f7-base-experimental_rdp.z64",
+                         "616f062323f62fda27c4b4b362c94c5afcba43cd881bbaa3f4b30f727e4000bd",
+                         BASE_LEVELS, True),
+}  # fmt: skip
+BUILD = "base"
+ROM = ROOT / "reference/build" / BUILDS["base"][0]
+ROM_SHA256 = BUILDS["base"][1]
+
+
+def select_build(name: str) -> None:
+    global BUILD, ROM, ROM_SHA256
+    BUILD = name
+    ROM = ROOT / "reference/build" / BUILDS[name][0]
+    ROM_SHA256 = BUILDS[name][1]
 
 ISV_BASE = 0x13FF0000
 ISV_SIZE = 0x10000
@@ -128,6 +158,14 @@ def test_list() -> list[dict]:
     listing = (SOURCE / "src/tests/testlist.rs").read_text()
     quick = listing[listing.index('#[cfg(feature = "quick")]') :]
     quick = quick[: quick.index('#[cfg(not(feature = "quick"))]')]
+    levels, experimental = BUILDS[BUILD][2], BUILDS[BUILD][3]
+    if experimental:  # append_experimental_rdp_tests: rdp::filled_triangle, in order
+        block = listing[listing.index("fn append_experimental_rdp_tests") :]
+        block = block[: block.index("\n}\n")]
+        quick += "".join(
+            f"Box::new(super::rdp::filled_triangle::{s} {{}})"
+            for s in re.findall(r"Box::new\(\s*(\w+)\s*\{\s*\}", block)
+        )
     tests = []
     for match in re.finditer(
         r"Box::new\(\s*super::([\w:]+)::(\w+)\s*(?:\{\s*\})?\s*,?\s*\)", quick
@@ -155,7 +193,7 @@ def test_list() -> list[dict]:
                 "subgroup": parts[1] if len(parts) > 1 else "",
                 "name": name,
                 "level": level,
-                "executed": level in BASE_LEVELS,
+                "executed": level in levels,
             }
         )
     return tests
@@ -206,7 +244,7 @@ def run(
 ) -> dict:
     data = ROM.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if digest != ROM_SHA256:
+    if ROM_SHA256 is not None and digest != ROM_SHA256:
         raise SystemExit(f"run_nemu64: {ROM} has SHA-256 {digest}, expected {ROM_SHA256}")
     tests = test_list()
     executed = [t for t in tests if t["executed"]]
@@ -351,9 +389,13 @@ def main() -> int:
         "--memory", type=int, choices=(4, 8), default=8, help="MiB of RDRAM (the machine row)"
     )
     parser.add_argument("--list-groups", action="store_true")
+    parser.add_argument(
+        "--build", choices=sorted(BUILDS), default="base", help="which feature build's ROM"
+    )
     parser.add_argument("--progress", action="store_true", help="each test's start on stderr")
     parser.add_argument("--save", type=Path, help="write the raw ISViewer output and JSON here")
     args = parser.parse_args()
+    select_build(args.build)
     if args.list_groups:
         counts: dict[str, list[int]] = {}
         for entry in test_list():
