@@ -182,6 +182,70 @@ a 16-bit image (krom, tier 3). What they could not settle: everything else in 1-
 mode is judged only by DOC rules in unit tests and by fidelity to parallel-rdp (tier 5); no
 picture we hold shows texturing, the combiner, anti-aliasing or a hazard on a console.
 
+## Whole-system detectors: ares and MAME (2026-12-07, work-queue w5-detectors)
+
+`validation/detectors.py` runs a detector by name and reads its outputs back: **ares**
+through `$EMU_TOOLS/tools/ares/run.py` (the tool contract; exit 3 naming `EMU_TOOLS` when
+unset; the PIF boot ROM from `N64_PIF_DIR`, here MAME's `n64.zip` read in memory) and
+**MAME 0.285**'s `n64` (Lua snapshots every frame). `match_picture` brings two pictures to
+one size by whole factors (ares scans a 320-dot picture out 640 wide; the board's frame
+buffer reader gives krom's 640 x 480 buffer where the VI shows one 240-line field) and
+finds the frame and placement with the fewest dots more than 4 levels off: frames are
+matched, never taken at equal numbers. `validation/detector_compare.py krom` and `carts` are
+the two runs below. Every detector value is **OBSERVED (ares v148 @ 0aafd85, via
+ares-n64-detector 0.1.0 @ 3480cd6)** or **OBSERVED (MAME 0.285)**: tier 5, a detector,
+never a judge, and a split between the two is a lead for a test ROM, never a vote.
+
+**The board and ares: krom's CPUTest/CPU programs** (the 21 at the folder's top level;
+LOADSTORE's and SHIFT's sub-folders not run here), the board on this tree (`86f21f3`) through
+`validation/run_krom.py --one --png`, ares from power-on through the cartridge's IPL3,
+frames 150-200 (the screen final):
+
+| Programs | Board's verdict | Board's buffer (even lines) against ares's field | ares against krom's own picture |
+| --- | --- | --- | --- |
+| ADD ADDU AND DADD DADDU DDIV DIV DMULT DSUB DSUBU MULT MULTU NOR OR SUB SUBU XOR (17) | PASS | **every dot equal** (152,960 of 152,960) | every dot equal |
+| DDIVU, DIVU | PASS | every dot equal | krom's PNG not readable by Pillow (not compared) |
+| DMULTU | PASS | 8 dots differ, all on one line of the field (row 119, x 2-637) | the same 8 dots (the board equals krom's picture there) |
+| TIMINGNTSC | FAIL (timing, M6) | 816 dots differ, all in the result column (x 481-510): the measured cycle counts | no picture beside the ROM |
+
+The one split, DMULTU's 8 dots, has the board and krom's expected screen on one side and
+ares on the other: a lead to look at what ares draws on that line, not a board change.
+
+**The detectors with each other: commercial cartridges** (`carts`; **the board cannot run
+them yet**: no VI picture before M3, no commercial boot before M7). ares's picture at
+frames 600, 900, 1,200 and 1,500 matched to MAME's every frame within 300 either way; the
+classes are over MAME's 320 x 237 against every other column of ares's 640 x 240 (the VI's
+own filters on ares, MAME's renderer as it is); sound: 10 ms loudness envelopes of the
+whole runs lined up by cross-correlation.
+
+| Cartridge | ares frame -> MAME frame | Pictures (within 4 levels or equal; mean difference) | Sound (r, MAME minus ares) |
+| --- | --- | --- | --- |
+| Super Mario 64 (USA) | 600 -> 410, 900 -> 636, 1,200 -> 836, 1,500 -> 1,038 | the same scenes (the head, PRESS START); 50-51 % within 4, mean 4.2-6.4 levels; MAME's sparkles drawn differently | r 0.46, -0.6 dB |
+| Mario Kart 64 (USA) | 600 -> 397, 1,500 -> 1,230 (the title: **100 % within 4**, mean 0.5) | 900 and 1,200 matched to one MAME scene (43-44 % within 4): not the same moment | r 0.80, +0.5 dB |
+| Star Fox 64 (USA) | 900 -> 776 (the Nintendo logo) | the same layout; **ares's background is grey (about 95 levels lighter), MAME's dark** | r 0.98, +0.05 dB |
+| The Legend of Zelda: Ocarina of Time (USA) | 600 -> 501, 900 -> 798, 1,200 -> 1,104 (81-85 % within 4, mean 3-4) | 1,500, the title: **ares sharp (logo, Link on the horse), MAME blurred and ghosted** | r 0.99, -0.3 dB |
+
+**Where they split, and the lead each gives:**
+
+- **Frame pace.** MAME reaches each scene in fewer frames than ares, and the gap grows (Super
+  Mario 64: 190 frames at ares's 600, 460 at 1,500; Mario Kart: 200, then 270). Both count a
+  frame a VI field (ares's README; MAME's frame notifier), so one of them runs the game's
+  logic faster per field: MAME's CPU timing is one cycle per instruction (vr4300-python
+  mame-oracle.md), a candidate, HYPOTHESIS. Lead: a frame-counted console recording, or
+  nemu64-test's timing group once M6 is reached on the board.
+- **Star Fox 64's intro background** (grey on ares, dark on MAME) and **Ocarina's title**
+  (sharp on ares, blurred and ghosted on MAME): blending or frame-buffer effects the two
+  renderers do differently. Leads: krom's RDPTest pictures and the M4c judges on the board
+  first; then a console capture of either screen. Neither is the board's question until M3
+  and M7.
+
+Commands (carts unpacked outside every repository for MAME; ares reads the No-Intro zip):
+
+    EMU_TOOLS=... N64_PIF_DIR=... python3 validation/detector_compare.py krom --out RUNS \
+        --python .venv-pypy/bin/python
+    EMU_TOOLS=... N64_PIF_DIR=... MAME_ROMPATH=... NO_INTRO_DIR=... \
+        python3 validation/detector_compare.py carts --out RUNS --unpacked DIR
+
 ### nemu64-test build (decision 10)
 
 - Licences checked 2026-12-04: `nust64` 0.4.1 on crates.io is MIT (crate SHA-256
