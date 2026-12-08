@@ -357,7 +357,7 @@ timing, the RTC's power-on state, FlashRAM's operation times and chip quirks.
 
 ## M4c, the owed judges, M6 started (2026-12-08, w5-console-m1, second sitting)
 
-Measured on the tree of this sitting's M4c commit (2026-12-08), PyPy 7.3.23, `nice taskset
+Measured on the tree of `4b10264` (2026-12-08; the docs commit after it changes no code), PyPy 7.3.23, `nice taskset
 -c 0-19,21-31`, at most 2 jobs, shared machine (load 15-20). Cores unchanged: vr4300-python
 `492d6b9`, rsp-python `8c574c0`. What was built: docs/rdp.md "M4c as built" (COPY-mode
 triangles, the FILL/COPY triangle span, the right-major FILL triangle's hang, chroma key, the
@@ -376,7 +376,7 @@ Choices: decisions.md, "Chip-level choices made in M4c".
 | krom CoverageTest: ares's VI picture beside MAME's and the board's | `EMU_TOOLS=... N64_PIF_DIR=... KROM_N64=... python3 validation/detector_compare.py coverage --out DIR --python .venv-pypy/bin/python` | **ares and MAME agree**: 0 dots more than 4 levels apart (469 within 4) of 75,840; the board against ares: 1,982 of 151,680 dots more than 4 apart (1,688 within 4, mean 0.5): the board's AA filter arithmetic (HYPOTHESIS, M3) is the outlier: a lead (Open items) |
 | nemu64-test `timing` build (Timing level only: cop0's 4 Timing rows, compare 1, rsp_timing 4, timing 18) | `... validation/run_nemu64.py --build timing` | **3 / 26 finished**: cop0 `Random (decrement)`, `Random (masking)` fail (Random 2 apart: one per instruction expected); `Compare (signalling 2)`'s first value fails (61 loop iterations for 666: the CPU's uncached instruction fetches, no I-cache) and its offset-4 value then waits for a Compare already passed (about 2^32 Count ticks): the run cannot go on. Blocked on vr4300-python rung 4 (the caches) and its Random register timing |
 | rsp_timing's clock rows, restated | `tests/test_m6.py` | DPC_CLOCK 4/3 of Count over 100,000 ticks (within 20); 24 bits, read-only: **pass** |
-| M1-M5 judges | their commands above, 1-2 jobs | Dillon **26 / 26**; krom CPUTest/CPU **44 / 45** (44 / 44 verdict text), CP0 **2 / 2**, Exceptions **16 / 17**, CP1 **45 / 46** (45 / 45); RSPTest **48 PASS, 7 classified** (unchanged) |
+| M1-M5 judges | their commands above, 1-2 jobs | Dillon **26 / 26**; krom CPUTest/CPU **44 / 45** (44 / 44 verdict text), CP0 **2 / 2**, Exceptions **16 / 17**, CP1 **45 / 46** (45 / 45); RSPTest **48 PASS, 7 classified** (unchanged); PI DMA dumps **24,512 / 24,512**, timing **24,509 / 24,512** (unchanged) |
 | Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **170 passed**, CPython 3.14.4 and PyPy (159 earlier + 9 M4c + 2 M6; test_m4a's four status tests now poll as the test ROM does, its RSP test reads the busy bits, its no-op test no longer counts undrawn COPY triangles) |
 | Seeded faults 19-53 (rdp/ changed: M4a's and M4b's re-run, M4c's 48-53 new) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 19` (without `EMU_TOOLS_GPL`) | **35 / 35 caught** (M4c's six by tests/test_m4c.py; the first run missed two, the right-major step and the crossed quarter lines, and two checks were added before the re-run; faults 23 and 25's mutated lines were re-anchored, unchanged in effect, because M4c's code repeats them) |
 | krom VI/Input, SaveTest-N64 | `run_krom_vi.py --jobs 2`; `run_savetest.py --fields 60 --jobs 2` | unchanged: **9 PASS, 1 classified**, CoverageTest 2,079 / 75,840; SaveTest **5 / 5** (FlashRAM's picture checked by eye) |
