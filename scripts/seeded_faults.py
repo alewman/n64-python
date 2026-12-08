@@ -12,7 +12,8 @@ a note when unset); Dillon's basic.z64 through the whole boot (the cartridge's I
 RSP started and stepped, DMEM read back). Faults 1-5 are M1's, 6-13 M2a's, 14-18 M2b's (sp.py:
 the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/, caught by
 tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room on
-2026-12-07, caught by tests/test_m4b.py); the
+2026-12-07, caught by tests/test_m4b.py), 35-42 M3's (vi.py, ai.py: tests/test_m3.py),
+43-47 M5's (pif.py, joybus.py, saves.py: tests/test_m5.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 """
@@ -242,6 +243,87 @@ FAULTS = [
         'mem0, memcvg0 = prev_mem if two and lag["memory_cycle0"] else (mem, memcvg)',
         "mem0, memcvg0 = (mem, memcvg)",
     ),
+    # M3 (2026-12-08): the VI's counter, interrupt and filters; the AI (tests/test_m3.py)
+    (
+        "VI: the odd field's early V_INTR match removed (erratum)",
+        "vi.py",
+        "return current == intr - 1",
+        "return current == intr",
+    ),
+    (
+        "VI: progressive V_INTR compares bit 0 too",
+        "vi.py",
+        "return (current >> 1) == (intr >> 1)",
+        "return current == intr",
+    ),
+    (
+        "VI: the interrupt never raised at a line's start",
+        "vi.py",
+        "            self.mi.raise_(MI_VI)",
+        "            pass",
+    ),
+    (
+        "VI AA: the background estimate without the centre pixel",
+        "vi.py",
+        "bg = max(f, pmax) + min(f, pmin) - f",
+        "bg = pmax + pmin - f",
+    ),
+    (
+        "VI divot: applied in fully covered regions",
+        "vi.py",
+        "if cvgs[x - 1] < 7 or cvgs[x] < 7 or cvgs[x + 1] < 7:",
+        "if True:",
+    ),
+    (
+        "VI: resampling replaced by replication",
+        "vi.py",
+        "            if aa_mode == REPLICATE:\n                r, g, b = top[sx]",
+        "            if True:\n                r, g, b = top[sx]",
+    ),
+    (
+        "AI: no interrupt when a buffer starts",
+        "ai.py",
+        "self.mi.raise_(MI_AI)  # at the buffer's start (DOC)",
+        "pass",
+    ),
+    (
+        "AI: the delayed carry removed",
+        "ai.py",
+        "address = (address + 0x2000) & 0xFFFFFF  # the delayed carry (DOC, above)",
+        "address = address",
+    ),
+    # M5 (2026-12-08): SI, the joybus frame, paks and saves (tests/test_m5.py)
+    (
+        "PIF: the TX skip bit ignored",
+        "pif.py",
+        "            if tx_byte & 0x80:\n                continue",
+        "            if False:\n                continue",
+    ),
+    (
+        "SI: no interrupt when a DMA ends",
+        "pif.py",
+        "        self.mi.raise_(MI_SI)",
+        "        pass",
+    ),
+    (
+        "Controller Pak: an absent pak's CRC not complemented",
+        "joybus.py",
+        "return block + bytes((crc if usable else crc ^ 0xFF,))",
+        "return block + bytes((crc,))",
+    ),
+    (
+        "EEPROM 4K: a write's block number not masked",
+        "joybus.py",
+        "            block = tx[1] & (0x3F if self.kbits == 4 else 0xFF)\n            self.data[8 * block",
+        "            block = tx[1]\n            self.data[8 * block",
+    ),
+    (
+        "FlashRAM: programming stores instead of clearing bits",
+        "saves.py",
+        "self.data[base + n] &= self.page[n]",
+        "self.data[base + n] = 0",
+    ),
+
 ]
 
 

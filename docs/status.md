@@ -326,6 +326,35 @@ fidelity to a tier-5 detector, never a hardware claim; no test-ROM judge is affe
 Probes, rules and their evidence: docs/rdp.md "Clean-room rewrite of M4b"; choices left
 open: decisions.md "Chip-level choices made in the clean-room rewrite of M4b".
 
+## M3 and M5: the VI and AI; the SI, joybus devices and saves (2026-12-08, w5-console-m1)
+
+Measured on the tree of COMMIT (2026-12-08), PyPy 7.3.23, `nice taskset -c 0-19,21-31`,
+at most 2 jobs, shared machine (load 15-20). Cores unchanged: vr4300-python `492d6b9`,
+rsp-python `8c574c0`. What was built: `vi.py`, `ai.py` (M3); `pif.py`, `joybus.py`,
+`saves.py`, `pif_rom.py` (M5); `Board.timed` in `machine.py` (the VI's lines, the AI's
+buffers and the SI's transfers acted on when due, so their interrupts reach the CPU
+unpolled); `N64.plug` and `N64.fit_saves`. Judges and their evidence: validation.md, "M3
+and M5 results"; choices: decisions.md, "Chip-level choices made in M3 and M5".
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| krom InterruptVI, both VIScrolling programs, the four FrameBuffer programs (M3); InputCPU, InputCPU2Player, InputRDP (M5); CoverageTest (a detector comparison) | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 2` (about 40 s) | **9 PASS, 1 classified** (InputCPU2Player: the picture records the author's input), CoverageTest against MAME's picture 2,079 / 75,840 pixels differ (728 by more than 4) |
+| krom CPUTest/Exceptions (ExceptionVIIntrDisabled) | `python3 validation/run_krom.py --python .venv-pypy/bin/python --folder Exceptions --jobs 2` | **16 / 17** (was 15 / 17: ExceptionVIIntrDisabled passes; ExceptionCompareDisabled left, timing) |
+| SaveTest-N64 with none, EEPROM 4K, EEPROM 16K, SRAM, FlashRAM | `python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR --fields 60` (about 30 s) | **5 / 5** detected as fitted (read by eye from the pictures) |
+| nemu64-test, all groups | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` (about 7 min) | **983 / 1040**, "Failed 60 of 4637" (unchanged); `pif_memory` 9 / 9 |
+| M1, M2 and M4 judges | their commands above, `--jobs 2` (1 for Dillon) | unchanged: Dillon **26 / 26**; krom CPUTest/CPU **44 / 45** (44 / 44 verdict text), CP0 **2 / 2**, CP1 **45 / 46** (45 / 45); RSPTest **48 PASS, 7 classified**; RDPTest + XBUS **3 / 3**; PI DMA dumps **24,512 / 24,512**, timing **24,509 / 24,512** |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **159 passed**, CPython 3.14.4 and PyPy (122 earlier + 22 M3 + 15 M5); `test_m1`'s whole-bus-word check moved from VI_ORIGIN (now masked to 24 bits, DOC) to VI_STAGED_DATA |
+| Seeded faults, M3's and M5's (35-47) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 35` | **13 / 13 caught** (unit tests catch each; faults 1-34 not re-run: their modules unchanged) |
+| mimi, n64_controller_test | not run | **owed**: need a MIPS GCC and libdragon to build (none held) |
+
+Verified versus assumed: verified (TEST ROM, tier 3) are the VI interrupt's rate and its
+path through the MI (InterruptVI, ExceptionVIIntrDisabled), ORIGIN scrolling, the scan-out's
+geometry on the programs' own settings, the controller's frame round trip, the save chips
+as a game's probe sees them; as DOC unit tests, the counter, V_INTR rules and errata, the
+AI's buffers and carry, the joybus frame and devices. Assumed (HYPOTHESIS, decisions.md):
+every filter's bit-level arithmetic beyond the patent's method, all SI, joybus and AI
+timing, the RTC's power-on state, FlashRAM's operation times and chip quirks.
+
 ## Environment
 
 ```sh
@@ -394,7 +423,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
+**The next sitting's first step:** M4c (chroma key, COPY-mode triangles, the RDP's time),
+then the owed M3/M5 judges: a MIPS toolchain in a scratch folder (or emu-tools) to build
+mimi and n64_controller_test, a sound comparison of krom's Sound programs against ares or
+MAME (detectors), and ares's VI picture of CoverageTest as a second detector beside MAME's.
+
+Earlier plan: M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
 libdragon's rdpq tests, nemu64-test's experimental `filled_triangle` build), the RSP, DMA
 and RDP timing with M6 (rsp-python rung 6 and nemu64-test's `timing` feature build close
 M2), vr4300-python rung 4 (the caches: nemu64-test `cache`, then CPUTIMINGNTSC and the

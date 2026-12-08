@@ -24,11 +24,13 @@ from dataclasses import dataclass
 from vr4300_python import VR4300
 from vr4300_python.cpu import PRID_LATE
 
+from .ai import AI
 from .boot import functional_boot
 from .bus import Bus, Freeze
 from .cartridge import Cartridge
 from .mi import MI, VERSION_RETAIL
 from .pi import PI
+from .pif import PIF, SI
 from .rdp import DPC
 from .rdram import MIB, Rdram
 from .sp import STATUS_HALTED, SPInterface
@@ -54,10 +56,36 @@ class Board:
         self.mi = MI(row.mi_version)
         self.pi = PI(self.rdram, self.mi)
         self.sp = SPInterface(self.rdram, self.mi, now)
-        self.vi = VI(self.mi)
+        self.vi = VI(self.mi, self.rdram)
+        self.ai = AI(self.mi, self.rdram)
+        self.pif = PIF()
+        self.pif.clock = lambda: now() / 187_500_000  # seconds of board time (joybus devices)
+        self.si = SI(self.pif, self.rdram, self.mi)
         self.rdp = DPC(self.rdram, self.mi, self.sp.dmem, now)
-        self.bus = Bus(self.rdram, self.mi, self.pi, self.sp, self.vi, self.rdp, now)
+        self.bus = Bus(self.rdram, self.mi, self.pi, self.sp, self.vi, self.rdp, now,
+                       ai=self.ai, si=self.si)
         self.sp.dpc = self.rdp  # the RSP's c8-c15 (DOC: RSP Interface)
+        self.next_event = 1 << 62
+        self.vi.wake = self.ai.wake = self.si.wake = self._wake
+
+    def _wake(self, when: int) -> None:
+        """A part scheduled something: the run loop looks again by ``when``."""
+        if when < self.next_event:
+            self.next_event = when
+
+    def timed(self, now: int) -> None:
+        """Bring the parts that act on their own clocks (the VI's lines, the AI's buffers,
+        the SI's transfers) to ``now`` and note when the next of them is due (M3, M5). The
+        run loop calls it when the CPU's time passes ``next_event``; every register access
+        also brings its part up to time first."""
+        vi, ai, si = self.vi, self.ai, self.si
+        if now >= vi.next_event:
+            vi.update(now)
+        if now >= ai.next_event:
+            ai.update(now)
+        if now >= si.next_event:
+            si.update(now)
+        self.next_event = min(vi.next_event, ai.next_event, si.next_event)
 
 
 class N64:
@@ -78,6 +106,22 @@ class N64:
         self.cartridge = cart
         self.board.pi.devices.insert(0, cart)
 
+    def plug(self, port: int, device) -> None:
+        """A joybus device on a controller port (0-3): a ``joybus.Controller``, or None."""
+        self.board.pif.plug(port, device)
+
+    def fit_saves(self, eeprom=None, rtc=None, sram=None, flash=None) -> None:
+        """The cartridge's save chips, as the host's metadata says (controllers-saves.md:
+        the board never guesses): EEPROM and RTC on joybus channel 4, SRAM or FlashRAM on
+        PI domain 2 (M5)."""
+        from .pif import CartridgeChannel
+
+        if eeprom is not None or rtc is not None:
+            self.board.pif.plug(4, CartridgeChannel(eeprom, rtc))
+        for chip in (sram, flash):
+            if chip is not None:
+                self.board.pi.devices.append(chip)
+
     def boot(self, cart: Cartridge, **options) -> None:
         """Power on with ``cart`` and leave the machine at its IPL3's first instruction."""
         self.insert(cart)
@@ -88,6 +132,9 @@ class N64:
         sp = self.board.sp
         if not sp.status & STATUS_HALTED:
             sp.sync(self.cpu.time)
+        board = self.board
+        if self.cpu.time >= board.next_event:
+            board.timed(self.cpu.time)
         self.instructions += 1
 
     def run(self, limit: int, until=None, every: int = 1) -> str:
@@ -96,7 +143,9 @@ class N64:
         "limit", or "frozen" (``self.frozen`` names the request no one answered)."""
         cpu = self.cpu
         step = cpu.step
-        sp = self.board.sp
+        board = self.board
+        sp = board.sp
+        timed = board.timed
         done = 0
         try:
             while done < limit:
@@ -104,6 +153,8 @@ class N64:
                     step()
                     if not sp.status & STATUS_HALTED:
                         sp.sync(cpu.time)
+                    if cpu.time >= board.next_event:
+                        timed(cpu.time)
                 done += every
                 if until is not None and until(self):
                     self.instructions += done

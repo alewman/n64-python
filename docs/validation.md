@@ -33,9 +33,9 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | --- | --- | --- |
 | M1 | the bus responder (memory-map.md, incl. freezes and open bus), RDRAM with the 9th bit, PI serving a ROM (DMA and direct, the measured corners), MI, a functional boot (HLE IPL1-2, real IPL3 or libdragon's), a frame-buffer reader | vr4300-python rungs 1-2 pass through it; n64_pi_dma_test's dumps reproduced exactly; nemu64-test `cart_memory`, `rdram`, `mi`, `startup` |
 | M2 | SP interface, IMEM/DMEM, SP DMA; rsp-python's scalar then vector unit (M2a: the SP interface and the scalar unit, done 2026-12-04; M2b: the vector loads, stores and moves (rsp-python rung 2) and the CPU/RSP collision rule, done 2026-12-04; M2c on: the rest of the vector unit by rsp-python's rungs) | krom RSPTest; nemu64-test `rsp` (243), `sp_memory`, `rsp_timing`; rsp-ruination |
-| M3 | VI (scan-out with the filters) and AI | krom's VI-dependent tests against their photos; the VI errata as test cases |
+| M3 | VI (scan-out with the filters) and AI (built 2026-12-08: the counter, fields and interrupt rules, line-by-line scan-out, the AA, divot, dedither and gamma filters, the errata; the AI's double buffer and sample stream) | krom's VI-dependent tests against their pictures (none is a console photograph: below); the VI errata as test cases |
 | M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z (M4a: the front end, FILL, COPY, rectangles and TMEM loads, done 2026-12-07; M4b: 1- and 2-cycle mode, the combiner, blender, coverage, Z and the pipeline's lags, done 2026-12-07; M4c: chroma key, COPY triangles, the RDP's time, the judges owed) | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
-| M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM | mimi, n64_controller_test, SaveTest-N64; nemu64-test `pif_memory` |
+| M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM (built 2026-12-08) | mimi, n64_controller_test (owed: need a MIPS toolchain), SaveTest-N64; krom's Input programs; nemu64-test `pif_memory` |
 | M6 | timing across domains: interrupt latency, DMA durations, RDP and RSP cycle counts | nemu64-test `timing`/`rsp_timing` and the `cycle` feature build; PI timing dumps |
 | M7 | the real boot from a player-supplied PIF ROM; the CIC exchange; commercial cartridges as short slices from Rust save states | first frames of a curated set (pixel compare against the Rust tier and detectors) |
 
@@ -181,6 +181,49 @@ scissored triangles (TEST ROM), 1-cycle rectangles with the blender's first cycl
 a 16-bit image (krom, tier 3). What they could not settle: everything else in 1- and 2-cycle
 mode is judged only by DOC rules in unit tests and by fidelity to parallel-rdp (tier 5); no
 picture we hold shows texturing, the combiner, anti-aliasing or a hazard on a console.
+
+## M3 and M5 results (2026-12-08, work-queue w5-console-m1)
+
+Measured on the tree named in [status.md](status.md), PyPy 7.3.23, at most 2 jobs, shared
+machine. What was built: `vi.py` (M3), `ai.py` (M3), `pif.py`, `joybus.py`, `saves.py`,
+`pif_rom.py` (M5); the machine's run loop now brings the VI, AI and SI to time when their
+next event is due (`Board.timed`), so their interrupts reach the CPU without being polled.
+
+**What krom's pictures are.** The brief asked for "krom's VI-dependent tests against their
+photos". Read from the files: `RCP/VI/CoverageTest/CoverageTest.png` and `FB.png` are
+320 x 237, the size of MAME's `n64` screen for these VI settings (the detectors section
+below): MAME captures, so the one picture of the VI's filters is a **detector's output**
+(tier 5). The FrameBuffer, Interrupt and Input pictures are 320 x 240 or 640 x 480 images
+of the program's frame buffer (the 16-bit ones are even the 24-bit source image the
+program's buffer was made from). None shows a television. So the VI's scan-out is judged
+for geometry, timing and interrupts by TEST ROM behaviour and by DOC rules as unit tests;
+its filters' arithmetic is DOC (the patent) where it can be and HYPOTHESIS elsewhere, with
+MAME's picture as the only comparison.
+
+| Judge | What runs | Result |
+| --- | --- | --- |
+| krom `Interrupt/VI/InterruptVI` | waits for 60 VI interrupts by polling MI_INTERRUPT, then increments and prints a counter (TEST ROM: once a second on a console) | **PASS**: the counter steps exactly 60 fields apart; every line but the counter's identical to the picture (232 / 232) (`validation/run_krom_vi.py`) |
+| krom `CPUTest/Exceptions/VIIntr/ExceptionVIIntrDisabled` | the VI interrupt pending with IE off, then taken | **PASS** (was classified at M1: the VI interrupt) (`validation/run_krom.py --folder Exceptions`: 16 / 17, the one left ExceptionCompareDisabled, timing) |
+| krom `Interrupt/VIScrollingBGDMA16BPP320X240`, `...32BPP...` | VI_ORIGIN moved one buffer line per VI interrupt | **2 / 2**: ORIGIN advances a line (0x280 and 0x500 bytes) per field |
+| krom `FrameBuffer` (4: CPU and DMA, 16 bpp 320 x 240, 32 bpp 640 x 480) | the VI's scanned-out picture (AA_ALWAYS mode, X_SCALE 0x200 or 0x400, Y_SCALE 0x400 or 0x800) against the buffer picture | **4 / 4**: 32 bpp every pixel equal (the 640 x 480 program's even lines: one field); 16 bpp within the 5-bit quantisation of the source image (no channel off by more than 15) |
+| krom `RCP/VI/CoverageTest` (a detector comparison) | a 32-bit buffer whose alpha holds every coverage value, AA mode 0 | our picture against `CoverageTest.png` (MAME, tier 5): **2,079 of 75,840 pixels differ, 728 by more than 4 levels**; the picture differs from the unfiltered `FB.png` in 2,149 (what MAME's filter changed), ours in 2,462. By eye: the same squares and digits blended at their edges; our blend reaches one pixel further outside each square's outline. Fidelity to a detector, never a verdict |
+| VI errata (DOC) as unit tests | `tests/test_m3.py`: interlaced V_INTR odd and even (the odd field's early match, V_INTR = 0 on the even field's last line), progressive bit 0 ignored, no interrupt while TYPE is 0, the counter's values in both modes, REPLICATE + 16 bpp + X_SCALE 0x200 + H_START < 128 (64 pixels then garbage; X_SCALE 0x201 and H_START 128 clear of it), X_SCALE past the fetch budget, Y_SCALE > 0xC00, ORIGIN changed mid-frame keeping the running offset | **all pass** (22 tests with the filters' and the AI's) |
+| AI (DOC) as unit tests | the interrupt at each buffer's start, FULL/BUSY/ENABLED, the third write dropped, LENGTH's countdown and the mirrors, the delayed carry, the sample stream | **all pass**; no test ROM with an AI verdict is held (krom's Sound programs have no pictures: owed, a detector comparison of their sound against MAME or ares) |
+
+| M5 judge | What runs | Result |
+| --- | --- | --- |
+| SaveTest-N64 (`savetest.z64`, prebuilt, carries the 6102 IPL3: run only) | the cartridge probed for every save type, with none, EEPROM 4K, EEPROM 16K, SRAM 256K and FlashRAM fitted (`validation/run_savetest.py`, 60 fields each) | **5 / 5** read by eye from the pictures: none: every row NO; EEPROM 4K: "EEPROM 4KBIT YES"; EEPROM 16K: 4KBIT and 16KBIT YES (the program reports both for a 16K chip: its source); SRAM: "SRAM 256KBIT YES", the banked and contiguous larger sizes NO; FlashRAM: "FlashRAM 1MBIT YES: Matsushita MN63F81MPN" |
+| krom `Input/CPU`, `Input/RDP`, `Input/CPU2Player` | a joybus frame (FF 01 04 01 per port) by SI WR64B, read each frame by RD64B, a dot moved by the D-pad | **2 PASS, 1 classified**: InputCPU and InputRDP identical to their pictures (240 / 240 rows); InputCPU2Player 238 / 240: both dots are on line 120 where the program starts them, the picture has them on line 122 (the author's two Down presses before the capture) |
+| nemu64-test `pif_memory` | the whole base build (below) | **9 / 9** (unchanged) |
+| Joybus, paks, saves as unit tests | `tests/test_m5.py`: SI DMA busy then the interrupt, the direct write's interrupt, Info and state through a frame, no-device and timeout flags, escape bytes and the skip flag, parse on bit 0, the address checksum and CRC-8, the Controller Pak's first-command rule, bad address, the Rumble Pak, the reset combination, EEPROM 4K/16K with busy, the RTC's blocks and protect bits, SRAM by direct I/O, FlashRAM ID, erase, program and word addressing, the PIF ROM locator | **all pass** (15 tests) |
+| mimi, n64_controller_test | not run | **owed**: source only (MIT), they need a MIPS GCC and libdragon to build; no toolchain is held |
+
+What these settled: the VI's interrupt timing as a program sees it (60 per second at NTSC
+settings, polled through the MI), the VI showing the buffer where ORIGIN points with the
+scale registers' geometry, the save chips as a game's probe sees them, the controller's
+frame round trip. What they could not settle: any filter's arithmetic on a console (no
+console picture is held), the AI's timing and sound, SI and joybus timing, the paks on a
+console, the RTC.
 
 ## Whole-system detectors: ares and MAME (2026-12-07, work-queue w5-detectors)
 

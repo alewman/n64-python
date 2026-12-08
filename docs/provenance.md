@@ -145,9 +145,29 @@ public RDP implementations' source; nothing was transcribed from memory, the str
 this repository's own, and every bit-level rule above was fitted to black-box measurements
 before it was kept. This is stated so the claim is not stronger than the evidence.
 
+## What was read while writing M3 and M5 (2026-12-08, work-queue w5-console-m1)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew "Video Interface", "Video DAC", "Audio Interface", "Serial Interface", "PIF-NUS" (the RAM protocol and joybus frame sections), "Joybus Protocol", "Flash" (the pinned revisions in `reference/wiki`) | CC BY-SA 4.0 | facts: register layouts, the counter and V_INTR rules and errata, the scale registers, the AI's double buffer and delayed carry, the SI's packets and registers, the frame's parse and execution, joybus commands, checksums, FlashRAM commands and IDs; cited DOC in `vi.py`, `ai.py`, `pif.py`, `joybus.py`, `saves.py` | clean |
+| US 5,742,277, "Antialiasing of silhouette edges" (Gossett and Van Hook, Silicon Graphics), the USPTO's image PDF, OCR'd in scratch (copy outside the repository) | US patent: a public record, facts only | the VI's AA method (FIG. 11's neighbourhood, the penultimate extremes, claims 6 and 7) and the divot filter, written in this repository's own form, cited DOC in `vi.py` | clean (facts) |
+| krom's `RCP/VI/CoverageTest`, `Interrupt/VI`, `Interrupt/VIScrolling*`, `FrameBuffer/*`, `Input/*` .asm files and LIB macros (`N64_GFX.INC`'s `ScreenNTSC`, `N64_INPUT.INC`'s button constants and PIF frame) (PeterLemon/N64 7085543) | Unlicense | the programs' VI setup and checks (`validation/run_krom_vi.py`); the controller's button bit order (TEST ROM, U11) | clean |
+| SaveTest-N64 `savetest.c` (`cart_detect_save_type`) (meeq 74235925) | Unlicense | what its screen means (`validation/run_savetest.py`) | clean |
+| nemu64-test `src/tests/pif_memory/mod.rs` (9a8b9f7) | MIT | checked that the PIF RAM rules it tests are unchanged | clean (already cited) |
+| emu-tools `tools/ares/README.md`, `run.py` (`read_pif`) | MIT (ours) | the PIF locator's names and order (`pif_rom.py`) | clean |
+
+**Not opened:** any emulator's VI, AI, SI, PIF or joybus source (ares, cen64, parallel-rdp,
+MAME, angrylion, mupen64plus, gopher64, simple64, Dillon's n64), the PIF-SM5 disassembly
+the PIF-NUS page links (GenericHeroGuy/pif-sm5-rom: firmware transcription, excluded), the
+PIF ROM, CIC or IPL3 code. No detector was run this sitting: the one detector comparison
+(krom's `CoverageTest.png`, a MAME-sized picture) is a picture beside a test ROM.
+**What the writer brings:** the writer is a language model whose training may include
+emulators' VI code; nothing was transcribed from memory, and every filter rule is either
+the patent's or marked HYPOTHESIS where it is a choice.
+
 ## Author respect
 
-No fact, constant, rule or verdict in M1, M2a, M2b, M4a or M4b comes through a set-aside lineage (furrtek and his
+No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his
 lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
 docs/sources.md "set aside (author's wishes)").
 

@@ -29,7 +29,7 @@ big-endian. This module answers each by region:
   **reads at or above 0x80000000**: the RCP never answers and the CPU waits forever
   (DOC). The board raises ``Freeze``: the run is over, as on a console until a reset.
 - **PI** (0x05000000-0x1FBFFFFF, 0x1FD00000-0x7FFFFFFF): direct I/O through pi.py.
-- **PIF** (0x1FC00000-0x1FC007FF): SI, 32-bit (regfiles.py).
+- **PIF** (0x1FC00000-0x1FC007FF): the SI's direct accesses, 32-bit (pif.py, M5).
 - **DPC** (0x04100000-0x041FFFFF): the RDP's interface (rdp/interface.py, M4a); the DPS
   span-buffer test registers (0x04200000) stay storage (regfiles.py).
 
@@ -46,7 +46,8 @@ from . import rdram as rdram_mod
 from .mi import MI
 from .pi import PI
 from .rdram import Rdram
-from .regfiles import PIF_RAM_BASE, PIF_ROM_BASE, RegisterFile, SIPif
+from .pif import PIF, PIF_ROM_BASE, SI
+from .regfiles import RegisterFile
 from .sp import SPInterface
 from .vi import VI
 
@@ -79,15 +80,17 @@ class Bus:
     """The board's SysAD responder (vr4300_python.bus.SysAD). ``now`` is a callable giving
     the board time (the core's half-PClocks) for the devices' timed state."""
 
-    def __init__(self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, dpc, now) -> None:
+    def __init__(self, rdram: Rdram, mi: MI, pi: PI, sp: SPInterface, vi: VI, dpc, now,
+                 ai=None, si=None) -> None:
         self.rdram = rdram
         self.mi = mi
         self.pi = pi
         self.sp = sp
         self.vi = vi
         self.now = now
-        self.pif = SIPif()
-        self.ai = RegisterFile("AI", 8)
+        self.si = si if si is not None else SI(PIF(), rdram, mi)
+        self.pif = self.si.pif
+        self.ai = ai
         self.dpc = dpc  # the RDP's interface (rdp/interface.py, M4a)
         self.dps = RegisterFile("DPS", 4)
         self.log: list | None = None  # (kind, paddr, size, value) of non-RDRAM requests
@@ -110,13 +113,13 @@ class Bus:
         if paddr < 0x04500000:
             return self.vi.read(paddr & 0x3F, self.now())
         if paddr < 0x04600000:
-            return self.ai.read(paddr & 0x1F)
+            return self.ai.read(paddr & 0x1F, self.now())
         if paddr < 0x04700000:
             return self.pi.read(paddr & 0x3F, self.now())
         if paddr < 0x04800000:
             return self.rdram.ri.read(paddr & 0x1F)
         if paddr < 0x04900000:
-            return self.pif.si.read(paddr & 0x1F)
+            return self.si.read(paddr & 0x1F, self.now())
         raise Freeze("unmapped RCP space", paddr)
 
     def _rcp_write(self, paddr: int, word: int) -> None:
@@ -135,13 +138,13 @@ class Bus:
         elif paddr < 0x04500000:
             self.vi.write(paddr & 0x3F, word, self.now())
         elif paddr < 0x04600000:
-            self.ai.write(paddr & 0x1F, word)
+            self.ai.write(paddr & 0x1F, word, self.now())
         elif paddr < 0x04700000:
             self.pi.write(paddr & 0x3F, word, self.now())
         elif paddr < 0x04800000:
             self.rdram.ri.write(paddr & 0x1F, word)
         elif paddr < 0x04900000:
-            self.pif.si.write(paddr & 0x1F, word)
+            self.si.write(paddr & 0x1F, word, self.now())
         else:
             raise Freeze("unmapped RCP space", paddr)
 
@@ -156,9 +159,9 @@ class Bus:
             self.sp.sync(self.now())  # the RSP brought to the CPU's time (machine.py)
             return self._rcp_read(paddr & ~3), RCP_SCLOCKS
         if PIF_ROM_BASE <= paddr < 0x1FD00000:
-            if PIF_RAM_BASE <= paddr < PIF_RAM_BASE + 64:
-                return self.pif.read_ram(paddr), RCP_SCLOCKS
-            return 0, RCP_SCLOCKS  # no PIF ROM held; 0 after lockout (DOC)
+            if paddr < PIF_ROM_BASE + 0x800:
+                return self.si.direct_read(paddr, self.now()), RCP_SCLOCKS
+            return 0, RCP_SCLOCKS  # HYPOTHESIS: the window's mirrors are not decoded
         if paddr < 0x80000000:
             return self.pi.direct_read(paddr, self.now()), self.pi.direct_cost(paddr)
         raise Freeze("read above 0x80000000 (not decoded by the RCP)", paddr)
@@ -182,8 +185,8 @@ class Bus:
             self._rcp_write(paddr & ~3, word)
             return RCP_SCLOCKS
         if PIF_ROM_BASE <= paddr < 0x1FD00000:
-            if PIF_RAM_BASE <= paddr < PIF_RAM_BASE + 64:
-                self.pif.write_ram(paddr, word)
+            if paddr < PIF_ROM_BASE + 0x800:
+                self.si.direct_write(paddr, word, self.now())
             return RCP_SCLOCKS
         if paddr < 0x80000000:
             self.pi.direct_write(paddr, word, self.now())

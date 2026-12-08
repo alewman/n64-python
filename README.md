@@ -29,7 +29,7 @@ latched addresses, rows and skips, single step, the SP interrupt) and
 per RCP cycle in the board's timeline. Measured at `d8cb90d`: krom's RSPTest/CPU **14 / 14**,
 RSPTest/MEM/IMEM and both DMAAlignment-SP programs pass (all 17 match their pictures'
 verdict text); M1's judges unchanged; seeded faults 13 / 13. Decisions:
-[docs/decisions.md](docs/decisions.md). Local git only, no remote.
+[docs/decisions.md](docs/decisions.md).
 
 **M2b (2026-12-04):** rsp-python pinned at `4d69e27` (its rung 2: the COP2 moves and every
 vector load and store), the RSP's DMEM accesses through the board, and the CPU/RSP
@@ -77,6 +77,18 @@ krom 3 / 3, nemu64-test `rdp` 6 / 6, unit tests 122 / 122, M4b's seeded faults 1
 detector now agrees on 291 / 300 `plain` cases (was 300), `aa` 84 / 100, `extra` 83 / 100,
 every difference classified ([docs/status.md](docs/status.md)).
 
+**M3 and M5 (2026-12-08):** the VI (the line counter with fields, V_INTR's rules and its
+odd-field erratum, line-by-line scan-out with the scale registers, the AA filter and divot
+from SGI's patent US 5,742,277, dedither and gamma as HYPOTHESIS, the documented errata) and
+the AI (the double buffer, the interrupt at a buffer's start, the delayed carry, the sample
+stream); the SI and the PIF's joybus frame, the controller, Controller Pak, Rumble Pak,
+EEPROM 4K/16K, RTC, SRAM and FlashRAM. krom's InterruptVI, ExceptionVIIntrDisabled, both
+VI scrolling programs, the four FrameBuffer programs and two of three Input programs pass
+(the third's picture records the author's input); SaveTest-N64 detects each fitted save type
+(5 / 5); krom's CoverageTest picture is MAME's (a detector): 2,079 of 75,840 pixels differ.
+No picture of a console's VI output is held, so the filters' arithmetic is not judged on
+hardware ([docs/validation.md](docs/validation.md), "M3 and M5 results").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -89,6 +101,8 @@ python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (d
 PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py   # nemu64-test, all groups
 python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
 python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4b judges
+python3 validation/run_krom_vi.py --python .venv-pypy/bin/python  # M3 and M5 krom judges
+python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR  # M5 SaveTest-N64
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

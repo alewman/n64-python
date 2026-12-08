@@ -218,8 +218,10 @@ def test_a_sub_word_write_to_the_pi_and_rcp_takes_the_cores_whole_bus_word():
     bus = m.board.bus
     bus.write(0x10000001, 1, 0xBA, STORE, 0x56BA0000)
     assert bus.read(0x10000000, 4, LOAD)[0] == 0x56BA0000  # the pending value (DOC)
-    bus.write(0x04400005, 1, 0x78, STORE, 0x56780000)  # VI_ORIGIN by SB at lane 1
-    assert bus.read(0x04400004, 4, LOAD)[0] == 0x56780000  # the whole bus word (DOC)
+    # VI_STAGED_DATA by SB at lane 1: a register with all 32 bits writable (DOC; M3 gave
+    # VI_ORIGIN its 24-bit mask, so the M1 check moved here)
+    bus.write(0x0440003D, 1, 0x78, STORE, 0x56780000)
+    assert bus.read(0x0440003C, 4, LOAD)[0] == 0x56780000  # the whole bus word (DOC)
 
 
 def test_mi_repeat_counts_from_the_aligned_start_and_wraps_in_2_kib():
