@@ -98,6 +98,12 @@ class PI:
         self.dma_until = 0  # board time the running DMA ends at (0: none)
         self.io_until = 0  # board time the posted write's bus cycles end at
         self.io_pending: tuple[int, int] | None = None  # (address, value) being written
+        # the board's scheduler (machine.py): a DMA's end raises the PI interrupt at its
+        # time whether or not the CPU touches the PI meanwhile (DOC: the interrupt marks the
+        # end of a DMA; until 2026-12-09 it was raised only at the next PI access, so a
+        # program waiting on the interrupt alone, as libultra's PI manager does, waited
+        # forever: found running Super Mario 64 (USA))
+        self.wake = lambda when: None
 
     # -- the bus -------------------------------------------------------------------------
 
@@ -228,6 +234,7 @@ class PI:
         self.regs[DRAM_ADDR], self.regs[CART_ADDR] = dram, cart
         self.len_readback = 0x7F - misalign if (blocks == 1 and length <= 8) else 0x7F
         self.dma_until = now + cycles * HALF_PCLOCKS_PER_RCP
+        self.wake(self.dma_until)
 
     def _dma_to_cart(self, length: int, now: int) -> None:
         """PI_RD_LEN: RDRAM to the PI bus (U4: HYPOTHESIS, see the module notes)."""
@@ -249,6 +256,7 @@ class PI:
         self.regs[DRAM_ADDR], self.regs[CART_ADDR] = dram, cart
         self.len_readback = 0x7F
         self.dma_until = now + cycles * HALF_PCLOCKS_PER_RCP
+        self.wake(self.dma_until)
 
     def _fetch(self, cart: int, length: int) -> bytes:
         """``length`` (even) bytes from the PI bus; open bus within a page reads the page's

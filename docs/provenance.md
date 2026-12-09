@@ -181,6 +181,23 @@ programs only (detectors). **What the writer brings:** as for M4b's rewrite: not
 transcribed from memory; every rule fitted to black-box outputs or DOC, or marked
 HYPOTHESIS.
 
+## What was read while writing M6's fifth sitting (2026-12-09)
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| krom's `CPUTest/CPU/TIMINGNTSC/CPUTIMINGNTSC.asm`, `CPUTest/CP1/TIMINGNTSC/CP1TIMINGNTSC.asm`, `LIB/N64_GFX.INC` (ScreenNTSC), `RCP/VI/CoverageTest/CoverageTest.asm` (7085543) | Unlicense | what the timing rows measure and their check data; krom's VI register values, reused as numbers in `validation/vi_probe.py` | clean |
+| nemu64-test `src/tests/timing/` test names (9a8b9f7) | MIT | to confirm no row times an RCP register read | clean |
+| nust64 0.4.1's README and `src/rom.rs` (section layout, entry, padding) | MIT | how to give it an ELF (`vi_probe.py` writes its own minimal ELF); nust64 is run as a tool, nothing copied | clean |
+| n64brew "Video Interface" (DEDITHER_ENABLE), "ROM Header", "Clock Timing" (pinned revisions) | CC BY-SA 4.0 | facts, cited DOC | clean |
+| emu-tools `tools/ares/README.md` | MIT (ours) | how to run ares | clean |
+
+ares (v148 @ 0aafd85, via ares-n64-detector) ran as a program only, on krom's CoverageTest
+and on our own probe ROMs (`validation/vi_probe.py`: MIPS words written here, libdragon's
+open IPL3 through nust64, no Nintendo code); its pictures were read, its source was not
+opened (nor parallel-rdp's, MAME's or any emulator's VI). **What the writer brings:** every
+filter rule changed this sitting was fitted to those pictures, each named variant scored
+against them, and is tagged OBSERVED.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

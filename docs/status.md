@@ -449,6 +449,115 @@ counts: no row of the pinned test list times them (decisions.md "M6"); RCP regis
 costs (no row). CPUTIMINGNTSC and CP1TIMINGNTSC, now that the pipeline is timed, are the next
 timing judges to read closely (instructions per VI half-line against krom's pictures).
 
+## M6, fifth sitting: the RCP read time from krom's TIMINGNTSC; the VI's AA filter and dedither against ares (2026-12-09)
+
+Two changes. **bus.py**: a CPU read of RCP space answers in 10 SClocks (was 4), FITTED to
+krom's CPUTest/CPU/TIMINGNTSC and CP1/TIMINGNTSC; RCP writes, the RDRAM registers and the
+PIF keep 4 (HYPOTHESIS). **vi.py**: the AA filter's weight rounded to nearest, fewer than
+two fully covered neighbours leaving the pixel, the penultimate values taken literally
+(two neighbours swap), the line above row 0 fetched from memory, dedither on 5-bit values
+(OBSERVED: ares, by black-box probes). Choices: decisions.md "M6's fifth sitting". Cores
+unchanged (vr4300-python `5baa663`, rsp-python `8c574c0`). Measured on the tree of the
+commit recording this section, PyPy 7.3.23, `nice taskset -c 0-19,21-31`, at most 2 jobs,
+shared machine (load 18-22).
+
+**The TIMINGNTSC programs.** Each row counts iterations of `op; lw VI_V_CURRENT; sync; bne;
+addiu` while the VI's half-line counter goes from 0 to 0x200 (1,525,343 PCycles) and
+passes only on the exact count of the author's console (TEST ROM, tier 3; the console's own
+counts jitter by up to 4 between rows whose loops take the same time on any model, so an
+exact pass is not expected of any model). `run_krom.py` now reads each row's count (t0 at
+the program's COUNTWORD store) and prints it beside its check value:
+
+    python3 validation/run_krom.py --python .venv-pypy/bin/python --one TIMINGNTSC/CPUTIMINGNTSC.N64
+    python3 validation/run_krom.py --python .venv-pypy/bin/python --folder CP1 --one TIMINGNTSC/CP1TIMINGNTSC.N64
+
+| CPUTIMINGNTSC rows | Console (check data) | Before (RCP read 4) | After (RCP read 10) |
+| --- | --- | --- | --- |
+| the 36 one-cycle rows (ADD ... XORI, the shifts) | 56,091-56,095 | 84,737-84,741 (+51 %) | 56,491-56,494 (+0.71 %) |
+| MULT, MULTU | 49,986-49,988 | 72,635 (+45 %) | 50,844-50,845 (+1.7 %) |
+| DMULT, DMULTU | 46,007-46,010 | 63,553 (+38 %) | 46,221 (+0.46 %) |
+| DIV, DIVU | 24,177 | 28,246 (+17 %) | 24,211 (+0.14 %) |
+| DDIV, DDIVU | 16,108 | 17,840 (+11 %) | 16,141 (+0.20 %) |
+
+| CP1TIMINGNTSC rows | Console | Before | After |
+| --- | --- | --- | --- |
+| ABS, NEG (.S, .D), CVT.D.S | 56,092-56,095 | 84,738-84,741 (+51 %) | 56,492-56,494 (+0.71 %) |
+| CVT.S.W, CVT.D.W, CVT.S.L, CVT.D.L, CVT.S.D, DIV, MUL, SQRT (.S, .D) | 55,991-55,997 | 84,737-84,741 (+51 %) | 56,491-56,494 (+0.89 %) |
+| ADD, SUB (.S, .D) | 53,172-53,175 | 78,219-78,220 (+47 %) | 53,519 (+0.65 %) |
+| CEIL, FLOOR, ROUND, TRUNC, CVT.W, CVT.L (16 rows) | 49,984-49,988 | 72,632-72,635 (+45 %) | 50,842-50,845 (+1.7 %) |
+
+Still red, all 82 rows (0 exact, before and after): every row's count is now 0.14-1.72 %
+above the console's. In PCycles an iteration the board is 0.09-0.24 faster than the console
+on every class, 0.52 on the MULT and float-to-integer class: the instructions' own costs
+relative to the one-cycle rows agree with the core (MULT +3, DMULT +6, DIV +36, DDIV +67.5,
+ADD.fmt +1.5 PCycles against the console's +3.3, +6.0, +35.9, +67.5, +1.5), so the residue
+is the RCP read, not the core: a fraction of an SClock per read, HYPOTHESIS the VI's
+scan-out fetches (decisions.md). Not fitted further.
+
+**The VI's AA filter and dedither**, against ares by black-box probes
+(`validation/vi_probe.py`, new: a probe ROM of our own MIPS words through nust64 and
+libdragon's open IPL3, a random 32-bit buffer with 30 % partially covered pixels, 1:1
+scale; the board's VI on the same buffer at the same address; OBSERVED, tier 5):
+
+    NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... PYTHONPATH=.venv/lib/python3.14/site-packages \
+        python3 validation/vi_probe.py --out DIR --seed S [--ctrl 0x3]
+
+| Judge | Command | Before | After |
+| --- | --- | --- | --- |
+| krom CoverageTest: the board against ares (detector) | `EMU_TOOLS=... N64_PIF_DIR=... KROM_N64=... python3 validation/detector_compare.py coverage --out DIR --python .venv-pypy/bin/python` | 1,982 of 151,680 dots more than 4 apart (1,688 within 4) | **151,680 / 151,680 equal** |
+| krom CoverageTest against MAME's picture beside the ROM | `run_krom_vi.py` | 2,079 of 75,840 differ (728 by more than 4) | 469 differ, **0 by more than 4** (ares against MAME: the same 469) |
+| vi_probe, AA mode 0 (ctrl 0x3), seeds 1, 2 | above | seed 1: 109,109 / 152,960 | **147,888 / 147,888** interior dots equal, each seed (ares shows dots 8-631 and 237 rows) |
+| vi_probe, divot (0x13), AA mode 1 (0x103), seed 3 | above | not run | **147,888 / 147,888** each |
+| vi_probe, dedither with AA mode 0 (0x10003), REPLICATE (0x10303), seed 4 | above | 44,056 / 147,888 (0x10003, seed 3) | 147,884 and 147,882: the 4-6 left are row 0 beside the line above at physical 0 (memory the IPL3 left on ares, zero on the board: classified, not a rule) |
+| vi_probe, dedither with AA mode 1 (0x10103), RESAMPLE (0x10203) | above | | 44,468 and 37 / 147,888: **classified**, ares dedithers in these modes, the DOC says they give vertical streaks; the board keeps it off (decisions.md) |
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| nemu64-test base build | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | **1032 / 1040**, "Failed 8 of 4637" (unchanged) |
+| nemu64-test `timing` build | the same with `--build timing` | **26 / 26**, "Failed 0 of 1604" (unchanged) |
+| nemu64-test `cycle` build | `--build cycle` | 0 / 12 (13 values), unchanged: the core's stage-level corners |
+| Dillon's 26 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 1` | **26 / 26** |
+| krom CPUTest/CPU, CP0 | `run_krom.py --jobs 1`, `--folder CP0` | **44 / 45** (44 / 44 verdict text; CPUTIMINGNTSC above), **2 / 2** |
+| krom CPUTest/Exceptions, CP1 | `--folder Exceptions`, `--folder CP1` | **17 / 17**; **45 / 46** (45 / 45 verdict text; CP1TIMINGNTSC above) |
+| krom RSPTest | `run_krom_rsp.py --jobs 1` | **48 PASS, 7 classified** (unchanged) |
+| krom RDPTest + XBUS | `run_krom_rdp.py --jobs 1` | **3 / 3** (rows as before) |
+| krom VI/Input | `run_krom_vi.py --jobs 1` | **9 PASS, 1 classified** (unchanged); CoverageTest above |
+| krom Sound | `KROM_N64=reference/src/krom-n64 run_krom_sound.py --fields 60 --jobs 1` | MONO-16 **22,078 / 22,078**, STEREO-16 **44,178 / 44,178** (unchanged) |
+| SaveTest-N64 | `run_savetest.py --fields 60 --jobs 1` | **5 / 5** detected as fitted (by eye) |
+| n64_pi_dma_test dumps | `EMU_TOOLS_GPL=... .venv/bin/python validation/pi_dma_dumps.py --timing` | **24,512 / 24,512**; timing **24,509 / 24,512** (unchanged) |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **178 passed**, CPython 3.14.4 and PyPy (173 + 5: the RCP read time, the PI interrupt on time, three VI rules) |
+| Seeded faults | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 54` | **10 / 10 caught** (54-57 again, bus.py changed; 58-63 new: the RCP read time, the AA rounding, one neighbour enough, no line above row 0, 8-bit dedither, the PI interrupt only at a PI access; each by the unit tests). All 63 run: **63 / 63 caught** (`EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python`, the PI DMA dumps included) |
+
+**A commercial cartridge reaches its title screen (goal 4).** Super Mario 64 (USA) on the
+board (`validation/run_cart.py`, new; `NO_INTRO_DIR`, read in memory) idled before its
+first picture: the PI raised its DMA interrupt only at the next PI register access, and
+libultra's PI manager waits on the interrupt alone. With the PI's DMA end on the board's
+timeline (pi.py `wake`, machine.py `Board.timed`; decisions.md) it boots through the
+cartridge's IPL3 and draws the Nintendo logo, the black interval and the title screen
+(Mario's head over the tiled background, "PRESS START") in 600 fields, 577 M instructions,
+about 20 minutes under PyPy. Matched against ares (frames 20-700, every 20;
+`detectors.match_picture`, OBSERVED, tier 5):
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Super Mario 64 (USA)" --fields 600 --every 30 --out DIR
+
+| Board field | ares frame | Dots equal / within 4 / more than 4 (of 151,680) | Reading |
+| --- | --- | --- | --- |
+| 90-180 (the logo) | 320 | 21,850 / 128,728 / 1,102 | the same picture; half the dots one level apart: ares adds gamma-dither noise with gamma off, the board does not (decisions.md) |
+| 480 (the title screen) | 700 | 13,631 / 113,009 / 25,040 | the same scene; the head animates, so frames match only roughly (ares sampled every 20); the board's head shows dark speckles inside its surfaces that ares does not: a lead for the RDP (Z or coverage on 1/2-cycle triangles; cf. the classified depth-test differences of the clean-room M4b) |
+
+No controller input was given, so nothing past the title screen is reached; no audio was
+compared.
+
+M6's remaining parts, the judges they lack (goal 3 of this sitting): **SP DMA, SI DMA, AI
+DMA durations** and **the RSP's and RDP's cycle counts** have no row in nemu64-test 9a8b9f7's
+lists (its `rsp_timing` times only the DPC clock against Count; its `timing` group times the
+CPU, the caches and RDRAM reads), and none of krom's programs we hold prints a duration for
+them; the PI's DMA is already judged by the n64_pi_dma_test dumps. Nothing was fitted:
+what would settle each is a console probe timing a DMA of several lengths against Count
+(SP, SI, AI) and an RSP loop and an RDP primitive against DPC_CLOCK; rsp-python rung 6 owns
+the RSP's pipeline.
+
 ## Environment
 
 ```sh
@@ -458,7 +567,7 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 # or DILLON_N64_TESTS / KROM_N64
 ```
 
-The cores: vr4300-python pinned at `5baa663` (its rung 5: the pipeline's time, and its
+The cores (unchanged in the fifth sitting): vr4300-python pinned at `5baa663` (its rung 5: the pipeline's time, and its
 decision 61, an uncached read with a miss's stall; 2026-12-08, M6);
 rsp-python pinned at `8c574c033a56a9948d306d1c3af3480334710287` (rungs 1-5: the scalar unit
 and the whole vector unit; M2d).
@@ -508,9 +617,9 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   buffers and atomic_prim; the six detector cases (rdp.md); nemu64-test's filled-triangle
   colour model (the ROM's, not ours: rdp.md). tex_sampling_rom and libdragon's rdpq tests
   stay owed (an open MIPS build). M4b's choices as in decisions.md.
-- The VI's AA filter: ares and MAME agree on CoverageTest, the board differs (1,982 of
-  151,680 dots more than 4 levels): HYPOTHESIS arithmetic to re-fit against the detectors by
-  black-box probes (no console picture is held).
+- The VI's AA filter (done 2026-12-09): re-fitted to ares by black-box probes, CoverageTest
+  identical to ares; OBSERVED, no console picture held. Open: gamma dither with gamma off,
+  dedither in AA modes 1 and 2 (DOC's streaks unmodelled), the x < 0 neighbours.
 - M6 (2026-12-08, fourth sitting): the Timing build passes 26 / 26 with vr4300-python rung 5
   and the board's fitted RDRAM read time; open: the VI's share is a fitted constant, not a
   model of its fetches; RCP register, RDRAM write and PI direct costs stay HYPOTHESIS; DMA
@@ -525,7 +634,19 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-08's fourth sitting):** CPUTIMINGNTSC and
+**The next sitting's first step (from 2026-12-09's fifth sitting):** the dark speckles in
+Super Mario 64's title-screen head (validation/run_cart.py, field 480, against ares): find
+the RDP rule behind them (Z or coverage on 1/2-cycle triangles; the clean-room M4b's
+classified depth-test differences are the first suspects), by black-box probes of
+parallel-rdp as M4b's rewrite did; then more carts toward play (a controller script for
+"press start"), each matched to ares. Still open from the earlier steps: the TIMINGNTSC
+residue (0.1-0.5 PCycles an iteration: the VI's fetches in time), gamma dither with gamma
+off (ares and the DOC differ from krom's note), DMA durations and RSP/RDP cycle counts
+(no judge: console probes needed), rsp-python rung 6. Done in the fifth sitting: the RCP
+read time from krom's TIMINGNTSC, the VI's AA filter and dedither against ares, the PI's
+DMA interrupt on time, Super Mario 64 to its title screen (section "M6, fifth sitting").
+
+Earlier first step (from 2026-12-08's fourth sitting, done 2026-12-09): CPUTIMINGNTSC and
 CP1TIMINGNTSC against krom's pictures now that the core's pipeline and the RDRAM reads are
 timed (both still all red: read the counts they print); then the VI's AA filter (below) and
 M6's remaining parts, DMA durations and RSP/RDP cycle counts, which need judges the pinned

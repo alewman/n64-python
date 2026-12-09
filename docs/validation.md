@@ -362,3 +362,19 @@ offset-4 value waits for a Compare value already passed, so the run cannot reach
 4 (the caches) and the Random register's step, both upstream in the core with its gate.
 `rsp_timing`'s two clock rows (DPC_CLOCK at 4/3 of Count; 24 bits, read-only) are restated
 in tests/test_m6.py and pass.
+
+## M6, fifth sitting (2026-12-09)
+
+- `validation/run_krom.py` reads the TIMINGNTSC programs' counts (t0 at each COUNTWORD
+  store) and prints them beside the check data: the timing judge for RCP register reads.
+- `validation/vi_probe.py`: black-box probes of the VI's filters. A probe ROM of our own
+  MIPS words (no assembler) in a minimal ELF, made a ROM by nust64 0.4.1 (MIT) with
+  libdragon's open IPL3 (Unlicense): no Nintendo code. It points the VI at a random 32-bit
+  buffer (640 x 240, 1:1 scale, a share of partially covered pixels) and loops; ares shows
+  it, the board's `VI.line_pixels` filters the same buffer at the same address, and the
+  interior dots (ares shows dots 8-631 and 237 rows) are compared. `NUST64` names the
+  binary (built as for nemu64-test above).
+- `validation/run_cart.py`: a commercial cartridge from `NO_INTRO_DIR` on the board, its VI
+  pictures saved; matched against ares with `detectors.match_picture`.
+
+Results: docs/status.md, "M6, fifth sitting".

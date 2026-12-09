@@ -221,7 +221,41 @@ def test_aa_filter_follows_the_patent():
     line = vi.line_pixels(8, 1 << 10)
     # neighbours (cvg 7): (0,0,0) x4 and (100,100,100) x2; red: sorted 0,0,0,0,100,100 ->
     # pmin 0, pmax 100; bg = max(255,100) + min(255,0) - 255 = 0; out = 255 + (0-255)*4/8
-    assert tuple(line[12:15]) == (127, 50, 50)
+    # rounded to nearest: (-1020 + 4) >> 3 = -127 (OBSERVED rounding, vi.py)
+    assert tuple(line[12:15]) == (128, 50, 50)
+
+
+def test_aa_two_neighbours_swap_and_one_leaves_the_pixel():
+    """OBSERVED (ares, vi.py _antialias): with two fully covered neighbours the
+    "penultimate" values are the other's (second smallest = the larger); with one, none."""
+    m, vi = vi_on()
+    for y in range(3):
+        for x in range(8):
+            put32(m, x, y, (0, 0, 0), cvg=0)  # partial everywhere: no neighbours
+    put32(m, 4, 1, (100, 100, 100), cvg=3)
+    put32(m, 2, 1, (40, 40, 40))
+    scan_setup(m, vi, 3 | (vi_mod.AA_ALWAYS << 8), x_scale=0x400)
+    assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (100, 100, 100)  # one neighbour
+    put32(m, 6, 1, (200, 200, 200))
+    # sorted 40, 200: pmin 200, pmax 40; bg = max(100, 40) + min(100, 200) - 100 = 100
+    assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (100, 100, 100)
+    put32(m, 4, 1, (20, 20, 20), cvg=3)
+    # bg = max(20, 40) + min(20, 200) - 20 = 40; 20 + (20 * 4 + 4) >> 3 = 30
+    assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (30, 30, 30)
+
+
+def test_the_line_above_the_first_is_the_memory_before_the_origin():
+    """OBSERVED (ares): row 0's neighbours above come from VI_ORIGIN - one line."""
+    m, vi = vi_on()
+    for x in range(8):
+        put32(m, x, 0, (0, 0, 0), cvg=0)
+        put32(m, x, 1, (0, 0, 0), cvg=0)
+    put32(m, 4, 0, (100, 100, 100), cvg=3)
+    put32(m, 3, -1, (40, 40, 40))  # the line before the buffer
+    put32(m, 5, -1, (40, 40, 40))
+    scan_setup(m, vi, 3 | (vi_mod.AA_ALWAYS << 8), x_scale=0x400)
+    # bg = max(100, 40) + min(100, 40) - 100 = 40; 100 + (-60 * 4 + 4) >> 3 = 100 - 30
+    assert vi.line_pixels(8, 0)[12] == 70
 
 
 def test_divot_takes_the_median_of_three_next_to_an_edge_only():
@@ -351,3 +385,16 @@ def test_ai_sends_the_samples_it_played():
     ai.write(4, 8, 0)
     ai.update(buffer_units(ai, 8) + 1)
     assert ai.samples == [(32767, -32768), (1, 2)]
+
+
+def test_dedither_compares_five_bit_values_in_32_bit_buffers():
+    """OBSERVED (ares, vi.py _dedither): a 32-bit component is taken as its top five bits:
+    centre 45 (5) with eight neighbours at 176 (22) gives 8 x 5 + 8 = 48, and neighbours
+    at 47 (also 5) count as equal: 40."""
+    m, vi = vi_on()
+    for y in range(3):
+        for x in range(8):
+            put32(m, x, y, (176, 47, 0))
+    put32(m, 4, 1, (45, 45, 45))
+    scan_setup(m, vi, 3 | (vi_mod.AA_ALWAYS << 8) | vi_mod.DEDITHER, x_scale=0x400)
+    assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (48, 40, 32)

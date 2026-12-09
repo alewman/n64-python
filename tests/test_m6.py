@@ -84,3 +84,31 @@ def test_the_vis_share_of_rdram_while_it_scans_out():
     assert bus.read(0x00200040, 4, 1)[1] == 17
     assert bus.block_read(0x00200040, 4, 1)[1] == 23 + 1
     assert bus.block_read(0x00100040, 4, 1)[1] == 23 + 1
+
+
+def test_rcp_register_read_time():
+    """FITTED (bus.py RCP_READ_SCLOCKS; status.md "M6, fifth sitting") to krom's
+    CPUTest/CPU/TIMINGNTSC and CP1/TIMINGNTSC: a CPU read of RCP space answers in 10
+    SClocks; writes there, the RDRAM registers and the PIF keep 4 (HYPOTHESIS)."""
+    bus = N64().board.bus
+    assert bus.read(0x04400010, 4, 1)[1] == 10  # VI_V_CURRENT, the measured register
+    assert bus.read(0x04300004, 4, 1)[1] == 10  # MI_VERSION: the same rule (HYPOTHESIS)
+    assert bus.write(VI_ORIGIN, 4, 0x00100000, 2) == 4
+    assert bus.read(0x1FC007FC, 4, 1)[1] == 4
+
+
+def test_pi_dma_interrupt_raised_on_time_without_a_pi_access():
+    """DOC (the PI interrupt marks a DMA's end): the board raises it when the DMA ends,
+    not at the next PI access (a program waiting on the interrupt alone, as Super Mario 64
+    does, never touches the PI meanwhile)."""
+    from n64_python import Cartridge
+
+    m = _machine_on_nops()
+    m.insert(Cartridge(b"\x80\x37\x12\x40" + bytes(0xFFC) + bytes(range(256)) * 16))
+    bus = m.board.bus
+    bus.write(0x04600000, 4, 0x00200000, 2)  # PI_DRAM_ADDR
+    bus.write(0x04600004, 4, 0x10001000, 2)  # PI_CART_ADDR
+    bus.write(0x0460000C, 4, 0xFFF, 2)  # PI_WR_LEN: 4 KiB
+    assert not m.board.mi.interrupt & 0x10
+    m.run(20_000)
+    assert m.board.mi.interrupt & 0x10

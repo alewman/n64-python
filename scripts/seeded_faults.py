@@ -390,6 +390,43 @@ FAULTS = [
         "        if not vi[vi_mod.CTRL] & vi_mod.TYPE_MASK:\n            return 0\n",
         "",
     ),
+    (
+        "M6 (fifth sitting): an RCP read at the old placeholder time",
+        "bus.py",
+        "RCP_READ_SCLOCKS = 10\n",
+        "RCP_READ_SCLOCKS = 4\n",
+    ),
+    (
+        "VI AA: the weight rounded down",
+        "vi.py",
+        "        value = f + (((bg - f) * (7 - cvg) + 4) >> 3)\n",
+        "        value = f + (((bg - f) * (7 - cvg)) >> 3)\n",
+    ),
+    (
+        "VI AA: one fully covered neighbour enough",
+        "vi.py",
+        "    if len(neighbours) < 2:\n",
+        "    if len(neighbours) < 1:\n",
+    ),
+    (
+        "VI: no line above the first row",
+        "vi.py",
+        "            above = self._fetch_row(origin, width, kind, row - 1, span)\n",
+        "            above = self._fetch_row(origin, width, kind, row - 1, span) if row else None\n",
+    ),
+    (
+        "VI dedither: 8-bit comparisons",
+        "vi.py",
+        "        value = centre[c] >> 3\n",
+        "        value = centre[c] >> 0\n",
+    ),
+    (
+        "PI: the DMA's interrupt only at the next PI access",
+        "machine.py",
+        "        if pi.dma_until and now >= pi.dma_until:  # the PI DMA's end and its interrupt\n"
+        "            pi.update(now)\n",
+        "",
+    ),
 ]
 
 

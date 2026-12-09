@@ -37,8 +37,9 @@ Time: each request returns how many SClocks (= RCP cycles, 62.5 MHz) the CPU wai
 M6 fitted RDRAM reads (17 SClocks to the first word, 2 per further word, and the VI's
 share while it scans out) to nemu64-test's timing rows, with vr4300-python's stall around
 every uncached read and line fill (its decision 61): FITTED, constants below. Still
-HYPOTHESIS: RCP register access 4 SClocks (the wiki's unattributed "5-6 PClocks", U2),
-RDRAM writes 8 (U1), PI direct reads per pi.py, SI 4: no row of the pinned list measures
+An RCP-space read takes 10 SClocks, FITTED to krom's TIMINGNTSC programs (M6, fifth
+sitting). Still HYPOTHESIS: RCP register writes 4 SClocks (the wiki's unattributed "5-6
+PClocks", U2), RDRAM writes 8 (U1), PI direct reads per pi.py, SI 4: no row of the pinned list measures
 them. MAME (the rung-1 detector) counts one cycle an instruction.
 """
 
@@ -54,7 +55,23 @@ from .regfiles import RegisterFile
 from .sp import SPInterface
 from .vi import VI
 
-RCP_SCLOCKS = 4  # HYPOTHESIS (U2)
+RCP_SCLOCKS = 4  # HYPOTHESIS (U2): RCP register writes, RDRAM-register and PIF accesses
+#: A CPU read of RCP space (0x04000000-0x04FFFFFF: SP memory and registers, the DPC, MI,
+#: VI, AI, PI, RI and SI registers): SClocks from the request to the word, inside
+#: vr4300-python decision 61's stall (1 + 5 + the SClock wait + 1.5 x 10 + 1 PCycles).
+#: FITTED (M6, 2026-12-09) to krom's CPUTest/CPU/TIMINGNTSC and CP1/TIMINGNTSC (TEST ROM,
+#: tier 3: their check data are the author's console counts): each row counts iterations
+#: of ``op; lw VI_V_CURRENT; sync; bne; addiu`` while the VI's half-line counter goes
+#: from 0 to 0x200 (1,525,343 PCycles). The console's 56,091-56,095 for one-cycle ops
+#: give 27.19 PCycles an iteration; 10 SClocks gives 27.0 (count 56,492-56,494: 0.7 %
+#: high), 11 gives 28.5 (53,519: 4.6 % low), 4 (the wiki's unattributed "5-6 PClocks",
+#: used until then) 18.0 (84,738). Every row of both programs is left 0.09-0.24 PCycles
+#: an iteration faster than the console (MULT and the FPU's float-to-integer rows 0.52),
+#: a residue a whole-SClock constant cannot give: HYPOTHESIS that it is the read waiting
+#: now and then for the VI's scan-out fetches (the window is mostly active lines), which
+#: a model of the VI's DMA would settle; status.md "M6, fifth sitting". Only VI_V_CURRENT
+#: is measured; the other RCP registers and SP memory taking the same time is HYPOTHESIS.
+RCP_READ_SCLOCKS = 10
 #: RDRAM reads: SClocks from the request to the first word, and per further word of a
 #: block. FITTED (M6, with vr4300-python decision 61's stall around every uncached read and
 #: line fill) to nemu64-test 9a8b9f7 timing ``LoadFromUncachedVIDisabled`` (an uncached LW:
@@ -181,7 +198,7 @@ class Bus:
             return self.rdram.read_register(paddr & ~3, upper), RCP_SCLOCKS
         if paddr < 0x05000000:
             self.sp.sync(self.now())  # the RSP brought to the CPU's time (machine.py)
-            return self._rcp_read(paddr & ~3), RCP_SCLOCKS
+            return self._rcp_read(paddr & ~3), RCP_READ_SCLOCKS
         if PIF_ROM_BASE <= paddr < 0x1FD00000:
             if paddr < PIF_ROM_BASE + 0x800:
                 return self.si.direct_read(paddr, self.now()), RCP_SCLOCKS

@@ -67,6 +67,7 @@ class Board:
         self.sp.dpc = self.rdp  # the RSP's c8-c15 (DOC: RSP Interface)
         self.next_event = 1 << 62
         self.vi.wake = self.ai.wake = self.si.wake = self.rdp.wake = self._wake
+        self.pi.wake = self._wake
 
     def _wake(self, when: int) -> None:
         """A part scheduled something: the run loop looks again by ``when``."""
@@ -75,10 +76,12 @@ class Board:
 
     def timed(self, now: int) -> None:
         """Bring the parts that act on their own clocks (the VI's lines, the AI's buffers,
-        the SI's transfers) to ``now`` and note when the next of them is due (M3, M5). The
-        run loop calls it when the CPU's time passes ``next_event``; every register access
+        the SI's transfers, the PI's DMA end) to ``now`` and note when the next of them is
+        due (M3, M5; the PI since 2026-12-09). The run loop calls it when the CPU's time passes ``next_event``; every register access
         also brings its part up to time first."""
-        vi, ai, si, rdp = self.vi, self.ai, self.si, self.rdp
+        vi, ai, si, rdp, pi = self.vi, self.ai, self.si, self.rdp, self.pi
+        if pi.dma_until and now >= pi.dma_until:  # the PI DMA's end and its interrupt
+            pi.update(now)
         if now >= vi.next_event:
             vi.update(now)
         if now >= ai.next_event:
@@ -87,7 +90,8 @@ class Board:
             si.update(now)
         if now >= rdp.next_event:  # the RDP's SYNC_FULLs (M4c)
             rdp.update(now)
-        self.next_event = min(vi.next_event, ai.next_event, si.next_event, rdp.next_event)
+        self.next_event = min(vi.next_event, ai.next_event, si.next_event, rdp.next_event,
+                              pi.dma_until or 1 << 62)
 
 
 class N64:

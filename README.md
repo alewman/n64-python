@@ -101,6 +101,13 @@ and the board's RDRAM read time fitted to nemu64-test's timing rows, nemu64-test
 build passes 26 / 26 (1604 values); DMA durations and the RSP's and RDP's cycle counts are
 still owed ([docs/status.md](docs/status.md), "M6").
 
+**M6, fifth sitting (2026-12-09):** RCP register reads take 10 SClocks, fitted to krom's
+CPUTIMINGNTSC and CP1TIMINGNTSC (their counts now 0.1-1.7 % from the author's console, were
+up to 51 %); the VI's AA filter and dedither re-fitted to ares by black-box probes (krom's
+CoverageTest now identical to ares dot for dot); the PI's DMA interrupt on the board's
+timeline, after which **Super Mario 64 (USA) boots to its title screen** on the board
+([docs/status.md](docs/status.md), "M6, fifth sitting").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

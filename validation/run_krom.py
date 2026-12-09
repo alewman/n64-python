@@ -126,6 +126,32 @@ def _final_loop(rom: bytes, entry: int) -> int:
     raise SystemExit("no final loop found")
 
 
+#: ``sw t0,0(t1)``: the TIMINGNTSC programs' store of each row's count to COUNTWORD.
+COUNT_STORE = 0xAD280000
+
+
+def timing_rows(path, rom: bytes, entry: int) -> tuple[list[tuple[str, int]], set[int]]:
+    """The TIMINGNTSC programs (CPU, CP1): each row's name and check count from the .asm
+    beside the ROM (``NAMEWAITEND:`` loops in order, ``NAMECOUNT: dw $....``), and the
+    addresses of the COUNTWORD stores, where the runner reads each row's count from t0.
+    Each row counts iterations of ``op; lw VI_V_CURRENT; sync; bne; addiu`` while the VI's
+    half-line counter goes from 0 to 0x200; the check data are the author's console's
+    counts (TEST ROM, tier 3), which jitter by up to 4 between rows whose loops take the
+    same time on any model (ADD 0xDB1C, ADDU 0xDB1B, DADDU 0xDB1F)."""
+    import re
+
+    asm = path.with_suffix(".asm").read_text()
+    expected = dict(re.findall(r"^(\w+)COUNT:\s*\n\s*dw \$([0-9A-Fa-f]+)", asm, re.M))
+    names = re.findall(r"^  (\w+?)WAITEND:", asm, re.M)
+    base = entry & 0xFFFFFFFF
+    stores = {
+        base + offset - 0x1000
+        for offset in range(0x1000, min(len(rom), 0x101000), 4)
+        if int.from_bytes(rom[offset : offset + 4], "big") == COUNT_STORE
+    }
+    return [(name, int(expected[name], 16)) for name in names], stores
+
+
 def result_column(rows: list[bytes], x0: int = 512) -> list[bytes]:
     """The result column (x >= 512, below the header line) as its sequence of distinct
     lines: runs of identical lines collapsed, blank lines at the end dropped. Two screens
@@ -170,9 +196,15 @@ def one(
     loop = final_loop(cart.rom, cart.header.entry)
     # COP0Register draws its screen inside the loop: stop at the loop's second arrival
     arrivals = [2 if rel.startswith("COP0Register") else 1]
+    rows_expected, stores, counts = [], set(), []
+    if "TIMINGNTSC" in rel:
+        rows_expected, stores = timing_rows(path, cart.rom, cart.header.entry)
 
     def at_loop(m) -> bool:
-        if (m.cpu.pc & 0xFFFFFFFF) == loop:
+        pc = m.cpu.pc & 0xFFFFFFFF
+        if pc in stores:
+            counts.append(m.cpu.gpr[8] & 0xFFFFFFFF)
+        if pc == loop:
             arrivals[0] -= 1
         return arrivals[0] == 0
 
@@ -225,7 +257,24 @@ def one(
             text += " (table: whole screen)"
         if not same_text:
             text = text.replace(f"{rel} {verdict}", f"{rel} FAIL")
-    return text + f" ({machine.instructions} instructions)"
+    text += f" ({machine.instructions} instructions)"
+    if rows_expected:
+        # the counts beside the check data, one line a row (the last line stays the
+        # verdict, which the parallel runner reads), and their spread in the verdict line
+        lines, deviations = [], []
+        for (name, want), got in zip(rows_expected, counts):
+            deviations.append((got - want) / want * 100)
+            lines.append(
+                f"  {name:8s} {got:6d} (0x{got:04X}) check {want:6d} (0x{want:04X})"
+                f" {got - want:+6d} {deviations[-1]:+6.2f} %"
+            )
+        exact = sum(got == want for (_, want), got in zip(rows_expected, counts))
+        text += (
+            f"; counts {len(counts)} / {len(rows_expected)} read, {exact} exact,"
+            f" deviation {min(deviations):+.2f} % to {max(deviations):+.2f} %"
+        )
+        text = "\n".join(lines + [text])
+    return text
 
 
 def main() -> int:

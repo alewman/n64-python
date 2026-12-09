@@ -364,13 +364,13 @@ class VI:
         colours, cvgs = [], []
         if kind == 3:
             base = origin + 4 * width * row
-            raw = rdram.dump(base & 0xFFFFFF, 4 * span)
+            raw = _dump_wrapped(rdram, base, 4 * span)
             for x in range(span):
                 colours.append((raw[4 * x], raw[4 * x + 1], raw[4 * x + 2]))
                 cvgs.append(raw[4 * x + 3] >> 5)  # the alpha's top 3 bits (DOC; as rdp/)
         else:
             base = origin + 2 * width * row
-            raw = rdram.dump(base & 0xFFFFFF, 2 * span)
+            raw = _dump_wrapped(rdram, base, 2 * span)
             hidden = rdram.read_hidden
             for x in range(span):
                 pixel = (raw[2 * x] << 8) | raw[2 * x + 1]
@@ -393,7 +393,10 @@ class VI:
             return colours
         above = below = None
         if aa or dedither:
-            above = self._fetch_row(origin, width, kind, row - 1, span) if row > 0 else None
+            # the line above the first is the memory before VI_ORIGIN, fetched like any
+            # other (OBSERVED: ares reads it there, a probe's row 0 beside its own code;
+            # 24-bit wrap: HYPOTHESIS, as VI_ORIGIN's width)
+            above = self._fetch_row(origin, width, kind, row - 1, span)
             below = self._fetch_row(origin, width, kind, row + 1, span)
         result = list(colours)
         for x in range(span):
@@ -420,6 +423,16 @@ class VI:
         return self.last_picture
 
 
+def _dump_wrapped(rdram, base: int, length: int) -> bytes:
+    """``length`` bytes from ``base`` in the VI's 24-bit address space, wrapping at 16 MiB
+    (HYPOTHESIS, as VI_ORIGIN's width: reached only by the line above a buffer at the
+    bottom of memory)."""
+    base &= 0xFFFFFF
+    first = min(length, 0x1000000 - base)
+    raw = rdram.dump(base, first)
+    return raw + rdram.dump(0, length - first) if first < length else raw
+
+
 def _lerp2(a: int, b: int, c: int, d: int, xf: int, yf: int) -> int:
     """Bilinear between four pixels with 5-bit fractions (HYPOTHESIS: the widths and the
     rounding; the resampler's existence and its 2.10 steps are DOC)."""
@@ -432,10 +445,20 @@ def _antialias(x, colours, cvgs, above, below, cvg):
     """US 5,742,277 (DOC, tier 2): the six neighbours of FIG. 11 at (x - 1, y - 1),
     (x + 1, y - 1), (x - 2, y), (x + 2, y), (x - 1, y + 1), (x + 1, y + 1); the partially
     covered rejected; per component the penultimate maximum and minimum; the background
-    max(fg, pmax) + min(fg, pmin) - fg; the output fg + (bg - fg) x (1 - coverage). The
-    coverage value c means (c + 1) / 8 covered (7 full), the weights in eighths, rounded
-    down, and fewer than three neighbours left: HYPOTHESIS (with none left the pixel stays;
-    with one or two their own maximum and minimum)."""
+    max(fg, pmax) + min(fg, pmin) - fg; the output fg + (bg - fg) x (1 - coverage).
+
+    The arithmetic the patent leaves open, OBSERVED (ares v148 @ 0aafd85, via
+    ares-n64-detector 0.1.0; tier 5) by black-box probes, 2026-12-09 (status.md "M6, fifth
+    sitting"; validation/vi_probe.py and krom's CoverageTest, every dot of both identical
+    to ares after this rule): the coverage value c means (c + 1) / 8 covered (7 full); the
+    weight (7 - c) / 8 rounded to nearest, ((bg - fg) x (7 - c) + 4) >> 3 (rounding down
+    left 828 of CoverageTest's 7,931 edge pixels 1 off); fewer than two fully covered
+    neighbours leave the pixel as it is (one neighbour's own value as the background left
+    728 pixels far off); with two or more, "penultimate" taken literally, the second
+    smallest and second largest of the sorted values, so with exactly two the two swap
+    (their own minimum and maximum left 2,542 of 44,229 of a random probe's edge pixels
+    apart). That the console does this is HYPOTHESIS until a console picture judges it;
+    MAME 0.285 agrees with ares on CoverageTest (status.md, M4c)."""
     neighbours = []
     span = len(colours)
     for row, dx in ((above, -1), (above, 1), (None, -2), (None, 2), (below, -1), (below, 1)):
@@ -448,45 +471,46 @@ def _antialias(x, colours, cvgs, above, below, cvg):
         elif row[1][nx] == 7:
             neighbours.append(row[0][nx])
     fg = colours[x]
-    if not neighbours:
+    if len(neighbours) < 2:
         return fg
     out = []
     for c in range(3):
         values = sorted(n[c] for n in neighbours)
-        if len(values) >= 3:
-            pmin, pmax = values[1], values[-2]
-        else:
-            pmin, pmax = values[0], values[-1]
+        pmin, pmax = values[1], values[-2]  # with two values these swap (OBSERVED, above)
         f = fg[c]
         bg = max(f, pmax) + min(f, pmin) - f
-        value = f + ((bg - f) * (7 - cvg) >> 3)
+        value = f + (((bg - f) * (7 - cvg) + 4) >> 3)
         out.append(min(max(value, 0), 255))
     return tuple(out)
 
 
 def _dedither(x, colours, above, below):
     """Dedither on a fully covered pixel: "looks at the 8 neighbors around each pixel and
-    performs an error correction" (DOC). The arithmetic is HYPOTHESIS: per component, the
-    5-bit centre c restored as 8c plus the count of neighbours above c less the count below
-    (so a magic-square dither of a flat colour c + f, f in eighths, comes back as 8c + 8f),
-    clamped to 0-255."""
+    performs an error correction" (DOC). Per component, on 5-bit values (an 8-bit
+    component's top five bits): the centre c restored as 8c plus the count of neighbours
+    above c less the count below (so a magic-square dither of a flat colour c + f, f in
+    eighths, comes back as 8c + 8f), clamped to 0-255; the neighbours' coverage is not
+    looked at. HYPOTHESIS for 16-bit buffers until 2026-12-09; then OBSERVED (ares v148 @
+    0aafd85, via ares-n64-detector 0.1.0) on a 32-bit probe: every one of 102,303 fully
+    covered pixels identical, where the 8-bit comparison used until then matched 60
+    (validation/vi_probe.py --ctrl 0x10003; status.md "M6, fifth sitting")."""
     span = len(colours)
     centre = colours[x]
     out = []
     for c in range(3):
-        value = centre[c]
+        value = centre[c] >> 3
         high = low = 0
         for row in (above, None, below):
             for dx in (-1, 0, 1):
                 nx = x + dx
                 if (row is None and dx == 0) or not 0 <= nx < span:
                     continue
-                n = (row[0] if row is not None else colours)[nx][c]
+                n = (row[0] if row is not None else colours)[nx][c] >> 3
                 if n > value:
                     high += 1
                 elif n < value:
                     low += 1
-        out.append(min(max(value + high - low, 0), 255))
+        out.append(min(max((value << 3) + high - low, 0), 255))
     return tuple(out)
 
 
