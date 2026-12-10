@@ -198,6 +198,19 @@ opened (nor parallel-rdp's, MAME's or any emulator's VI). **What the writer brin
 filter rule changed this sitting was fitted to those pictures, each named variant scored
 against them, and is tagged OBSERVED.
 
+### M6, sixth sitting (2026-12-10)
+
+ares again ran as a program only, now on `validation/rdp_probe.py`'s probe ROMs (our MIPS
+words and RDP command lists, libdragon's open IPL3 through nust64 0.4.1, installed with
+`cargo install --locked` into a scratch folder) and on Super Mario 64, Mario Kart 64,
+Star Fox 64 and Banjo-Kazooie (USA) from `NO_INTRO_DIR`, read in place; its pictures were
+read, its source (and paraLLEl-RDP's) was not opened. Game code was not decoded. **What
+the writer brings:** the candidate rules tried for the coverage write and the blend test
+were the documented clamp, the wrap the code had, and "the pixel's own coverage less one";
+the last is a rule the writer has met in emulator code before (general background, not
+opened this sitting, nothing transcribed). It was kept only because the probes chose it:
+every rule is scored against ares's pictures and tagged OBSERVED.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

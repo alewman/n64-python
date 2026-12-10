@@ -558,6 +558,92 @@ what would settle each is a console probe timing a DMA of several lengths agains
 (SP, SI, AI) and an RSP loop and an RDP primitive against DPC_CLOCK; rsp-python rung 6 owns
 the RSP's pipeline.
 
+## M6, sixth sitting: Super Mario 64's speckles (the RDP's coverage write and blend test against ares); a controller script; more cartridges (2026-12-10)
+
+Cores unchanged (vr4300-python `5baa663`, rsp-python `8c574c0`). Measured on the tree of
+the commit recording this section, PyPy 7.3.23, `nice taskset -c 0-19,21-31`, at most 2
+heavy jobs, shared machine.
+
+**The speckles (goal 1).** Recorded per pixel on the board (a scratch hook), the dark dots
+inside the title screen's head were edge pixels between two of its triangles left showing
+the background: the background, drawn fully covered and not blended in clamp mode, wrote
+(8 + memory coverage) & 7, so kept the stale coverage of the buffer's last frame, and the
+head's shared edges then overflowed and failed the depth test or blended toward it.
+`validation/rdp_probe.py` (new) probes the depth test and coverage write through ares
+(parallel-rdp is not in the GPL tool repositories; ares draws with paraLLEl-RDP): two
+rules changed, both OBSERVED (tier 5; docs/rdp.md "The depth test and coverage against
+ares", decisions.md "M6's sixth sitting"):
+
+- cvg_dest clamp, a pixel not blended: writes (coverage - 1) & 7 (was (coverage + memory
+  coverage) & 7; the same when the memory's coverage is 7, all the earlier probes had);
+- the blender's AA edge test also needs the pixel near the memory's depth when the depth
+  compare is on (a partly covered pixel far in front is written as it is).
+
+| Judge | Command | Before | After |
+| --- | --- | --- | --- |
+| rdp_probe `zcvg`, seeds 1, 2 (532 random cases) | `NUST64=... EMU_TOOLS=... N64_PIF_DIR=... PYTHONPATH=.venv/lib/python3.14/site-packages python3 validation/rdp_probe.py --out DIR --seed S` | 425 identical | **481** (coverage dots 136,073 / 136,192, colour 136,063 / 136,192) |
+| rdp_probe `mixed`, seeds 3, 4 (held out) | the same with `--family mixed` | 466 | **498** |
+| Super Mario 64 title, board field 540 against ares frame 610 | `run_cart.py "Super Mario 64 (USA)" --save eeprom4 ...` | speckles throughout the head (657 dark dots in its frame buffer, field 535) | **none seen**; the dark-dot count of the picture (a scratch measure: a dot under half its neighbours' median) 135 against ares's 146 over its title frames, where it was 283 before (the same measure counts the eyes', the text's and dither's dots) |
+
+The rest left classified (rdp.md): the interpenetrating mode's scaled coverage in front,
+near and overflowing (ares never fails it, and reads one more than the floor, yet no
+variant matches more cases); decal pixels near and overflowing; a few blended values.
+
+The title against ares with the EEPROM fitted (`--save eeprom4`; the board's fields now
+run 70 behind ares's frames, so pictures pair one for one): field 480 / frame 550 3,951
+dots more than 4 apart, 500 / 570 4,156 (before this sitting, without the EEPROM: field
+480 against frame 700, 25,040); the head-on fields 520-550 / 590-620 24,000-32,000, the
+head's pose a frame of animation apart (ares sampled every 10 frames).
+
+**A controller script (goal 2).** `run_cart.py --input` takes the family tool contract's
+JSON Lines (ares's detector's own form); `--save eeprom4` fits the cartridge's EEPROM
+(0xFF, as ares fills a new game's). `validation/inputs/sm64-castle-{board,ares}.jsonl`
+press start at the title, A on file A, then A and start through the letter (the board's
+frames are ares's less 75: with the EEPROM fitted, the board's fields run 70-75 behind
+ares's frames from the title on).
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Super Mario 64 (USA)" --fields 3300 --every 50 --save eeprom4 \
+        --input validation/inputs/sm64-castle-board.jsonl --out DIR      # 2 h 11 min, 3.6 G instructions
+
+**The board reaches the castle grounds**: the title, the file select (the hand on file A,
+"NEW"), the letter, Lakitu's flight past the castle, the moat and the bridge, the hills,
+and Lakitu at the pipe at field 3300, scene for scene as ares's run of the same presses
+(`ares2`, frames to 3600; Mario jumps from the pipe at ares frame ~3600, past the board's
+run). Field 3300 / frame 3350: 24,574 of 151,680 dots more than 4 apart (Lakitu's and the
+camera's position: the board 25-75 fields behind, varying with the scene); no speckles
+and no missing surface seen in the frames compared by eye (every 100th).
+
+**More cartridges (goal 3).** `cartridge.py` now names the CIC of the census's other
+retail IPL3 groups (6101, 6103, 6105, 6106; 6105's challenge still unanswered). Each title
+run from power-on with its EEPROM, every 30th field matched against ares (frames 30-1200,
+every 30):
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Mario Kart 64 (USA)" --fields 720 --every 30 --save eeprom4 --out DIR
+
+| Title (CIC) | Board fields, time | Reached | Against ares (dots of 151,680 more than 4 apart, best frame) | Reading |
+| --- | --- | --- | --- | --- |
+| Mario Kart 64 (USA) (6102) | 720, 28 min | the Nintendo logo's spin and fade; not yet the title (ares: title from frame ~600) | field 300 / frame 300: 27,937; 540 / 540: 41,963 (the spinning logo's pose) | the same pictures, but **the logo's animation runs about 1.6 times slower on the board** (ares fades at frame ~420, the board at field ~660): the game drops frames on the board, its work per frame taking longer in board time (HYPOTHESIS: the RDP's or the RSP's time, timing.py, rsp-python rung 6). Super Mario 64 keeps in step with ares (70-75 fields), so the load is the lead |
+| Banjo-Kazooie (USA) (6103) | 840, 43 min | the N64 logo, the dragonfly, the Rareware logo (pre-title) | 600 / 690: 28,639; 840 / 930: 42,470 | the same scenes about 90 fields behind ares; particles and lens flares placed differently; the first 6103 cartridge booted (its IPL3 and seed) |
+| Star Fox 64 (USA) (6101) | 1080, 27 min | "STARFOX", "IN", the N64 logo over the sun (ares: frames 600-1200) | 900 / 1050: 147,557; every pair above 134,000 | the same scene, but **the lens flare's large halo rings are missing** on the board and its picture averages 93 against ares's 103 levels: a lead for the RDP (a blended, translucent primitive over the whole screen), next sitting; the star field's dots differ too (the game's random numbers: OBSERVED only) |
+
+**Gamma dither (goal 4).** A controlled probe (`vi_probe.py --ctrl 0x307 --partial 0
+--seed 5`: a flat-coloured 32-bit buffer, gamma dither on, gamma off): ares adds 0 or 1
+to each channel (57 % ones; 18,818 / 147,888 dots equal to the board's, every other within
+1). OBSERVED, tier 5; krom's note (tier 3: dither needs gamma) still outranks it, so the
+board keeps it off (decisions.md). Not settled without a console capture.
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **180 passed**, CPython 3.14.4 and PyPy (178 + 2: the clamp rule, the near edge test) |
+| Seeded faults 64-65 (the clamp rule reverted, the edge test without near) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 64` | **2 / 2 caught** (by the unit tests). Faults 1-63 not re-run: only `rdp/pipeline.py` and `cartridge.py` changed, and the RDP faults 25-34 still apply as text and are caught by tests/test_m4b.py, which passes |
+| nemu64-test base build | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | `rdp` **6 / 6**; "Failed 8 of 4637" (unchanged) |
+| krom RDPTest + XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 1` | **3 / 3**, rows as before |
+| krom VI/Input, CoverageTest | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 1` | unchanged: 9 PASS, InputCPU2Player classified; CoverageTest 469 of 75,840 against MAME's picture, 0 by more than 4 |
+| Dillon's 26 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 1` | **26 / 26** |
+| krom CPU/CP0/CP1/RSP, Sound, SaveTest, the PI DMA dumps | not re-run | the CPU, RSP, AI, SI, PI and VI code did not change |
+
 ## Environment
 
 ```sh
@@ -617,6 +703,10 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   buffers and atomic_prim; the six detector cases (rdp.md); nemu64-test's filled-triangle
   colour model (the ROM's, not ours: rdp.md). tex_sampling_rom and libdragon's rdpq tests
   stay owed (an open MIPS build). M4b's choices as in decisions.md.
+- The RDP against ares (2026-12-10, rdp_probe.py): 481 / 532 and 498 / 532 cases
+  identical; classified: interpenetrating in front, near and overflowing; decal with
+  overflow; some blended values. Leads from cartridges: Star Fox 64's lens-flare halo,
+  Mario Kart 64's logo pace.
 - The VI's AA filter (done 2026-12-09): re-fitted to ares by black-box probes, CoverageTest
   identical to ares; OBSERVED, no console picture held. Open: gamma dither with gamma off,
   dedither in AA modes 1 and 2 (DOC's streaks unmodelled), the x < 0 neighbours.
@@ -634,7 +724,19 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-09's fifth sitting):** the dark speckles in
+**The next sitting's first step (from 2026-12-10's sixth sitting):** Star Fox 64's missing
+lens-flare halo (board field 900 against ares frame 1050; the board's picture 10 levels
+darker on average): record the RDP's pixel decisions for that frame (the scratch hook on
+`_write_pixel` described in rdp.md) and probe the rule with `validation/rdp_probe.py`
+(a new family for translucent, blended primitives). Then Mario Kart 64's slow logo (the
+game dropping frames on the board: time its RSP and RDP work per frame against the VI;
+timing.py and rsp-python rung 6), then the probe's classified corners (interpenetrating
+in front, near and overflowing; decal with overflow). Done in the sixth sitting: the
+speckles (the clamp coverage rule and the blender's near test, against ares), the
+controller script and Super Mario 64 to the castle grounds, Mario Kart 64, Banjo-Kazooie
+and Star Fox 64 toward their titles, the gamma-dither probe (section "M6, sixth sitting").
+
+Earlier first step (from 2026-12-09's fifth sitting, done 2026-12-10): the dark speckles in
 Super Mario 64's title-screen head (validation/run_cart.py, field 480, against ares): find
 the RDP rule behind them (Z or coverage on 1/2-cycle triangles; the clean-room M4b's
 classified depth-test differences are the first suspects), by black-box probes of

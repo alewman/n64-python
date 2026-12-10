@@ -378,3 +378,21 @@ in tests/test_m6.py and pass.
   pictures saved; matched against ares with `detectors.match_picture`.
 
 Results: docs/status.md, "M6, fifth sitting".
+
+## M6, sixth sitting (2026-12-10)
+
+- `validation/rdp_probe.py`: black-box probes of the RDP's depth test and coverage write
+  through ares (docs/rdp.md, "The depth test and coverage against ares"). The probe ROM is
+  ours as vi_probe.py's; the board's side is `RDPCore` on the same memory and words, read
+  through `VI.line_pixels`. `--board-only` reuses a run's ares pictures (to try a rule).
+
+      NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... PYTHONPATH=.venv/lib/python3.14/site-packages \
+          python3 validation/rdp_probe.py --out DIR --seed S [--family zcvg|mixed]
+
+- `validation/run_cart.py` takes a controller script (`--input`, the family tool contract's
+  JSON Lines, the same form ares's detector takes) and a save chip (`--save`), and saves
+  extra fields (`--at`). `validation/inputs/sm64-castle-{board,ares}.jsonl`: Super Mario 64
+  from the title to the castle grounds (start, file A, the letter), one script per emulator
+  (the two count fields from different starts: the board's presses are ares's less 75).
+
+Results: docs/status.md, "M6, sixth sitting".

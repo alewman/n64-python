@@ -596,6 +596,39 @@ def test_depth_compare_and_update():
     assert [sc.pixel(x, 0) >> 1 for x in range(4)] == [0x03E0, 0x03E0, 0x7C00, 0x7C00]
 
 
+# the AA opaque surface's blender (P = IN, A = IN alpha, M = memory, B = memory coverage)
+AA_OPA = AA | IMAGE_READ | (1 << 13) | blender(0, 0, 0, 1, 1) | blender(1, 0, 0, 1, 1)
+
+
+def test_clamp_unblended_writes_own_coverage_less_one():
+    """OBSERVED (ares, validation/rdp_probe.py, 2026-12-10): with cvg_dest clamp a pixel
+    that is not blended (coverage + memory coverage >= 8) writes its own coverage less one,
+    whatever the memory's: memory coverage 2 under a fully covered pixel becomes 7, and 5
+    under a half-covered one (4 samples) becomes 3."""
+    sc = Scene(4, 1, 3, fill=0x11223340)  # memory coverage 2
+    sc.r.rdram.load(FB + 8, (0x112233A0).to_bytes(4, "big"))  # pixel 2: memory coverage 5
+    sc.run([modes(NO_DITHER | AA_OPA), PRIM_ONLY, cmd(0x3A, 0xFFFFFFFF),
+            fill_rect(0, 0, 2, 1), SYNC_PIPE, fill_rect(2.5, 0, 3, 1)])  # fmt: skip
+    assert (sc.pixel(0, 0) & 0xFF) >> 5 == 7
+    assert (sc.pixel(2, 0) & 0xFF) >> 5 == 3
+
+
+def test_blending_needs_the_memory_depth_near():
+    """OBSERVED (ares, validation/rdp_probe.py, 2026-12-10): with the depth compare on, a
+    partly covered pixel that does not overflow blends only when its depth is near the
+    memory's; far in front of it the pixel is written as it is."""
+    def edge_pixel(prim_z):
+        sc = Scene(4, 1, 3, fill=0x00000040)  # black, memory coverage 2
+        sc.r.rdram.load(ZB, b"\xff\xfc" * 4)  # memory depth: the far plane
+        om = NO_DITHER | AA_OPA | Z_COMPARE | (1 << 2)
+        sc.run([modes(om), PRIM_ONLY, cmd(0x3A, 0xF0F0F0FF), cmd(0x2E, (prim_z << 16) | 1),
+                fill_rect(2.5, 0, 3, 1)])  # fmt: skip
+        return sc.pixel(2, 0) >> 8
+
+    assert edge_pixel(0x10) == 0xF0F0F0  # far in front: not blended
+    assert edge_pixel(0x7FFF) not in (0xF0F0F0, 0)  # near the far plane: blended
+
+
 # -- the one-pixel lags (decision 4) ---------------------------------------------------------------
 
 

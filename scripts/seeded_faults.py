@@ -427,6 +427,18 @@ FAULTS = [
         "            pi.update(now)\n",
         "",
     ),
+    (
+        "RDP clamp: an unblended pixel adds the memory's coverage",
+        "rdp/pipeline.py",
+        "        wcvg = min(7, cvg + memcvg) if enabled else (cvg - 1) & 7\n",
+        "        wcvg = min(7, cvg + memcvg) if enabled else (cvg + memcvg) & 7\n",
+    ),
+    (
+        "RDP blender: an edge far in front still blends",
+        "rdp/pipeline.py",
+        "    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8 and near)\n",
+        "    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8)\n",
+    ),
 ]
 
 

@@ -23,6 +23,11 @@ ROM_END = 0x1FC00000
 #: run: pi_dma_test.z64, and nust64 0.4.1's r7 binaries, which nemu64-test embeds).
 IPL3_CIC = {
     0x90BB6CB5: "6102",
+    # the other retail groups (census.md: by CRC-32, labelled by an anchor title, FITTED)
+    0x0B050EE0: "6103",  # Banjo-Kazooie (USA)
+    0x98BC2C86: "6105",  # Ocarina of Time (USA); its challenge is not answered (U10)
+    0xACC8580A: "6106",  # F-Zero X (USA)
+    0x6170A4A1: "6101",  # Star Fox 64 (USA)
     0xEF76C372: "6102",  # libdragon open IPL3 (pi_dma_test.z64)
     0xB531BDE6: "6102",  # libdragon open IPL3 r7 "prod" (nust64 0.4.1)
     0x2E264BDF: "6102",  # libdragon open IPL3 r7 "dev" (nust64 0.4.1)

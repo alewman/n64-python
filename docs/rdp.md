@@ -395,3 +395,53 @@ docs/provenance.md, "M4c"). Each rule is tagged in the code.
 - krom's RDPTest/CPU, RDPTest/RSP, RSPTest/XBUS: **3 / 3**, every row as before; XBUS now
   ends with DPC_STATUS 0xE9 (the program stops while the RDP's last work is still running
   in board time).
+
+## The depth test and coverage against ares (2026-12-10, M6's sixth sitting)
+
+Found from Super Mario 64 (USA)'s title screen: the dark speckles inside Mario's head
+(status.md, "M6, sixth sitting") were edge pixels between two of the head's triangles left
+showing the background. Recorded per pixel on the board (a scratch hook on
+`_write_pixel`), they were of three kinds: the second triangle failing the depth test
+behind and overflowing (191 of 657), the interpenetrating mode's scaled coverage reaching 0
+in front (67), and pixels blended toward the background (the rest). Behind all three, the
+background's own pixels kept the stale coverage of the buffer's last frame: fully covered
+and not blended, they wrote (8 + memory coverage) & 7, the memory's value back.
+
+`validation/rdp_probe.py` (new) probes the depth test and the coverage write through ares,
+the only RDP detector run here now (parallel-rdp itself is not in the GPL tool
+repositories; ares draws with paraLLEl-RDP, so this is the same lineage of detector, a
+newer build). A probe ROM of our own MIPS words (as vi_probe.py) points the VI at a 32-bit
+image with every filter off and the DPC at a list: 266 cells of 16 x 16, each over random
+memory colours and coverages (half the cells all 7) and a depth image the RDP writes first
+(four quadrants a cell, random z near the case's and random dz codes), then one random
+1-cycle triangle with SM64's AA opaque blender, random z mode, coverage destination, Z
+update and depth source; drawn twice, the left copy read out as coverage (a rectangle with
+B = memory coverage writes 31 x (coverage + 1)) and the right kept as colour. OBSERVED
+(tier 5): a detector, never a console fact.
+
+| Rule (pipeline.py) | Before | After | Evidence |
+| --- | --- | --- | --- |
+| cvg_dest clamp, a pixel not blended: writes its own coverage - 1 (the memory's not added) | (coverage + memory coverage) & 7 | (coverage - 1) & 7 | OBSERVED (ares, probes above): identical where memory coverage is 7, so the earlier probes (parallel-rdp, memory at 7) could not tell them apart |
+| The blender's edge test with the depth compare on: coverage + memory coverage < 8 **and near** the memory's depth (the depth test's tolerance) | coverage + memory coverage < 8 | and near | OBSERVED (ares): a partly covered pixel far in front is written as it is (the VI's filter, not the blender, softens a surface over another) |
+
+| Probe set | Cases identical before | After |
+| --- | --- | --- |
+| `--family zcvg` seeds 1, 2 (532 cases) | 425 | **481** |
+| `--family mixed` seeds 3, 4 (force_blend, color_on_cvg and AA off mixed in; held out while choosing) | 466 | **498** |
+
+Ablation over the seeds 1-2 (each candidate alone, then together): the edge test alone +33
+cases, the clamp rule alone +16; a tolerance of 8 x max(dz, 1 << code) without the floor of
+16, and every variant of the interpenetrating mode below, each lose cases.
+
+Left, classified, not changed (each a corner where ares and these rules part, none a
+hardware claim):
+
+- **Interpenetrating, in front, near and overflowing**: where this rule's scaled coverage
+  floors to 0 and fails, ares writes the pixel; where it does not fail, ares's coverage
+  reads one more than this floor. Yet a ceiling, a floor plus one, and no failure each
+  match fewer cases (462 of 532 against 481): ares also rejects some such pixels this rule
+  passes (for example far-tolerance cases with a large memory dz code). Not settled.
+- **Decal with overflow**: ares rejects some decal pixels near and overflowing (front and
+  behind), passes others.
+- A few blended values differ by the weights (the dz-code shift of the memory-coverage
+  blend).

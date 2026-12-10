@@ -3,20 +3,33 @@
 """A commercial cartridge on the board, its VI picture saved every few fields.
 
     PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \\
-        "Super Mario 64 (USA)" --fields 600 --every 30 --out DIR
+        "Super Mario 64 (USA)" --fields 600 --every 30 --out DIR \\
+        [--save eeprom4] [--input validation/inputs/sm64-start.jsonl] [--at F,F,...]
 
 The cartridge is read in memory from ``NO_INTRO_DIR`` (its "Nintendo - Nintendo 64
 (BigEndian)" folder, the zip by No-Intro name; never copied). The machine boots as for the
 test ROMs (the functional IPL1-IPL2, then the cartridge's own IPL3, run as a black box), a
-controller in port 1 with no button held. ``DIR/field-NNNNN.png`` is the last whole field
-the VI drew (a field the VI blanks has width 0 and is not saved). A run, not a judge: the
-pictures are matched against a detector's with ``detectors.match_picture`` (OBSERVED;
-docs/status.md, "M6, fifth sitting").
+controller in port 1. ``DIR/field-NNNNN.png`` is the last whole field the VI drew (a field
+the VI blanks has width 0 and is not saved). A run, not a judge: the pictures are matched
+against a detector's with ``detectors.match_picture`` (OBSERVED; docs/status.md, "M6, fifth
+sitting").
+
+``--input`` is a controller script in the family's tool contract's JSON Lines, the form the
+ares detector takes (emu-tools ``tools/ares/README.md``, "Input"): ``{"frame": F, "port": 1,
+"buttons": ["start"]}`` holds exactly those buttons from the moment F fields have been drawn
+(``vi.frames``, every VI field, blanked or not) until the next record; ``[]`` releases them.
+Port 1 only, the stick centred. The board and ares count their fields from different
+starts, so a script is written per emulator (the same presses, each at its own frames).
+
+``--save`` names the cartridge's save chip (host metadata: the cartridge does not say,
+docs/controllers-saves.md); it starts filled with 0xFF, as ares's detector fills a new
+game's (HYPOTHESIS: a new cartridge's contents).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -25,6 +38,64 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402,F401  (puts the board's src on the path)
+
+#: the contract's button names -> joybus.BUTTONS's
+CONTRACT_BUTTONS = {
+    "a": "A", "b": "B", "z": "Z", "start": "START", "l": "L", "r": "R",
+    "up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT",
+    "c-up": "C_UP", "c-down": "C_DOWN", "c-left": "C_LEFT", "c-right": "C_RIGHT",
+}  # fmt: skip
+
+
+def read_rom(name: str) -> bytes:
+    root = os.environ.get("NO_INTRO_DIR")
+    if not root:
+        print("set NO_INTRO_DIR", file=sys.stderr)
+        raise SystemExit(3)
+    path = Path(root) / "Nintendo - Nintendo 64 (BigEndian)" / f"{name}.zip"
+    if not path.is_file():
+        print(f"{path} not found ($NO_INTRO_DIR)", file=sys.stderr)
+        raise SystemExit(3)
+    with zipfile.ZipFile(path) as archive:
+        member = next(n for n in archive.namelist() if n.lower().endswith((".z64", ".n64")))
+        return archive.read(member)
+
+
+def read_script(path: Path | None) -> list[tuple[int, int]]:
+    """The script's records as (frame, joybus button mask), in frame order."""
+    if path is None:
+        return []
+    from n64_python.joybus import BUTTONS
+
+    records = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        if record.get("port", 1) != 1:
+            raise SystemExit(f"{path}: port 1 only")
+        mask = 0
+        for name in record["buttons"]:
+            mask |= BUTTONS[CONTRACT_BUTTONS[name]]
+        records.append((int(record["frame"]), mask))
+    return sorted(records, key=lambda r: r[0])
+
+
+def fit_save(machine, kind: str | None) -> None:
+    from n64_python.joybus import Eeprom
+    from n64_python.saves import FlashRam, Sram
+
+    if kind is None:
+        return
+    if kind in ("eeprom4", "eeprom16"):
+        kbits = 4 if kind == "eeprom4" else 16
+        machine.fit_saves(eeprom=Eeprom(kbits, b"\xff" * (kbits * 128)))
+    elif kind == "sram":
+        machine.fit_saves(sram=Sram(b"\xff" * 0x8000))
+    elif kind == "flash":
+        machine.fit_saves(flash=FlashRam())
+    else:
+        raise SystemExit(f"--save: {kind}?")
 
 
 def main() -> int:
@@ -36,24 +107,26 @@ def main() -> int:
     parser.add_argument("name", help="the No-Intro name, without .zip")
     parser.add_argument("--fields", type=int, default=600)
     parser.add_argument("--every", type=int, default=30)
+    parser.add_argument("--at", default="", help="more fields to save, F,F,...")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--input", type=Path, help="a controller script (JSON Lines)")
+    parser.add_argument("--save", choices=("eeprom4", "eeprom16", "sram", "flash"))
     args = parser.parse_args()
-    root = os.environ.get("NO_INTRO_DIR")
-    if not root:
-        print("set NO_INTRO_DIR", file=sys.stderr)
-        return 3
-    path = Path(root) / "Nintendo - Nintendo 64 (BigEndian)" / f"{args.name}.zip"
-    with zipfile.ZipFile(path) as archive:
-        member = next(n for n in archive.namelist() if n.lower().endswith((".z64", ".n64")))
-        rom = archive.read(member)
+    rom = read_rom(args.name)
+    script = read_script(args.input)
+    extra = {int(f) for f in args.at.split(",") if f}
     args.out.mkdir(parents=True, exist_ok=True)
     machine = N64()
     machine.boot(Cartridge(rom))
-    machine.plug(0, Controller())
+    fit_save(machine, args.save)
+    pad = Controller()
+    machine.plug(0, pad)
     vi = machine.board.vi
     vi.render = True
     start, seen = time.time(), -1
     while vi.frames < args.fields:
+        while script and script[0][0] <= vi.frames:
+            pad.buttons = script.pop(0)[1]
         why = machine.run(2_000_000, until=lambda m: vi.frames > seen, every=256)
         if why == "frozen":
             print(f"FROZEN {machine.frozen} at {machine.cpu.pc & 0xFFFFFFFF:08X}")
@@ -62,7 +135,7 @@ def main() -> int:
             continue
         seen = vi.frames
         picture = vi.last_picture
-        if seen % args.every == 0 and picture and picture[0]:
+        if (seen % args.every == 0 or seen in extra) and picture and picture[0]:
             write_png(str(args.out / f"field-{seen:05d}.png"), *picture)
         if seen % 30 == 0:
             print(f"field {seen}: {machine.instructions} instructions, pc"

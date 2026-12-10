@@ -574,9 +574,10 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     zpix, dzpix, dzcode = _pixel_depth(p, dec)
     cvg_pre = cvg  # the coverage the overflow tests read (OBSERVED (black box): not the
     # interpenetrating mode's scaled coverage, which only reaches the coverage write)
+    near = True
     if dec.z_compare:
         zmem, zcode = _memory_depth(core, zword_addr)
-        cvg = _depth_test(dec, zpix, dzpix, zmem, zcode, cvg, memcvg)
+        cvg, near = _depth_test(dec, zpix, dzpix, zmem, zcode, cvg, memcvg)
         if cvg is None:
             return
     else:
@@ -610,8 +611,10 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     # blending (DOC: Pipeline, Blender: when force_blend is set, or antialias_en and the
     # pixel is an edge; otherwise the first input as it is). OBSERVED (black box): an edge
     # is a pixel whose coverage and memory coverage sum below 8; the divide is used when
-    # force_blend is off
-    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8)
+    # force_blend is off. With the depth compare on, an edge must also be near the memory's
+    # depth: a pixel far in front is written as it is (OBSERVED: ares, rdp_probe.py, 2026-12-10;
+    # the edges of one surface blend, a surface over another is left to the VI's filter)
+    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8 and near)
     divide = not dec.force_blend
     two = dec.cycle == TWO_CYCLE
     if two:
@@ -633,8 +636,11 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     d = _dither_value(dec, x, y)
     cd = dec.cvg_dest
     if cd == 0:
-        # clamp (DOC); OBSERVED (black box): a pixel that is not blended wraps instead
-        wcvg = min(7, cvg + memcvg) if enabled else (cvg + memcvg) & 7
+        # clamp (DOC); a pixel that is not blended writes its own coverage less one, the
+        # memory's not added (OBSERVED: ares, rdp_probe.py, 2026-12-10, random memory
+        # coverage; the earlier black-box probes' "(cvg + memcvg) & 7" is the same rule when
+        # the memory's coverage is 7)
+        wcvg = min(7, cvg + memcvg) if enabled else (cvg - 1) & 7
     elif cd == 1:
         wcvg = (cvg + memcvg) & 7
     elif cd == 2:
@@ -700,29 +706,37 @@ def _memory_depth(core, za: int):
 
 
 def _depth_test(dec: Decoded, z: int, dz: int, zmem: int, code: int, cvg: int, memcvg: int):
-    """The depth compare (DOC: the four z modes): the pixel's coverage if it passes, None if
-    not. OBSERVED (black box), 1000 probes over the modes, depths, dz, coverage and memory
-    coverage: "in front" is z < zmem; "near" is |z - zmem| <= 8 * max(16, 2 << the memory's
-    dz code, the pixel's dz); "overflow" is coverage + memory coverage >= 8. Opaque passes in
-    front, or near without overflow; interpenetrating likewise, and in front, near and
-    overflowing it keeps coverage * (zmem - z) // the tolerance, failing at 0; transparent
-    passes in front; decal passes near."""
+    """The depth compare (DOC: the four z modes): (the pixel's coverage if it passes, None
+    if not; whether it is "near", which the blender's edge test reads too). OBSERVED (black
+    box), 1000 probes over the modes, depths, dz, coverage and memory coverage: "in front"
+    is z < zmem; "near" is |z - zmem| <= 8 * max(16, 2 << the memory's dz code, the pixel's
+    dz); "overflow" is coverage + memory coverage >= 8. Opaque passes in front, or near
+    without overflow; interpenetrating likewise, and in front, near and overflowing it keeps
+    coverage * (zmem - z) // the tolerance, failing at 0; transparent passes in front; decal
+    passes near.
+
+    ares (OBSERVED, validation/rdp_probe.py, 2026-12-10) parts from two of these corners,
+    left as they are and classified (docs/rdp.md, "the depth test against ares"):
+    interpenetrating pixels in front, near and overflowing that this rule fails at 0 are
+    written there (and their scaled coverage reads one more than this floor), yet a
+    ceiling, a floor plus one or no failure each match fewer probe cases than this rule;
+    decal pixels near and overflowing are sometimes rejected there."""
     tol = 8 * max(16, 2 << code, dz)
     near = abs(z - zmem) <= tol
     mode = dec.z_mode
     if mode == 3:
-        return cvg if near else None
+        return (cvg if near else None), near
     front = z < zmem
     if mode == 2:
-        return cvg if front else None
+        return (cvg if front else None), near
     overflow = cvg + memcvg >= 8
     if not front:
-        return cvg if near and not overflow else None
+        return (cvg if near and not overflow else None), near
     if mode == 1 and near and overflow:
         cvg = cvg * (zmem - z) // tol
         if not cvg and dec.aa:
-            return None
-    return cvg
+            return None, near
+    return cvg, near
 
 
 def _depth_write(core, za: int, z: int, code: int) -> None:
