@@ -17,6 +17,11 @@ tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room
 FILL triangles, chroma key, the RDP's time: tests/test_m4c.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
+
+``--savestate`` runs R3's faults instead (``SAVESTATE_FAULTS``, savestate.py) through the
+save state's own gate: tests/test_savestate.py, then validation/run_savestate.py's round
+trips on ``SAVESTATE_CASES``; each check has a time limit (``FAULT_SECONDS``) past which
+the fault counts as caught, as a hang. A fault may carry two edits (old, new, old, new).
 """
 
 from __future__ import annotations
@@ -441,6 +446,207 @@ FAULTS = [
     ),
 ]
 
+#: R3's faults (savestate.py), run with ``--savestate`` through their own gate
+#: (``savestate_gate``): fields left out of the census, fields wrongly declared not state
+#: (the census still complete: only a state that fails to continue can show them), and a
+#: reader or writer that drops, misplaces or skips something.
+SAVESTATE_FAULTS = [
+    (
+        "census: the VI's Y accumulator left out",
+        "savestate.py",
+        '        ("_y_acc", Opt(U32)),\n',
+        "",
+    ),
+    (
+        "census: FlashRAM's command latch left out",
+        "savestate.py",
+        '        ("_cir_high", U16),\n',
+        "",
+    ),
+    (
+        "not state: the SI's transfer in progress declared the host's",
+        "savestate.py",
+        '        ("pending", Opt(Tuple(Enum("rd64b", "wr64b", "io"), U64))),\n'
+        '        ("io_busy", BOOL),\n'
+        '        ("next_event", U64),\n'
+        "    ),\n"
+        "    {\n",
+        '        ("io_busy", BOOL),\n'
+        '        ("next_event", U64),\n'
+        "    ),\n"
+        "    {\n"
+        '        "pending": host("seeded fault"),\n',
+    ),
+    (
+        "not state: the PI DMA's end declared derived",
+        "savestate.py",
+        '        ("dma_until", U64),\n'
+        '        ("io_until", U64),\n'
+        '        ("io_pending", Opt(Tuple(U32, U32))),\n'
+        "    ),\n"
+        "    {\n",
+        '        ("io_until", U64),\n'
+        '        ("io_pending", Opt(Tuple(U32, U32))),\n'
+        "    ),\n"
+        "    {\n"
+        '        "dma_until": derived("seeded fault"),\n',
+    ),
+    (
+        "not state: the VI's line start declared derived",
+        "savestate.py",
+        '        ("line_start", U64),\n        ("line", U32),\n',
+        '        ("line", U32),\n',
+        '    {"mi": wiring(), "rdram": wiring(), "wake": wiring("the board\'s scheduler")},\n'
+        ")\n\nDPC_RECORD",
+        '    {"mi": wiring(), "rdram": wiring(), "wake": wiring("the board\'s scheduler"),\n'
+        '     "line_start": derived("seeded fault")},\n'
+        ")\n\nDPC_RECORD",
+    ),
+    (
+        "not state: the MI's mask declared wiring",
+        "savestate.py",
+        '    (("version", U32), ("mode", U32), ("interrupt", U32), ("mask", U32)),\n'
+        '    {"listener": wiring("the CPU\'s Int0 pin")},\n',
+        '    (("version", U32), ("mode", U32), ("interrupt", U32)),\n'
+        '    {"listener": wiring("the CPU\'s Int0 pin"), "mask": wiring("seeded fault")},\n',
+    ),
+    (
+        "not state: the RDP's SYNC_FULLs due declared derived",
+        "savestate.py",
+        '        ("syncs", Array(U64, None)),\n        ("next_event", U64),\n    ),\n    {\n',
+        '        ("next_event", U64),\n    ),\n    {\n        "syncs": derived("seeded fault"),\n',
+    ),
+    (
+        "not state: the RDRAM's 9th bits declared derived",
+        "savestate.py",
+        '        ("hidden", Bytes(CHIP_BYTES)),  # one byte per byte, 0 or 1: the 9th bits\n'
+        '        ("regs", Array(U32, 10)),\n'
+        '        ("row", U32),\n'
+        "    ),\n"
+        ")\n",
+        '        ("regs", Array(U32, 10)),\n'
+        '        ("row", U32),\n'
+        "    ),\n"
+        '    {"hidden": derived("seeded fault")},\n'
+        ")\n",
+    ),
+    (
+        "reader: arrays bound instead of filled in place (DMEM no longer shared)",
+        "savestate.py",
+        "        current[:] = value\n",
+        "        setattr(obj, name, value)\n",
+    ),
+    (
+        "reader: the RDRAM page table not rebuilt",
+        "savestate.py",
+        "    machine.board.rdram.remap()\n",
+        "",
+    ),
+    (
+        "reader: the RDP's attribute snapshot kept",
+        "savestate.py",
+        "    machine.board.rdp.core._snap = None\n",
+        "",
+    ),
+    (
+        "reader: a pak not made anew",
+        "savestate.py",
+        "            new = None if value is None else build_device(slot, value)\n",
+        "            new = _get(holder, key)\n",
+    ),
+    (
+        "reader: the console's wiring not checked",
+        "savestate.py",
+        "    _check_wiring(machine, values)\n",
+        "",
+    ),
+    (
+        "reader: a missing branch target read as 0, not -1",
+        "savestate.py",
+        "        return self.item.get(rd) if flag else self.none\n",
+        "        return self.item.get(rd) if flag else 0\n",
+    ),
+    (
+        "reader: the CRC-32 not checked",
+        "savestate.py",
+        "            if crc != zlib.crc32(data[:pos]):\n",
+        "            if False:\n",
+    ),
+    (
+        "reader: any version accepted",
+        "savestate.py",
+        "    if version != VERSION:\n",
+        "    if False:\n",
+    ),
+    (
+        "writer: arrays of integers little-endian",
+        "savestate.py",
+        '                out.append(struct.pack(f">{len(value)}{item.fmt}", *value))\n',
+        '                out.append(struct.pack(f"<{len(value)}{item.fmt}", *value))\n',
+    ),
+    (
+        "writer: transient fields not checked",
+        "savestate.py",
+        "            if isinstance(kind, Transient) and not kind.at_rest(getattr(obj, name)):\n",
+        "            if False:\n",
+    ),
+    (
+        "writer: the RSP's PC a byte wide",
+        "savestate.py",
+        '        ("pc", U16),\n',
+        '        ("pc", U8),\n',
+    ),
+]
+
+#: the save-state gate's round trips (validation/run_savestate.py cases)
+SAVESTATE_CASES = (
+    "dillon/basic.z64", "dillon-devices/basic.z64", "krom/RSPTest/CP2/VMULF/RSPCP2VMULF.N64",
+    "savetest/eeprom4", "savetest/flash",
+)  # fmt: skip
+#: a fault's time limit, each check and in all: past it the fault counts as caught (a hang)
+FAULT_SECONDS = 1200
+
+
+def savestate_gate(src: Path, python: str) -> list[str]:
+    """The checks that caught the fault, stopping at the first: the save state's unit tests
+    (the census, random values in every field, the refusals, a continuation), then the round
+    trips. A check that runs past ``FAULT_SECONDS`` counts as caught ("hang")."""
+    env = dict(os.environ, N64_SRC=str(src), PYPY_GC_NURSERY="1M")
+    checks = [
+        (
+            "savestate unit tests",
+            [python, "-m", "pytest", "-q", "-x", str(ROOT / "tests/test_savestate.py")],
+        )
+    ]
+    checks.append(
+        (
+            "round trips",
+            [
+                python,
+                str(ROOT / "validation/run_savestate.py"),
+                "--python",
+                python,
+                "--jobs",
+                "2",
+                "--timeout",
+                str(FAULT_SECONDS),
+                "--only",
+                *SAVESTATE_CASES,
+            ],
+        )
+    )
+    for name, command in checks:
+        try:
+            done = subprocess.run(
+                ["nice", "taskset", "-c", "0-19,21-31", *command], capture_output=True,
+                text=True, env=env, cwd=ROOT, check=False, timeout=FAULT_SECONDS,
+            )  # fmt: skip
+        except subprocess.TimeoutExpired:
+            return [f"{name} (hang)"]
+        if done.returncode or " FAIL" in done.stdout:
+            return [name]
+    return []
+
 
 def gate(src: Path, python: str) -> list[str]:
     """The checks that failed (empty: the fault was not caught)."""
@@ -471,29 +677,35 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--first", type=int, default=1, help="run faults from this number on")
+    parser.add_argument("--savestate", action="store_true",
+                        help="R3's faults (SAVESTATE_FAULTS) through the save-state gate")  # fmt: skip
     args = parser.parse_args()
-    clean = gate(ROOT / "src", args.python)
+    faults, check = (SAVESTATE_FAULTS, savestate_gate) if args.savestate else (FAULTS, gate)
+    clean = check(ROOT / "src", args.python)
     if clean:
         print(f"the unmutated tree fails: {clean}")
         return 2
-    if not os.environ.get("EMU_TOOLS_GPL"):
+    if not args.savestate and not os.environ.get("EMU_TOOLS_GPL"):
         print("note: EMU_TOOLS_GPL unset, the PI DMA dumps are not part of this run")
     caught = 0
-    run = FAULTS[args.first - 1 :]
-    for name, module, old, new in run:
+    run = faults[args.first - 1 :]
+    for name, module, *edits in run:
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src"
             shutil.copytree(ROOT / "src", src, copy_function=shutil.copy)  # fresh timestamps
             path = src / "n64_python" / module
             text = path.read_text()
-            if text.count(old) != 1:
-                print(f"{name}: the line to mutate is not unique in {module}")
-                return 2
-            path.write_text(text.replace(old, new))
-            failed = gate(src, args.python)
+            for old, new in zip(edits[::2], edits[1::2]):  # one edit, or two for a fault
+                if text.count(old) != 1:
+                    print(f"{name}: the line to mutate is not unique in {module}")
+                    return 2
+                text = text.replace(old, new)
+            path.write_text(text)
+            failed = check(src, args.python)
         caught += bool(failed)
-        print(f"{'caught' if failed else 'MISSED'}: {name} ({', '.join(failed) or 'no check'})")
-    print(f"{caught} / {len(run)} caught (faults {args.first}-{len(FAULTS)})")
+        print(f"{'caught' if failed else 'MISSED'}: {name} ({', '.join(failed) or 'no check'})",
+              flush=True)  # fmt: skip
+    print(f"{caught} / {len(run)} caught (faults {args.first}-{len(faults)})")
     return 0 if caught == len(run) else 1
 
 

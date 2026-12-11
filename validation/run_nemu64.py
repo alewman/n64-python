@@ -99,41 +99,9 @@ def select_build(name: str) -> None:
     ROM = ROOT / "reference/build" / BUILDS[name][0]
     ROM_SHA256 = BUILDS[name][1]
 
-ISV_BASE = 0x13FF0000
-ISV_SIZE = 0x10000
-ISV_LEN_LOW = 0x13FF0016  # the low halfword of the length register at 0x13FF0014
-ISV_BUF = 0x13FF0020
 
-
-class ISViewer:
-    """A test-host debug device on the PI bus (module notes): read16/write16."""
-
-    def __init__(self) -> None:
-        self.mem = bytearray(ISV_SIZE)
-        self.text: list[str] = []
-        self.changed = False
-
-    def read16(self, address: int) -> int | None:
-        offset = (address & ~1) - ISV_BASE
-        if 0 <= offset < ISV_SIZE:
-            return (self.mem[offset] << 8) | self.mem[offset + 1]
-        return None
-
-    def write16(self, address: int, value: int) -> bool:
-        offset = (address & ~1) - ISV_BASE
-        if not 0 <= offset < ISV_SIZE:
-            return False
-        self.mem[offset] = (value >> 8) & 0xFF
-        self.mem[offset + 1] = value & 0xFF
-        if address & ~1 == ISV_LEN_LOW:
-            length = ((self.mem[0x14] << 24) | (self.mem[0x15] << 16) | value) & 0xFFFF
-            start = ISV_BUF - ISV_BASE
-            self.text.append(self.mem[start : start + length].decode("utf-8", "replace"))
-            self.changed = True
-        return True
-
-    def output(self) -> str:
-        return "".join(self.text)
+# the test host's device, in the package since 2026-12-10 (the save state names it)
+from n64_python.isviewer import ISViewer  # noqa: E402
 
 
 # -- the pinned source's test list ---------------------------------------------------------
