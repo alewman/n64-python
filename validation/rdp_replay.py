@@ -238,17 +238,20 @@ def report(args) -> int:
     ares = np.asarray(Image.open(args.out / "ares" / f"frame-{FRAMES:06d}.png").convert("RGB"))
     ares = ares.astype(int)
     best = None
-    for dy in range(-4, 5):  # the two count their first shown line differently: best placement
-        a = ares[max(dy, 0) :, : board.shape[1]]
-        b = board[max(-dy, 0) :, : a.shape[1]]
-        rows = min(len(a), len(b))
-        a, b = a[:rows], b[:rows]
-        lean = (np.abs(a - b).max(2) <= 4).sum()
-        if best is None or lean > best[0]:
-            best = (lean, dy, b, a)
-    _lean, dy, ours, theirs = best
+    # The two place the shown window differently (ares a fixed 640 x 240 with borders, the
+    # board the VI's H/V_VIDEO window): the board's picture is placed where most dots agree.
+    for dy in range(-16, 17):
+        for dx in range(-8, 81):
+            a = ares[max(dy, 0) :, max(dx, 0) :]
+            b = board[max(-dy, 0) :, max(-dx, 0) :]
+            rows, cols = min(len(a), len(b)), min(a.shape[1], b.shape[1])
+            a, b = a[:rows, :cols], b[:rows, :cols]
+            lean = (np.abs(a - b).max(2) <= 4).sum()
+            if best is None or lean > best[0]:
+                best = (lean, dx, dy, b, a)
+    _lean, dx, dy, ours, theirs = best
     far = np.abs(ours - theirs).max(2)
-    result = {"size": list(ours.shape[:2]), "dy": dy, "mean_board": float(ours.mean()),
+    result = {"size": list(ours.shape[:2]), "dx": dx, "dy": dy, "mean_board": float(ours.mean()),
               "mean_ares": float(theirs.mean()), "equal": int((far == 0).sum()),
               "within_4": int(((far > 0) & (far <= 4)).sum()), "further": int((far > 4).sum()),
               "blocks": []}  # fmt: skip

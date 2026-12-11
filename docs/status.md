@@ -709,6 +709,20 @@ second (the VI origin changes every other field on the board; ares's picture eve
 frame); the board's CPU waits 97 % of its samples in the idle loop at 0x800005B8; its audio
 keeps up (448.0 samples a field queued, 448.1 the DAC's rate). Nothing to fix.
 
+**Banjo-Kazooie (USA)'s pre-title, first look.** Its frame shown at field 603 (from a state
+at field 600: the dragonfly, the smoke trail, the lens-flare discs) replayed through ares and
+the board's RDP: placed where most dots agree (the report now searches the horizontal offset
+as well: the board's picture is the VI's window, ares's a bordered 640 x 240), **106,138 of
+124,605 dots within 4 and 3,263 further**, every block within 0.5 levels save the leftmost
+column (the board shows 8-odd columns ares's picture leaves black: a VI window question,
+open). The RDP draws the game's list as ares does. And the running game (board every 30th
+field, 600-720; ares every frame, 600-900; `detectors.match_picture` in a window): **board
+field N shows ares's frame N + 95 for every N sampled**, 3,195-3,257 of 151,680 dots more than
+4 apart, so the sixth sitting's "particles and flares placed differently" was the 90-odd
+field offset matched loosely, not a difference. The offsets (Banjo-Kazooie 95, Star Fox 64
+60, Mario Kart 64 52) are constant within a run: the boot to the first picture takes longer
+on the board than in ares, then the games keep pace (open: where in the boot).
+
 **run_cart.py** gains `--state-at F,F` and `--from-state FILE`: Mario Kart 64 continued from
 its field-300 state reaches field 420 at 621,335,552 instructions, as the run from power-on
 does.
@@ -810,15 +824,13 @@ n64-rust transcribes") and wires its side of the cross-tier gate (`--write` / `-
 the manifest form above). Here the format changes only by a version bump (version 2 and a
 converter); the RDP pipeline's spans stay transient until a game needs a state mid-transfer.
 
-**The next sitting's first step (from 2026-12-10's seventh sitting):** Banjo-Kazooie
-(USA)'s pre-title, where the sixth sitting saw particles and lens flares placed differently
-and the board about 90 fields behind ares: record a frame with `validation/rdp_replay.py`
-from a state (`run_cart.py --state-at`) and replay it, to tell an RDP rule from game logic
-(a replay that agrees with ares sends the search upstream: CPU, RSP or timing); then the
-probe's classified corners (interpenetrating in front, near and overflowing; decal with
+**The next sitting's first step (from 2026-12-10's seventh sitting):** the probe's
+classified corners (interpenetrating in front, near and overflowing; decal with
 overflow) with `rdp_probe.py`; then Mario Kart 64 and Star Fox 64 past their titles with
-controller scripts. Done in the seventh sitting: Star Fox 64's halo (the noise dithers),
-Mario Kart 64's pace (in step with ares, 52 fields ahead), `rdp_replay.py`, run_cart's
+controller scripts; the boot's extra 52-95 fields before the first picture; the board's
+left 8 columns ares leaves black. Done in the seventh sitting: Star Fox 64's halo (the
+noise dithers), Mario Kart 64's pace (in step with ares, 52 fields apart), Banjo-Kazooie's
+pre-title (in step, 95 apart; its RDP frame as ares's), `rdp_replay.py`, run_cart's
 states (section "M6, seventh sitting").
 
 Earlier first step (from 2026-12-10's sixth sitting, done in the seventh): Star Fox 64's missing
