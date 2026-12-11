@@ -629,6 +629,80 @@ def test_blending_needs_the_memory_depth_near():
     assert edge_pixel(0x7FFF) not in (0xF0F0F0, 0)  # near the far plane: blended
 
 
+# -- noise (2026-12-10: Star Fox 64's lens-flare halo) ------------------------------------------
+
+
+def test_noise_registers_follow_their_polynomials():
+    """DOC (n64brew Set Combine Mode; Thar0/RDP-Noise's README, console captures): three
+    LFSRs, x^29 + x^2 + 1, x^28 + x^3 + 1 and x^27 + x^5 + x^2 + x + 1, one step a cycle;
+    NOISE reads abc100000. Every bit follows its register's recurrence, read forwards, after
+    a jump and backwards alike."""
+    doc = ((29, (2, 0)), (28, (3, 0)), (27, (5, 2, 1, 0)))  # the README's, not the module's
+    for k, (deg, taps) in enumerate(doc):
+        reg = pixel._NOISE[k]
+        bits = [reg.bit(n) for n in range(5000, 5300)]
+        for n in range(len(bits) - deg):
+            want = 0
+            for t in taps:
+                want ^= bits[n + t]
+            assert bits[n + deg] == want
+        assert [reg.bit(n) for n in range(5299, 4999, -1)] == bits[::-1]  # jumps back
+        assert [(pixel.noise_bits(n) >> (2 - k)) & 1 for n in range(5000, 5300)] == bits
+    values = {pixel.noise_input(n) for n in range(1000, 1200)}
+    assert values == {(v << 6) | 0x20 for v in range(8)}
+
+
+NOISE_ALPHA, NOISE_RGB = 2 << 36, 2 << 38
+#: Star Fox 64's flare: IN * IN alpha + MEM * (1 - alpha), force_blend, 16-bit image
+FLARE = FORCE_BLEND | IMAGE_READ | (3 << 8) | blender(0, 0, 0, 1, 0)
+
+
+def _noise_scene(size: int, fill: int = 0) -> Scene:
+    """A scene whose RDP has run a million cycles (the registers well past their all-ones
+    start, pixel.LFSRS)."""
+    sc = Scene(32, 8, size, fill=fill)
+    sc.r.core.now = 1 << 20
+    return sc
+
+
+def _flare_layer(alpha_dither: int):
+    sc = _noise_scene(3, fill=0x000000E0)  # black, coverage 7
+    sc.run([modes(FLARE | alpha_dither | (3 << 38)), PRIM_ONLY, cmd(0x3A, 0xFFFF4006),
+            fill_rect(0, 0, 32, 8)])  # fmt: skip
+    return [p >> 8 for row in sc.image() for p in row]
+
+
+def test_alpha_noise_dither_shows_a_faint_layer():
+    """DOC (Set Other Modes: alpha_dither_sel 2, random noise) with pixel.noise_bits
+    (HYPOTHESIS for which bits): an alpha of 6 has no weight in the blender's five bits
+    (6 >> 3 = 0), so without dither the layer leaves memory as it was; with noise, an alpha
+    raised by 2-7 reaches 8 and three in four pixels take 1/32 of the colour. Star Fox 64
+    (USA) draws its lens flare's rings and ghosts so (alphas 0x06-0x16): with the noise the
+    board's replay of its list matches ares's picture (OBSERVED, docs/rdp.md "Noise")."""
+    assert set(_flare_layer(3 << 36)) == {0}
+    lit = _flare_layer(NOISE_ALPHA)
+    assert set(lit) == {0, 0x070702}  # (255, 255, 64) * 1 >> 5
+    assert 0.6 * 256 < sum(p != 0 for p in lit) < 0.9 * 256
+
+
+def test_rgb_noise_dither_differs_per_channel():
+    """DOC (Set Other Modes: rgb_dither_sel 2, random, "different per color channel"): a
+    grey 0x84 (low bits 4) written to 16 bits rounds up where the channel's noise value is
+    below 4, about half the pixels, and not in every channel at once; off, it truncates."""
+    def grey(rgb_sel):
+        sc = _noise_scene(2)
+        sc.run([modes((rgb_sel << 38) | (3 << 36) | (2 << 8)), PRIM_ONLY,
+                cmd(0x3A, 0x848484FF), fill_rect(0, 0, 32, 8)])  # fmt: skip
+        return [((p >> 11) & 31, (p >> 6) & 31, (p >> 1) & 31) for row in sc.image() for p in row]
+
+    assert set(grey(3)) == {(0x10, 0x10, 0x10)}
+    noisy = grey(2)
+    assert set(noisy) <= {(r, g, b) for r in (16, 17) for g in (16, 17) for b in (16, 17)}
+    up = sum(r == 17 for r, _g, _b in noisy)
+    assert 0.35 * 256 < up < 0.65 * 256
+    assert sum(len({r, g, b}) > 1 for r, g, b in noisy) > 64
+
+
 # -- the one-pixel lags (decision 4) ---------------------------------------------------------------
 
 

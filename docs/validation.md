@@ -396,3 +396,21 @@ Results: docs/status.md, "M6, fifth sitting".
   (the two count fields from different starts: the board's presses are ares's less 75).
 
 Results: docs/status.md, "M6, sixth sitting".
+
+## M6, seventh sitting (2026-12-10)
+
+- `validation/rdp_replay.py`: a game's own RDP frames, recorded on the board from a save
+  state (`record`: the RDRAM as the frame's first command found it, every command's words,
+  the VI registers of the field that shows it) and replayed through ares and the board's
+  RDP (`replay`: a ROM of our own, vi_probe.py's MIPS words with nust64 and libdragon's open
+  IPL3, the words at 0x400000 with ares's Expansion Pak; `report`: mean levels by block and
+  dots apart). It splits a cartridge's difference into "the RDP draws it differently" (ares
+  and the board part on the same list) and "the game sent something else" (they agree);
+  `--upto N` bisects a frame. OBSERVED, tier 5, as every ares output. Limits: mid-frame
+  CPU writes are not replayed (the RDRAM is a snapshot), nor the RDP state a frame inherits
+  (TMEM, tiles: frames that load what they use are unaffected), and the 9th bits ares's
+  IPL3 leaves are assumed equal to the board's DMA rule (HYPOTHESIS).
+- `validation/run_cart.py --state-at F,F` and `--from-state FILE` (savestate.py): reach a
+  scene once, then work from it.
+
+Results: docs/status.md, "M6, seventh sitting".

@@ -117,6 +117,15 @@ RDP and RSP programs, SaveTest-N64 with each save type, and Super Mario 64 (USA)
 Fox 64 (USA), including states taken while the RSP runs and an RDP SYNC_FULL is due
 ([docs/status.md](docs/status.md), "R3").
 
+**M6, seventh sitting (2026-12-10): the RDP's noise.** Star Fox 64 (USA)'s lens flare lost
+its halo on the board: replaying the game's own RDP frame (`validation/rdp_replay.py`, new:
+the board's RDRAM and command words through ares and through the board's RDP) showed ares
+drawing the halo from the board's list, and bisecting it found the RGB and alpha noise
+dithers unmodelled. The noise source is now three LFSRs (DOC: n64brew and the console study
+it links), feeding NOISE and both noise dithers (their phase and bit use HYPOTHESIS): the
+replayed frame's mean level is 104.0 against ares's 103.5 (was 92.8), and the running game
+draws the halo as ares does ([docs/rdp.md](docs/rdp.md), "Noise").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

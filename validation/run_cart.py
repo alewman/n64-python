@@ -24,6 +24,11 @@ starts, so a script is written per emulator (the same presses, each at its own f
 ``--save`` names the cartridge's save chip (host metadata: the cartridge does not say,
 docs/controllers-saves.md); it starts filled with 0xFF, as ares's detector fills a new
 game's (HYPOTHESIS: a new cartridge's contents).
+
+``--state-at F,F`` writes a save state (savestate.py) at those fields, and ``--from-state
+FILE`` continues from one (the console, its save chips and its controller as the state
+holds them; ``--save`` is ignored), so a later scene is reached without the boot again;
+``validation/rdp_replay.py`` records RDP frames from such a state.
 """
 
 from __future__ import annotations
@@ -111,16 +116,28 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="a controller script (JSON Lines)")
     parser.add_argument("--save", choices=("eeprom4", "eeprom16", "sram", "flash"))
+    parser.add_argument("--state-at", default="",
+                        help="fields at which to write DIR/state-NNNNN.n64state (savestate.py)")
+    parser.add_argument("--from-state", type=Path, help="continue from a save state instead")
     args = parser.parse_args()
+    from n64_python import savestate
+
     rom = read_rom(args.name)
     script = read_script(args.input)
     extra = {int(f) for f in args.at.split(",") if f}
+    states = {int(f) for f in args.state_at.split(",") if f}
     args.out.mkdir(parents=True, exist_ok=True)
-    machine = N64()
-    machine.boot(Cartridge(rom))
-    fit_save(machine, args.save)
-    pad = Controller()
-    machine.plug(0, pad)
+    if args.from_state:
+        machine = savestate.restore(args.from_state.read_bytes(), Cartridge(rom))
+        pad = machine.board.pif.channels[0]
+        if not isinstance(pad, Controller):
+            raise SystemExit("--from-state: no controller in port 1")
+    else:
+        machine = N64()
+        machine.boot(Cartridge(rom))
+        fit_save(machine, args.save)
+        pad = Controller()
+        machine.plug(0, pad)
     vi = machine.board.vi
     vi.render = True
     start, seen = time.time(), -1
@@ -137,6 +154,8 @@ def main() -> int:
         picture = vi.last_picture
         if (seen % args.every == 0 or seen in extra) and picture and picture[0]:
             write_png(str(args.out / f"field-{seen:05d}.png"), *picture)
+        if seen in states:
+            (args.out / f"state-{seen:05d}.n64state").write_bytes(savestate.save(machine))
         if seen % 30 == 0:
             print(f"field {seen}: {machine.instructions} instructions, pc"
                   f" {machine.cpu.pc & 0xFFFFFFFF:08X}, {time.time() - start:.0f} s", flush=True)

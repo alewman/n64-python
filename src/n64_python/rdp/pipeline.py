@@ -244,7 +244,7 @@ class Px:
     """One pipeline slot's inputs and results."""
 
     __slots__ = ("x", "st", "dec", "mask", "cvg", "shade", "z", "dzpix", "s", "t", "w", "sy",
-                 "ty", "wy", "lodfrac", "tex", "out", "alpha_c0")  # fmt: skip
+                 "ty", "wy", "lodfrac", "tex", "out", "alpha_c0", "entry")  # fmt: skip
 
 
 def _interp(prim: Prim, line, x: int, mask: int, p: Px) -> None:
@@ -299,18 +299,18 @@ def _sample(pipe, dec: Decoded, tile_index: int, s: int, t: int, cycle: int):
                           factors=dec.k, prev=None)  # fmt: skip
 
 
-#: the NOISE input's fixed low bits (DOC: "a 9-bit value whose top 3 bits are random,
-#: while the bottom 6 are fixed to 0b100000"); its random bits are not modelled (HYPOTHESIS:
-#: 0, so NOISE reads 0x20; programs that use it are judged by eye)
-NOISE = 0x20
-
-
 def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
     """One combiner cycle (DOC: Set Combine Mode's input tables). The colour registers,
     shade and texels are 0-255, ONE 256; COMBINED (the first cycle's 9-bit result, or the
     previous pixel's output) and K4/K5 are 9-bit: read by A, B and D with pixel.ext_abd and
-    by C with sext9."""
+    by C with sext9. NOISE (A's 7) is pixel.noise_input of the cycle the combiner runs: the
+    slot's entry, plus one for the second of two cycles (DOC: one noise step a cycle; the
+    second cycle's offset HYPOTHESIS), read as A reads any 9-bit value (pixel.ext_abd:
+    HYPOTHESIS)."""
     ra, rb, rc, rd, aa, ab, ac, ad = dec.cc[cycle]
+    noise = 0
+    if ra == 7:
+        noise = pixel.ext_abd(pixel.noise_input(p.entry + (cycle if dec.cycle == TWO_CYCLE else 0)))
     shade = p.shade
     prim, env = dec.prim, dec.env
     comb_c = [sext9(v) for v in combined]
@@ -321,7 +321,7 @@ def _combiner_cycle(dec: Decoded, p: Px, cycle: int, tex0, tex1, combined):
     out = [0, 0, 0, 0]
     for ch in range(3):
         common = (combined[ch], tex0[ch], tex1[ch], prim[ch], shade[ch], env[ch])
-        a = common[ra] if ra < 6 else (0x100 if ra == 6 else (NOISE if ra == 7 else 0))
+        a = common[ra] if ra < 6 else (0x100 if ra == 6 else (noise if ra == 7 else 0))
         b = common[rb] if rb < 6 else (dec.key_center[ch] if rb == 6 else
                                         (dec.k4 if rb == 7 else 0))  # fmt: skip
         if rc == 0:
@@ -376,6 +376,8 @@ def evaluate_span(pipe: Pipeline, span: Span) -> None:
         st = span.states[min(i, count - 1)]
         p = Px()
         p.x, p.st = x, st
+        # the cycle the slot enters at (the noise's clock); the slot past the end the next
+        p.entry = span.entry[i] if i < count else span.entry[-1] + 1
         p.dec = dec = st.decoded()
         p.mask = line.masks.get(x, 0) if i < count else 0
         p.cvg = raster.coverage(p.mask)
@@ -506,23 +508,34 @@ def blend(dec: Decoded, cycle: int, prev, mem, a_cc: int, shade_alpha: int, memc
     return [((pc[i] * a + mc[i] * (b + 1)) >> 5) & 0xFF for i in range(3)]
 
 
-def _dither_value(dec: Decoded, x: int, y: int):
+def _dither_value(dec: Decoded, x: int, y: int, cycle: int):
+    """The RGB dither's values for red, green and blue, or None when it is off (DOC: Set
+    Other Modes: 0 magic square, 1 Bayer, 2 noise, 3 off). Noise: pixel.noise_dither of the
+    pixel's cycle (DOC: random, different per channel; the generator's use here HYPOTHESIS,
+    pixel.LFSRS). Found missing from Star Fox 64 (USA)'s lens flare (docs/rdp.md, "Noise")."""
     sel = dec.rgb_dither
     if sel == 0:
-        return pixel.MAGIC_SQUARE[y & 3][x & 3]
+        d = pixel.MAGIC_SQUARE[y & 3][x & 3]
+        return d, d, d
     if sel == 1:
-        return pixel.BAYER[y & 3][x & 3]
-    return None  # noise (HYPOTHESIS: not modelled here) and off
+        d = pixel.BAYER[y & 3][x & 3]
+        return d, d, d
+    if sel == 2:
+        return pixel.noise_dither(cycle)
+    return None
 
 
-def _alpha_dither_value(dec: Decoded, x: int, y: int):
+def _alpha_dither_value(dec: Decoded, x: int, y: int, cycle: int):
     """The alpha dither (DOC: Set Other Modes: 0 the RGB pattern, magic square when RGB is
     noise, Bayer when RGB is off; 1 its inverse; 2 noise; 3 off). OBSERVED (black box): the
     alpha becomes min(255, alpha + d), the inverse is 7 - d, and it reaches the blender's
-    combiner and shade alphas."""
+    combiner and shade alphas. Noise: the three noise bits of the pixel's cycle
+    (pixel.noise_bits; HYPOTHESIS for the generator's use, DOC for "random noise")."""
     sel = dec.alpha_dither
-    if sel >= 2:
-        return None  # noise (HYPOTHESIS: not modelled) and off
+    if sel == 2:
+        return pixel.noise_bits(cycle)
+    if sel == 3:
+        return None
     rgb = dec.rgb_dither
     m = pixel.BAYER if rgb in (1, 3) else pixel.MAGIC_SQUARE
     d = m[y & 3][x & 3]
@@ -584,7 +597,7 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
         zcode = 15  # OBSERVED (black box): the blend shift reads as if the memory's dz were 0x8000
     sha = p.shade[3]
     sha1 = nxt.shade[3] if two and lag["shade_alpha_cycle1"] else sha
-    ad = _alpha_dither_value(dec, x, y)
+    ad = _alpha_dither_value(dec, x, y, p.entry)
     if ad is not None:
         sha = min(255, sha + ad)
         sha1 = min(255, sha1 + ad)
@@ -633,7 +646,7 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
         # is (OBSERVED (black box): M, whatever it selects)
         m_sel = dec.bl[last][2]
         out = list((prev0, mem, dec.blend[:3], dec.fog[:3])[m_sel])
-    d = _dither_value(dec, x, y)
+    d = _dither_value(dec, x, y, p.entry)
     cd = dec.cvg_dest
     if cd == 0:
         # clamp (DOC); a pixel that is not blended writes its own coverage less one, the
@@ -650,13 +663,13 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     pipe.pixels += 1
     if size == 3:
         if d is not None:
-            out = [min(255, (c & ~7) + 8) if (c & 7) > d else c for c in out]
+            out = [min(255, (c & ~7) + 8) if (c & 7) > dc else c for c, dc in zip(out, d)]
         pa = addr + 4 * (y * width + x)
         core._put(pa, 4, (out[0] << 24) | (out[1] << 16) | (out[2] << 8) | (wcvg << 5))
     elif size == 2:
         c5 = [c >> 3 for c in out]
         if d is not None:
-            c5 = [min(31, v + 1) if (c & 7) > d else v for v, c in zip(c5, out)]
+            c5 = [min(31, v + 1) if (c & 7) > dc else v for v, c, dc in zip(c5, out, d)]
         pa = (addr + 2 * (y * width + x)) & 0xFFFFFF
         core._put(pa, 2, (c5[0] << 11) | (c5[1] << 6) | (c5[2] << 1) | (wcvg >> 2))
         core.write_hidden(pa, (wcvg >> 1) & 1)

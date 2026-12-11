@@ -242,6 +242,19 @@ decision 61 (an uncached read has a miss's stall around the board's answer).
 | Gamma dither stays off with gamma off (unchanged) | vi.py | the controlled probe now made: ares adds 0 or 1 to each channel (57 % ones) of a flat 32-bit buffer with VI_CTRL 0x307 (`vi_probe.py --ctrl 0x307 --partial 0`, seed 5: 18,818 / 147,888 dots equal, every other within 1), OBSERVED, tier 5; krom's N64_GFX.INC ("Requires: Gamma Enable", tier 3) still outranks it | a console capture of a flat colour with dither on and gamma off |
 | The CIC of the other retail IPL3 groups: 6101, 6103, 6105, 6106 by the census's CRC-32 of bytes 0x40-0xFFF | cartridge.py `IPL3_CIC` | FITTED labels (census.md: an anchor title per group); the seeds from the PIF-NUS table (DOC) as before. 6105's challenge stays unanswered (U10) | each group's anchor title booting on the board |
 
+## Chip-level choices made in M6's seventh sitting (2026-12-10: the RDP's noise; each provisional, in rdp/pixel.py and rdp/pipeline.py)
+
+Replaces two earlier rows: "The noise source ...: a fixed hash of the pixel and the
+primitive" (era3-47) and "Noise (NOISE input, noise dithers) not modelled: NOISE reads 0x20"
+(the clean-room M4b); the noise is now modelled as below.
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| The noise source: three LFSRs, x^29 + x^2 + 1, x^28 + x^3 + 1, x^27 + x^5 + x^2 + x + 1, one bit each a cycle; NOISE = abc100000 | rdp/pixel.py `LFSRS`, `noise_input` | DOC: n64brew Set Combine Mode (NOISE's form) and the study it links, Thar0/RDP-Noise's README (console captures; README read only, the repository has no licence: sources.md) | — |
+| Their phase: each register all ones at the RDP's cycle 0, stepping with the RDP's cycles of work (`RDPCore.now`), so a pixel's noise is that of the cycle it enters at (a new line costs a cycle, as the README found); the second of two combiner cycles one cycle later; sequences run in recurrence order | rdp/pixel.py, rdp/pipeline.py | HYPOTHESIS: no capture fixes the phase against the RDP's work, and no detector shares our bits (ares draws its own). Chosen because it needs no new console state (the noise is a function of `now`, already saved) | a console capture of NOISE after a known command sequence from reset |
+| The noise dithers draw on the same bits: alpha_dither_sel 2 adds abc to the alpha; rgb_dither_sel 2 compares each channel's low three bits with abc, bca and cab (red, green, blue) as the matrices' values are compared | rdp/pipeline.py `_dither_value`, `_alpha_dither_value`; rdp/pixel.py `noise_dither` | DOC for the dithers' existence ("random noise", "different per color channel"); which bits, HYPOTHESIS. OBSERVED (ares, a replay of Star Fox 64 (USA)'s own command list, docs/rdp.md "Noise"): with them the replay's picture matches ares's block for block (mean 114.9 against 114.4; 102.2 without), the lens flare's rings and ghosts drawn | a console capture of a flat colour with each noise dither |
+| NOISE read as A reads any 9-bit value (pixel.ext_abd: 0x1A0 and 0x1E0 negative) | rdp/pipeline.py `_combiner_cycle` | HYPOTHESIS (the README's capture used NOISE * 255 but does not say how large values came out) | a console capture of NOISE with a = b = 1 |
+
 ## R3: the save-state format (2026-12-10; each provisional, each in savestate.py)
 
 Format choices, not hardware ones: a save state is judged only by continuing identically

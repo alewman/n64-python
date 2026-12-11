@@ -666,6 +666,62 @@ States are 8.4 to 9.1 MB (a 4 MB console's RDRAM and its 9th-bit plane, a byte p
 uncompressed: R3 proposes byte arrays raw); save 40 to 120 ms, load 30 to 130 ms on PyPy. Not covered: the 64DD, the Transfer
 Pak, and controller-pak data written by a game at a save point (only random contents).
 
+## M6, seventh sitting: the RDP's noise (Star Fox 64's halo); Mario Kart 64's pace re-read (2026-12-10)
+
+Cores unchanged (vr4300-python `5baa663`, rsp-python `8c574c0`). PyPy 7.3.23, `nice taskset
+-c 0-19,21-31`, at most 2 heavy jobs, shared machine (load 11-18).
+
+**Star Fox 64's missing halo (goal 1).** `validation/rdp_replay.py` (new) records a game's
+own RDP frames on the board from a save state and replays one, the same RDRAM and command
+words, through ares and through the board's RDP (docs/rdp.md "Noise" for the method and the
+dead ends). From the board's own list **ares drew the halo**: the game sends it, the RDP
+draws it differently. Bisecting the list found the flare drawn with alphas 0x06-0x16 under
+the RGB and alpha **noise dithers**, which the board left out (a five-bit blend weight of 0
+where ares's dithered alpha gives 1-2). The noise is now modelled: three LFSRs (DOC:
+n64brew; Thar0/RDP-Noise's README, console captures; sources.md) stepping with the RDP's
+cycles, feeding NOISE (abc100000) and both noise dithers (phase and bit use HYPOTHESIS;
+decisions.md "M6's seventh sitting"). A noise pixel is a function of the cycle it enters at,
+so no new console state (the save-state census unchanged).
+
+    # a state on the way, then the record, the replay and the report
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Star Fox 64 (USA)" --fields 900 --save eeprom4 --state-at 880 --out RUN
+    PYPY_GC_NURSERY=1M ... validation/rdp_replay.py record "Star Fox 64 (USA)" \
+        --state RUN/state-00880.n64state --fields 8 --out REC
+    NUST64=... EMU_TOOLS=... N64_PIF_DIR=... PYPY_GC_NURSERY=1M ... validation/rdp_replay.py \
+        replay REC 0 --out OUT [--upto N]
+    python3 validation/rdp_replay.py report OUT
+
+| Judge | Before | After |
+| --- | --- | --- |
+| Star Fox 64's frame of field 883 replayed, board against ares (OBSERVED, tier 5) | mean level 92.8 against 103.5; 147,628 of 151,680 dots more than 4 apart; no halo | **104.0 against 103.5**; every 40 x 24 block within 1.5 levels; 53,093 dots more than 4 apart (the noise: no two generators agree dot for dot) |
+| The game run on from field 880, fields 900-1080 matched to ares's frames | 147,557 dots more than 4 apart at field 900, mean difference 14.0 | **62,269**, mean difference 4.0 (fields 960-1080 alike); the halo and ghosts drawn as ares draws them (by eye, every 10th field); board field N shows ares's frame N + 60 |
+| MAME 0.285, the same title (a second detector, pictures only) | — | draws the halo too (by eye; a darker background than ares's) |
+
+**Mario Kart 64's "slow logo" was a misreading (goal 2).** The sixth sitting read the logo as
+1.6 times slower on the board from pictures every 30 fields of a spinning logo (aliased) and
+a misread contact sheet. Matched field by field (the board every 2nd field from a state at
+field 300 and 400, ares every frame 300-720, `detectors.match_picture` in a window), **the
+board shows at field N what ares shows at frame N + 52 or 53, for every N from 302 to 660**,
+most pairs within 0-180 dots of 151,680 more than 4 apart (field 540 / frame 593: 0); the fade
+to white begins at board field ~660, ares frame ~713. Both run the logo at 30 game frames a
+second (the VI origin changes every other field on the board; ares's picture every other
+frame); the board's CPU waits 97 % of its samples in the idle loop at 0x800005B8; its audio
+keeps up (448.0 samples a field queued, 448.1 the DAC's rate). Nothing to fix.
+
+**run_cart.py** gains `--state-at F,F` and `--from-state FILE`: Mario Kart 64 continued from
+its field-300 state reaches field 420 at 621,335,552 instructions, as the run from power-on
+does.
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **205 passed**, CPython 3.14.4 and PyPy (3 new: the registers against the README's polynomials, the alpha noise dither's faint layer, the RGB noise dither per channel) |
+| Seeded faults, all | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python` | **69 / 70** in one pass: "register a's polynomial" missed (the test read the module's own table); the test now names the README's polynomials, and faults 66-70 rerun: **5 / 5 caught** (`--first 66`). Fault 30 ("dither always on") rewritten for the new code, caught |
+| Save-state round trips | `python3 validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2`; `... --carts --only "cart/Super Mario 64 (USA)" "cart/Star Fox 64 (USA)"` | **37 / 37** and **2 / 2 identical** (unchanged); and a state saved in Star Fox 64's flare scene (field 887 of a run from the field-880 state, the noise dithers in use) continues identically for 6 fields (a scratch check through `savestate.save`/`restore`) |
+| nemu64-test base build | `PYPY_GC_NURSERY=1M ... validation/run_nemu64.py` | `rdp` **6 / 6**; "Failed 8 of 4637" (unchanged) |
+| krom RDPTest + XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 1` | **3 / 3**, rows as before |
+| Dillon's, krom CPU/RSP/VI/Sound, SaveTest, the PI DMA dumps | not re-run | only rdp/pipeline.py and rdp/pixel.py changed in `src/`; the PI DMA dumps, Dillon's basic.z64 and krom's RSP programs ran in every seeded fault's gate |
+
 ## Environment
 
 ```sh
@@ -727,8 +783,11 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   stay owed (an open MIPS build). M4b's choices as in decisions.md.
 - The RDP against ares (2026-12-10, rdp_probe.py): 481 / 532 and 498 / 532 cases
   identical; classified: interpenetrating in front, near and overflowing; decal with
-  overflow; some blended values. Leads from cartridges: Star Fox 64's lens-flare halo,
-  Mario Kart 64's logo pace.
+  overflow; some blended values. The cartridge leads closed 2026-12-10: Star Fox 64's halo
+  (the noise dithers, now modelled), Mario Kart 64's logo pace (a misreading: in step).
+- The RDP's noise (2026-12-10): the generator's phase against the RDP's work, which bits
+  the dithers take, NOISE's sign: HYPOTHESIS (decisions.md); the alpha compare's random
+  threshold (dither_alpha_en) still unmodelled.
 - The VI's AA filter (done 2026-12-09): re-fitted to ares by black-box probes, CoverageTest
   identical to ares; OBSERVED, no console picture held. Open: gamma dither with gamma off,
   dedither in AA modes 1 and 2 (DOC's streaks unmodelled), the x < 0 neighbours.
@@ -751,7 +810,18 @@ n64-rust transcribes") and wires its side of the cross-tier gate (`--write` / `-
 the manifest form above). Here the format changes only by a version bump (version 2 and a
 converter); the RDP pipeline's spans stay transient until a game needs a state mid-transfer.
 
-**The next sitting's first step (from 2026-12-10's sixth sitting, unchanged by R3):** Star Fox 64's missing
+**The next sitting's first step (from 2026-12-10's seventh sitting):** Banjo-Kazooie
+(USA)'s pre-title, where the sixth sitting saw particles and lens flares placed differently
+and the board about 90 fields behind ares: record a frame with `validation/rdp_replay.py`
+from a state (`run_cart.py --state-at`) and replay it, to tell an RDP rule from game logic
+(a replay that agrees with ares sends the search upstream: CPU, RSP or timing); then the
+probe's classified corners (interpenetrating in front, near and overflowing; decal with
+overflow) with `rdp_probe.py`; then Mario Kart 64 and Star Fox 64 past their titles with
+controller scripts. Done in the seventh sitting: Star Fox 64's halo (the noise dithers),
+Mario Kart 64's pace (in step with ares, 52 fields ahead), `rdp_replay.py`, run_cart's
+states (section "M6, seventh sitting").
+
+Earlier first step (from 2026-12-10's sixth sitting, done in the seventh): Star Fox 64's missing
 lens-flare halo (board field 900 against ares frame 1050; the board's picture 10 levels
 darker on average): record the RDP's pixel decisions for that frame (the scratch hook on
 `_write_pixel` described in rdp.md) and probe the rule with `validation/rdp_probe.py`

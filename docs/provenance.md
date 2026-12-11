@@ -211,6 +211,21 @@ the last is a rule the writer has met in emulator code before (general backgroun
 opened this sitting, nothing transcribed). It was kept only because the probes chose it:
 every rule is scored against ares's pictures and tagged OBSERVED.
 
+### M6, seventh sitting (2026-12-10): the RDP's noise
+
+Read: n64brew's Set Combine Mode and Set Other Modes (the pinned pages in `reference/wiki`,
+facts only); the README of Thar0/RDP-Noise (fetched as text through the GitHub API, not
+cloned; the repository has no licence, so its README's facts only: the three LFSR
+polynomials; its C and Python sources were never opened or fetched; sources.md row added).
+ares (and MAME 0.285, once, for a second opinion that the halo exists: its pictures only)
+ran as programs; their sources, and paraLLEl-RDP's, were not opened (the copies under
+`reference/src` stayed unread). Star Fox 64's code was decoded in scratch only (a dozen
+instructions around the store of the flare's primitive colour, to see that its alphas are
+constants), never committed. **What the writer brings:** that the noise dithers were the
+cause came from bisecting the game's own list in the replay and from a scratch run with
+random noise, not from any emulator's code; the LFSR's word-at-a-time stepping and the
+x^n mod p jump are textbook GF(2) arithmetic.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

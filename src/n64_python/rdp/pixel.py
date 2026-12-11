@@ -71,6 +71,102 @@ MAGIC_SQUARE = ((0, 6, 1, 7), (4, 2, 5, 3), (3, 5, 2, 4), (7, 1, 6, 0))
 BAYER = ((0, 4, 1, 5), (4, 0, 5, 1), (3, 7, 2, 6), (7, 3, 6, 2))
 
 
+# -- the noise source ----------------------------------------------------------------------------
+
+#: The RDP's noise: three linear feedback shift registers, each giving one bit a clock cycle,
+#: (degree, the exponents of the polynomial's lower terms). DOC: n64brew "Set Combine Mode"
+#: (NOISE "a 9-bit value whose top 3 bits are random, while the bottom 6 are fixed to
+#: 0b100000") and the study it links, Thar0/RDP-Noise's README (read 2026-12-10; found from
+#: console captures of NOISE in 1-cycle mode, one LFSR step a pixel, a new line costing a
+#: step): a(x) = x^29 + x^2 + 1, b(x) = x^28 + x^3 + 1, c(x) = x^27 + x^5 + x^2 + x + 1, the
+#: bits a, b, c of "abc100000". HYPOTHESIS: their phase (each starts all ones at the RDP's
+#: cycle 0 and steps with the RDP's cycles of work, ``RDPCore.now``, so a pixel's noise is a
+#: function of the cycle it enters at), which way each sequence runs, and that the noise
+#: dithers draw on the same three bits (n64brew says only "random noise"). No detector can
+#: match these bits dot for dot (ares draws its own); judged by their statistics.
+LFSRS = ((29, (2, 0)), (28, (3, 0)), (27, (5, 2, 1, 0)))
+
+
+class _Lfsr:
+    """One register's bit at any cycle: s[n + deg] is the XOR of s[n + k] over the lower
+    exponents k, s[0 .. deg - 1] all ones. Steps forward from the last cycle asked
+    (``chunk`` bits at a time) and jumps (x^n mod the polynomial) when asked further back or
+    far ahead: a pure function of the cycle, so nothing here is console state."""
+
+    __slots__ = ("deg", "taps", "poly", "chunk", "pos", "state")
+
+    def __init__(self, deg: int, taps: tuple[int, ...]) -> None:
+        self.deg, self.taps = deg, taps
+        self.poly = (1 << deg) | sum(1 << t for t in taps)
+        self.chunk = deg - max(taps)
+        self.pos, self.state = 0, (1 << deg) - 1
+
+    def _mulmod(self, a: int, b: int) -> int:
+        product = 0
+        while b:
+            if b & 1:
+                product ^= a
+            a <<= 1
+            b >>= 1
+        deg, poly = self.deg, self.poly
+        for bit in range(product.bit_length() - 1, deg - 1, -1):
+            if (product >> bit) & 1:
+                product ^= poly << (bit - deg)
+        return product
+
+    def _jump(self, n: int) -> None:
+        r, base, e = 1, 2, n  # x^n mod the polynomial
+        while e:
+            if e & 1:
+                r = self._mulmod(r, base)
+            base = self._mulmod(base, base)
+            e >>= 1
+        deg, poly, seed, state = self.deg, self.poly, (1 << self.deg) - 1, 0
+        for i in range(deg):  # s[n + i] = the parity of (x^(n + i) mod p) & s[0 .. deg - 1]
+            state |= (bin(r & seed).count("1") & 1) << i
+            r <<= 1
+            if (r >> deg) & 1:
+                r ^= poly
+        self.pos, self.state = n, state
+
+    def bit(self, n: int) -> int:
+        if n < self.pos or n - self.pos > 1 << 16:
+            self._jump(n)
+        deg, taps, state = self.deg, self.taps, self.state
+        left = n - self.pos
+        while left:
+            k = min(left, self.chunk)
+            new = 0
+            for t in taps:
+                new ^= state >> t
+            state = (state >> k) | ((new & ((1 << k) - 1)) << (deg - k))
+            left -= k
+        self.pos, self.state = n, state
+        return state & 1
+
+
+_NOISE = tuple(_Lfsr(deg, taps) for deg, taps in LFSRS)
+
+
+def noise_bits(cycle: int) -> int:
+    """The three noise bits a, b, c (as a << 2 | b << 1 | c) of the RDP's cycle ``cycle``."""
+    a, b, c = _NOISE
+    return (a.bit(cycle) << 2) | (b.bit(cycle) << 1) | c.bit(cycle)
+
+
+def noise_input(cycle: int) -> int:
+    """The combiner's NOISE input at ``cycle``: abc100000 (DOC)."""
+    return (noise_bits(cycle) << 6) | 0x20
+
+
+def noise_dither(cycle: int) -> tuple[int, int, int]:
+    """The noise dither's three values, red, green, blue (DOC: "the random sample is
+    different per color channel"): abc, bca and cab (HYPOTHESIS: three registers give three
+    bits a cycle; the channels take them in turn)."""
+    v = noise_bits(cycle)
+    return v, ((v << 1) | (v >> 2)) & 7, ((v << 2) | (v >> 1)) & 7
+
+
 # -- Z ------------------------------------------------------------------------------------------
 
 #: the 14-bit Z format: exponent = the leading ones of the 18-bit Z (up to 7), mantissa the
@@ -101,4 +197,5 @@ def dz_compress(dz: int) -> int:
 
 
 __all__ = ["BAYER", "COMBINE_FIELDS", "MAGIC_SQUARE", "clamp9", "combine", "combine_fields",
-           "dz_compress", "z_compress", "z_decompress"]  # fmt: skip
+           "dz_compress", "noise_bits", "noise_dither", "noise_input", "z_compress",
+           "z_decompress"]  # fmt: skip

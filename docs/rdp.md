@@ -445,3 +445,39 @@ hardware claim):
   behind), passes others.
 - A few blended values differ by the weights (the dz-code shift of the memory-coverage
   blend).
+
+## Noise (2026-12-10, M6's seventh sitting)
+
+Found from Star Fox 64 (USA)'s intro: the sun's lens flare lost its large halo ring and
+ghosts on the board, and its picture sat about 10 levels darker than ares's. The cause, by
+elimination:
+
+1. `validation/rdp_replay.py` (new) recorded the game's own RDP frames on the board (from a
+   save state at field 880) and replayed one, its RDRAM and its 1,617 command words, through
+   ares and through the board's RDP. **ares drew the rings from the board's list** (mean
+   114.4 against the board's 102.2), so the game had sent them: the RDP draws them
+   differently. (A first replay showed neither drawing them; it had pointed the VI at the
+   previous frame's buffer. The VI now shows the frame's own colour image.)
+2. Bisecting the list with `--upto`: the difference grows only where the flare is drawn:
+   textured triangles (IA 16-bit ring and glow textures, combiner TEX0 * PRIM, force_blend,
+   IN * IN alpha + MEM * (1 - alpha), a 16-bit image) with primitive alphas 0x06-0x16, under
+   other modes 0x082CA0...: **RGB and alpha dither both "noise"** (sel 2), which the board
+   left out. With an alpha of 6-12 the blender's five-bit weight is 0 or 1; with the alpha
+   noise dither it reaches 1-2 in most pixels, and the rings show.
+3. With noise of any kind (a scratch run with random values) the board's replay matched
+   ares's block for block; RGB noise alone gave 109.8, alpha noise alone 107.7, both 114.9.
+
+The model (rdp/pixel.py, decisions.md "M6's seventh sitting"): the noise source as three
+LFSRs (DOC: n64brew's NOISE input and Thar0/RDP-Noise's README, console captures), stepped
+with the RDP's cycles, a pixel's noise that of the cycle it enters at; NOISE = abc100000;
+the alpha noise dither adds abc, the RGB noise dither compares red, green and blue with abc,
+bca and cab (HYPOTHESIS for which bits and the phase). No detector shares our bits, so this
+is judged by statistics and pictures, never dot for dot.
+
+| Judge | Before | After |
+| --- | --- | --- |
+| Star Fox 64's frame drawn in field 883 (`rdp_replay.py record` from a state at field 880, `replay ... 0`, `report`), board against ares | mean 92.8 against 103.5; 147,628 of 151,680 dots more than 4 apart; the rings and ghosts missing | mean 104.0 against 103.5; the 40 x 24 blocks within 1.5 levels; 3,003 dots equal, 95,584 within 4, 53,093 further (the noise itself: no two generators agree dot for dot) |
+| The game run on from the state, fields 900-1080 matched to ares's frames (`detectors.match_picture`) | field 900 / frame 1050: 147,557 dots more than 4 apart, mean difference 14.0, the picture's mean 92.8 against ares's 103 | field 900 / frame 960: 62,269, mean difference 4.0, the picture's mean 104.0; the halo and ghosts drawn as ares draws them (seen by eye, fields 900-1080); the board now runs 60 fields behind ares, steadily |
+
+The scratch numbers of the first replays (114.9 against 114.4, the scratch tool showing the
+frame through the VI registers of an earlier field) agree in kind.

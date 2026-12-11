@@ -227,8 +227,8 @@ FAULTS = [
     (
         "dither always on",
         "rdp/pipeline.py",
-        "    return None  # noise (HYPOTHESIS: not modelled here) and off",
-        "    return 0  # noise (HYPOTHESIS: not modelled here) and off",
+        "        return pixel.noise_dither(cycle)\n    return None\n",
+        "        return pixel.noise_dither(cycle)\n    return (0, 0, 0)\n",
     ),
     (
         "unsynced changes never corrupting",
@@ -443,6 +443,36 @@ FAULTS = [
         "rdp/pipeline.py",
         "    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8 and near)\n",
         "    enabled = dec.force_blend or (dec.aa and cvg_pre + memcvg < 8)\n",
+    ),
+    (
+        "RDP noise: the RGB noise dither not applied",
+        "rdp/pipeline.py",
+        "        return pixel.noise_dither(cycle)\n",
+        "        return None\n",
+    ),
+    (
+        "RDP noise: the alpha noise dither not applied",
+        "rdp/pipeline.py",
+        "    if sel == 2:\n        return pixel.noise_bits(cycle)\n",
+        "    if sel == 2:\n        return None\n",
+    ),
+    (
+        "RDP noise: register a's polynomial x^29 + x^3 + 1",
+        "rdp/pixel.py",
+        "LFSRS = ((29, (2, 0)), ",
+        "LFSRS = ((29, (3, 0)), ",
+    ),
+    (
+        "RDP noise: one dither value for every channel",
+        "rdp/pixel.py",
+        "    return v, ((v << 1) | (v >> 2)) & 7, ((v << 2) | (v >> 1)) & 7\n",
+        "    return v, v, v\n",
+    ),
+    (
+        "RDP noise: NOISE without its fixed 0x20",
+        "rdp/pixel.py",
+        "    return (noise_bits(cycle) << 6) | 0x20\n",
+        "    return noise_bits(cycle) << 6\n",
     ),
 ]
 
