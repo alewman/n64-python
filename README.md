@@ -108,6 +108,15 @@ CoverageTest now identical to ares dot for dot); the PI's DMA interrupt on the b
 timeline, after which **Super Mario 64 (USA) boots to its title screen** on the board
 ([docs/status.md](docs/status.md), "M6, fifth sitting").
 
+**R3, save states (2026-12-10):** the format both tiers write and read, owned here
+([docs/savestate.md](docs/savestate.md)): a census per part (every attribute state or
+declared not state, checked by a test), the `N64STATE` container (chunks, a version, a
+CRC-32), and a reader that refuses anything unknown. A state saved mid-run and loaded into
+a freshly wired console with blank devices continues identically on Dillon's 26, krom's
+RDP and RSP programs, SaveTest-N64 with each save type, and Super Mario 64 (USA) and Star
+Fox 64 (USA), including states taken while the RSP runs and an RDP SYNC_FULL is due
+([docs/status.md](docs/status.md), "R3").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

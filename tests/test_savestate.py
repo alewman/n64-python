@@ -181,6 +181,27 @@ def test_random_values_in_every_field_survive_save_and_load(seed):
     assert into.board.sp.rsp.dmem is into.board.sp.dmem is into.board.rdp.dmem  # still shared
 
 
+#: the widest values parts hold, from the hardware, not from the census (whose widths the
+#: random test draws from, so it cannot see a width the census gets wrong): (part, field,
+#: value)
+WIDEST = (
+    (lambda m: m.board.sp.rsp, "pc", 0xFFC),  # the last IMEM word (DOC: 4 KB IMEM)
+    (lambda m: m.board.sp.rsp, "delay_target", 0xFFC),
+    (lambda m: m.board.sp, "dma_spaddr", 0x1FFF),  # DMEM and IMEM both, 13 bits
+    (lambda m: m.board.vi, "line", 0x3FF),  # V_CURRENT is 10 bits
+    (lambda m: m.board.pi, "dma_until", 1 << 62),  # board time, past a day of running
+)
+
+
+def test_the_widest_values_the_parts_hold_survive():
+    m = wired()
+    for reach, name, value in WIDEST:
+        setattr(reach(m), name, value)
+    f = ss.restore(ss.save(m), m.cartridge)
+    for reach, name, value in WIDEST:
+        assert getattr(reach(f), name) == value, name
+
+
 def test_loading_into_a_used_console_rebuilds_what_is_derived():
     m = randomised(5)
     data = ss.save(m)
@@ -372,3 +393,35 @@ def test_a_state_saved_during_the_boot_continues_identically():
     for m in (unbroken, saver, fresh):
         m.run(300_000)
     assert ss.save(fresh) == ss.save(saver) == ss.save(unbroken)
+
+
+def test_work_the_test_roms_never_leave_in_flight_survives():
+    """Two kinds of state no test ROM's save point holds (the seeded faults found both blind:
+    declared not state, nothing failed): a SYNC_FULL still due and 9th bits set in RDRAM.
+    Both put into a booting console through the board's own ports, saved, loaded into a
+    fresh console; checked by name here (this list is the test's, not the census's, so a
+    field the census wrongly drops still fails), then both run on with the DP interrupt
+    compared."""
+    cart = Cartridge(dillon("basic.z64").read_bytes())
+    m = N64()
+    m.boot(cart)
+    m.plug(0, Controller())
+    m.run(400_000)
+    rdram, dpc = m.board.rdram, m.board.rdp
+    for n, paddr in enumerate(range(0x1000, 0x1100, 3)):
+        rdram.write_hidden(paddr, n & 1 ^ 1)
+    dpc._run_mark = dpc.core.now
+    dpc._run_base = dpc.now() // 3 + 50_000  # RCP cycles: due well after the save point
+    dpc._sync_full()
+    assert dpc.syncs
+    fresh = N64()
+    fresh.insert(cart)
+    fresh.plug(0, Controller())
+    ss.load(fresh, ss.save(m))
+    assert fresh.board.rdp.syncs == dpc.syncs
+    assert [c.hidden for c in fresh.board.rdram.chips] == [c.hidden for c in rdram.chips]
+    for each in (m, fresh):
+        each.run(300_000)
+    assert not dpc.syncs  # the SYNC_FULL completed in the window
+    assert fresh.board.mi.interrupt == m.board.mi.interrupt
+    assert ss.save(fresh) == ss.save(m)

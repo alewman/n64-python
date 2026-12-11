@@ -615,8 +615,11 @@ def savestate_gate(src: Path, python: str) -> list[str]:
     checks = [
         (
             "savestate unit tests",
-            [python, "-m", "pytest", "-q", "-x", str(ROOT / "tests/test_savestate.py")],
-        )
+            # without the docs check: it fails on every edit of the census, so it would
+            # catch each fault below by its text and hide whether a real check does
+            [python, "-m", "pytest", "-q", "-x", str(ROOT / "tests/test_savestate.py"),
+             "-k", "not census_in_the_docs"],
+        )  # fmt: skip
     ]
     checks.append(
         (

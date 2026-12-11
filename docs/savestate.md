@@ -168,9 +168,24 @@ both continue identically.** Concretely, for each case of validation/run_savesta
 4. The lockstep's `--save-at-half` across tiers: one tier saves half way, the other loads and
    the per-slice lockstep lines continue identically.
 
-Neither side of this gate exists yet: n64-python's runner keeps its states in memory; the
-next step is a `--write DIR` / `--check DIR` pair on validation/run_savestate.py that n64-rust's
-ladder can call (owed; listed in status.md).
+n64-python's side exists: `validation/run_savestate.py --write DIR` keeps, for each case,
+`DIR/<case>/manifest.json` (the case's name, its ROM's CRC-32, the devices to wire as
+`wire()` spells them, and each pair `save_at`, `compare_at`, `save`, `compare`) beside the
+files `save-<save_at>.n64state` (the state after `save_at` instructions of the unbroken
+run) and `at-<compare_at>.n64state` (the whole state at `compare_at`). `--check DIR` loads
+each `save` file into a freshly wired console with blank devices, runs to `compare_at`,
+and compares its whole state with the `compare` file byte for byte (exit 1 on any
+difference):
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2 --write DIR [--only CASE ...]
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2 --check DIR
+
+For n64-rust: steps 1-2 are its own `--check DIR` over a directory n64-python wrote (the
+same manifest); step 3 is its `--write DIR` in this manifest's form, checked by n64-python's
+`--check DIR`. Both tiers' `--check` take the cases the directory holds (n64-python's needs
+`--carts` as well to look for the NO_INTRO_DIR cartridges' folders). Step 4 waits on
+both tiers' lockstep reading states. The manifest's instruction counts are the board's
+`N64.instructions` (retired instructions since power on, which the state carries in `BRD `).
 
 ## The census (generated: `savestate.census_markdown()`)
 

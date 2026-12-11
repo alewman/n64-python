@@ -644,6 +644,28 @@ board keeps it off (decisions.md). Not settled without a console capture.
 | Dillon's 26 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 1` | **26 / 26** |
 | krom CPU/CP0/CP1/RSP, Sound, SaveTest, the PI DMA dumps | not re-run | the CPU, RSP, AI, SI, PI and VI code did not change |
 
+## R3: save states (2026-12-10)
+
+n64-rust's request R3 answered: the save-state format both tiers write and read, owned by
+the specification ([savestate.md](savestate.md); choices in decisions.md "R3"). New:
+`src/n64_python/savestate.py` (the census per part, the `N64STATE` container, `save`,
+`load`, `restore`, `census_problems`, `census_markdown`), `src/n64_python/isviewer.py`
+(moved from run_nemu64.py, so the state can name it), tests/test_savestate.py,
+validation/run_savestate.py, `--savestate` in scripts/seeded_faults.py. No hardware
+behaviour changed: every earlier judge's code is untouched (the ISViewer moved verbatim).
+
+| Judge | Command | Result |
+| --- | --- | --- |
+| Unit tests (PyPy, CPython) | `.venv-pypy/bin/python -m pytest -q`, `.venv/bin/python -m pytest -q` | **all pass** (tests/test_savestate.py: the census guard, every field round-tripped with random values, the widest values the hardware holds, the refusals, a booting console continued, a due SYNC_FULL and set 9th bits carried) |
+| Round trips, test ROMs | `python3 validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2` | **37 / 37 identical**: Dillon's 26 and basic.z64 with every device (5 save points each: three in the boot, the program's half way run to its end, and the first moment each kind of work is under way), krom RDPTestCPU, RDPTestRSP, XBUS, LTV, VMULF (5 to 7 points), SaveTest-N64 with none, EEPROM 4K, 16K, SRAM, FlashRAM (saved at field 30, 15 fields of timeline identical) |
+| Round trips, commercial | `... --carts --only "cart/Super Mario 64 (USA)" "cart/Star Fox 64 (USA)"` (NO_INTRO_DIR) | **2 / 2 identical**: saved at field 60, 30 fields of timeline and the end state identical; extra points identical (SM64 3 / 3, Star Fox 64 4 / 4) including the RSP running, an SI transfer, and (Star Fox 64) an RDP SYNC_FULL due |
+| Seeded faults | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --savestate` | **19 / 19 caught** in one pass on the final tree (2026-12-10, about 20 min, time limit 1,200 s a fault, none reached), each by a behavioural check (the docs-census test left out of the gate: it catches any census edit by its text). The first honest pass caught 16: a due SYNC_FULL and the 9th bits declared not state, and the RSP's PC a byte wide, passed everything, because no test ROM's save point holds them and the random test draws its widths from the census itself. Two tests were added for those (named fields and hardware widths, listed in the test, not the census) |
+| Cross-tier files, n64-python both sides (separate processes) | `... --write DIR --only <cases>`, then `... --check DIR` (`--carts` for the cartridges) | **6 / 6 cases, 26 / 26 pairs identical**: basic.z64 5, RDPTestRSP 8, VMULF 7, SaveTest EEPROM 16K 1, FlashRAM 1, Super Mario 64 (USA) 4; a compare file swapped for another point's: refused (`FAIL 0 / 1`, exit 1) |
+
+States are 8.4 to 9.1 MB (a 4 MB console's RDRAM and its 9th-bit plane, a byte per byte,
+uncompressed: R3 proposes byte arrays raw); save 40 to 120 ms, load 30 to 130 ms on PyPy. Not covered: the 64DD, the Transfer
+Pak, and controller-pak data written by a game at a save point (only random contents).
+
 ## Environment
 
 ```sh
@@ -724,7 +746,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-10's sixth sitting):** Star Fox 64's missing
+R3 (save states, 2026-12-10) is answered; n64-rust transcribes docs/savestate.md ("What
+n64-rust transcribes") and wires its side of the cross-tier gate (`--write` / `--check` in
+the manifest form above). Here the format changes only by a version bump (version 2 and a
+converter); the RDP pipeline's spans stay transient until a game needs a state mid-transfer.
+
+**The next sitting's first step (from 2026-12-10's sixth sitting, unchanged by R3):** Star Fox 64's missing
 lens-flare halo (board field 900 against ares frame 1050; the board's picture 10 levels
 darker on average): record the RDP's pixel decisions for that frame (the scratch hook on
 `_write_pixel` described in rdp.md) and probe the rule with `validation/rdp_probe.py`
