@@ -37,7 +37,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | M4 | RDP: fill and copy first, then 1-cycle, 2-cycle, textures, coverage, Z (M4a: the front end, FILL, COPY, rectangles and TMEM loads, done 2026-12-07; M4b: 1- and 2-cycle mode, the combiner, blender, coverage, Z and the pipeline's lags, done 2026-12-07; M4c: chroma key, COPY triangles, the RDP's time, the judges owed) | krom RDPTest photos; tex_sampling_rom; libdragon rdpq tests; nemu64-test `rdp`; parallel-rdp as detector on the same command lists |
 | M5 | SI, PIF RAM, joybus: controllers, paks, EEPROM, RTC; FlashRAM and SRAM (built 2026-12-08) | mimi, n64_controller_test (owed: need a MIPS toolchain), SaveTest-N64; krom's Input programs; nemu64-test `pif_memory` |
 | M6 | timing across domains: interrupt latency, DMA durations, RDP and RSP cycle counts | nemu64-test `timing`/`rsp_timing` and the `cycle` feature build; PI timing dumps |
-| M7 | the real boot from a player-supplied PIF ROM; the CIC exchange; commercial cartridges as short slices from Rust save states | first frames of a curated set (pixel compare against the Rust tier and detectors) |
+| M7 | the real boot from a player-supplied PIF ROM; the CIC exchange (both built in R4, 2026-12-12: `validation/run_pif_boot.py`, below); commercial cartridges as short slices from Rust save states | first frames of a curated set (pixel compare against the Rust tier and detectors) |
 
 The **gate** before any Rust tier: every M1-M6 judge listed, plus a curated slice list (no
 sweep) agreed when M7 begins.
@@ -414,3 +414,25 @@ Results: docs/status.md, "M6, sixth sitting".
   scene once, then work from it.
 
 Results: docs/status.md, "M6, seventh sitting".
+
+## R4: the PIF boot's gate (2026-12-12)
+
+`validation/run_pif_boot.py` boots each case twice, functionally and through the player's
+PIF boot ROM (`MAME_ROMPATH` only), records both at the IPL3's first instruction (the
+handover) and at the game's first instruction (the entry), and compares: at the handover
+the fields boot.py models (`MUST`), at the entry every field; what may differ is listed
+with its reason (`CLASSIFIED`: time, Random, IPL2's leftover registers at the handover,
+the command byte, the SI interrupt of IPL2's direct writes, IPL2 in IMEM). Memories are
+compared by digest, never printed. `--mame` adds MAME 0.285's handover registers
+(scripts/mame_handover.py, a closed box): every general register, Status, the PI, MI, SP,
+VI and RI registers and the boot word must match the PIF boot's, but for MAME's own
+power-on values, register widths, time, and its wrong IPL2 seed (classified in
+`MAME_CLASSIFIED`). No closed-box detector of the GPL tool repositories boots an N64 (none
+is built in emu-tools-gpl or emu-tools-gpl2), so MAME and ares are the detectors.
+
+Where hardware cannot be compared: nothing here was run on a console. The PIF boot is
+real firmware on the board's model, so it judges the functional boot's state, not the
+board's timing (the PIF ROM's fetch cost and the CIC exchange's time are HYPOTHESIS). The
+IPL3 handover's registers beyond boot.py's list are IPL2's leftovers; the IPL3 overwrites
+them, except as libdragon's open IPL3 leaves them (its entropy, from C0_COUNT, differs with
+the boot's time). Seeded faults: `scripts/seeded_faults.py --pif` (R4's 20).

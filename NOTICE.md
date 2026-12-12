@@ -8,6 +8,9 @@ permissively licensed sources are cited where they are used; their notices are k
 
 `src/n64_python/rdram.py` records one behaviour observed in ares (`ares/n64/rdram/hidden.hpp`,
 commit 6e67c8b): the rule its normal-mode writes apply to RDRAM's 9th bits (U18, provisional).
+`src/n64_python/pif.py` and `cic.py` (R4) record facts observed in ares's PIF
+(`ares/n64/pif/hle.cpp`, the same commit): the command byte 0 at power-on, the checksum's
+nibbles descrambled four times; nothing transcribed.
 
     Copyright (c) 2004-2025 ares team, Near et al
 

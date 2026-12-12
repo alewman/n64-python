@@ -619,6 +619,11 @@ both tiers' lockstep reading states. The manifest's instruction counts are the b
 - SI.`wake`: wiring, the board's scheduler
 - PIF.`channels`: part, the joybus devices, chunk JOYB
 - PIF.`clock`: wiring, seconds of board time, for devices that keep time
+- PIF.`cic`: identity, the cartridge's CIC, fixed by its IPL3 and header (cic.py); wired by insert
+- PIF.`rom`: transient, the player's PIF boot ROM, mapped only from a PIF boot's power-on to its lockout (R4): a state is taken after the boot
+- PIF.`received`: transient, the CIC's IPL2 checksum, held from power-on to command 0x40 (R4)
+- PIF.`acquired`: transient, the CPU's IPL2 checksum, held from 0x20 to 0x40 (R4)
+- PIF.`halt`: transient, set once the PIF has halted the CPU: a halted console
 - AI.`mi`: wiring, a link the board wires
 - AI.`rdram`: wiring, a link the board wires
 - AI.`wake`: wiring, the board's scheduler

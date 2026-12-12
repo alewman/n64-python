@@ -226,6 +226,33 @@ cause came from bisecting the game's own list in the replay and from a scratch r
 random noise, not from any emulator's code; the LFSR's word-at-a-time stepping and the
 x^n mod p jump are textbook GF(2) arithmetic.
 
+## R4: the PIF boot (2026-12-12)
+
+Read: n64brew's PIF-NUS, CIC-NUS and Initial Program Load (the pinned pages in
+`reference/wiki`, facts only; the IPL1 disassembly section of Initial Program Load was
+**not** read, only its IPL2 and IPL3 prose); ares's `ares/n64/pif/pif.hpp`, `pif.cpp` and
+`hle.cpp` at `6e67c8b` (ISC, code OK with notice per sources.md; read for facts, nothing
+transcribed: the PIF's command byte at power-on, its descrambling of the CIC's nibbles four
+times for the checksum, its boot word's os-info nibble); `ares/n64/cic/` was only searched
+for a provenance comment (none), its 6105 challenge **not** opened (lineage not
+established: U10 stays); libdragon's `boot/ipl3.c` and `entropy.c` (Unlicense, pinned) for
+what its open IPL3 does with C0_COUNT and DMEM 0. MAME 0.285 ran as a closed box: its
+handover registers (`scripts/mame_handover.py`) and, in scratch, its debugger's
+watchpoints on PIF RAM (the CPU's reads and writes of 0x1FC007C0-0x1FC007FF: data and
+cycle counts, no PC, nothing of the PIF ROM).
+
+**The firmware rule kept.** The player's PIF boot ROM (MAME's `n64.zip`, member
+`pifntsc.bin`, found through `MAME_ROMPATH`) was run on the core and never read, printed or
+disassembled: the scratch observers logged I/O addresses and register values only, and
+withheld every word moved to or from SP memory and cartridge ROM. The board keys nothing to
+the ROM's words or addresses; the one value found to matter that belongs to IPL2's layout
+(`ra` = 0xA4001550, which a 6105 IPL3 needs) was **not** put into boot.py (status.md, "R4").
+
+**What the writer brings:** the PIF's and CIC's models are the wiki's descriptions; the
+command byte at power-on (0, not the page's 0x80) was found by watching the board's run
+(the CPU kept reading the command byte), MAME's PIF RAM traffic and ares's state machine;
+the 6105 gap by giving the functional boot one PIF-booted handover register at a time.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

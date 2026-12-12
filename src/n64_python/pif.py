@@ -8,9 +8,12 @@ protocol", "Joybus frame"), Memory map (pinned revisions, CC BY-SA 4.0, facts on
 3). The PIF's own SM5 firmware is Nintendo's and is never read (pif-cic-boot.md): this is
 its observable behaviour as the wiki describes it.
 
-- PIF ROM (0x000-0x7BF of the window) reads 0 (no firmware held; 0 after lockout: DOC);
-  PIF RAM is the last 64 bytes, mirrored over the window (DOC: "they mirror across the
-  whole area": the board answers only 0x1FC00000-0x1FC007FF, bus.py).
+- PIF ROM (0x000-0x7BF of the window): the player's PIF boot ROM when the machine was
+  powered on with one (``N64.pif_boot``, R4; ``map_rom``), until the lockout command; 0
+  otherwise (none held, and 0 after lockout: DOC). The bytes are run by the core and never
+  inspected here (pif-cic-boot.md, "the firmware rule"). PIF RAM is the last 64 bytes,
+  mirrored over the window (DOC: "they mirror across the whole area": the board answers
+  only 0x1FC00000-0x1FC007FF, bus.py).
 - SI_DRAM_ADDR; writing SI_PIF_AD_RD64B starts PIF RAM to RDRAM, the PIF first
   **executing** the parsed joybus frame; SI_PIF_AD_WR64B starts RDRAM to PIF RAM; after a
   DMA SI_DRAM_ADDR "points to the last word in RDRAM that was written to" (DOC: the
@@ -30,9 +33,35 @@ its observable behaviour as the wiki describes it.
   RX's top bits are cleared, then set 0x80 when no device is on the channel and 0x40 on a
   timeout (no reply, or fewer bytes than RX); the reply is written over the RX space.
   Channels 0-3 are the controller ports, 4 the cartridge (EEPROM, RTC).
-- Boot mode (DOC): 0x08 terminate boot, 0x10 ROM lockout, 0x20 acquire checksum, 0x40 run
-  checksum are acknowledged by clearing their bit (the checksum check itself is not
-  modelled: boot.py); 0x02 (the 6105 challenge) is M7 and left set.
+- Boot mode (DOC: PIF-NUS > RAM-based communication protocol, R4): each bit is cleared
+  when done. 0x08 terminate boot. 0x10 ROM lockout: the PIF ROM reads 0 from then on.
+  0x20 acquire checksum: the 6 bytes at 0x32-0x37 are kept and cleared in PIF RAM, and bit
+  0x80 is set ("set when the checksum has been read by PIF"). 0x40 run checksum: the kept
+  bytes are compared with the checksum the CIC sent at power-on (``power_on``); a mismatch
+  halts the CPU (DOC: "PIF simply halts the CPU", by the NMI line: here the machine
+  freezes, ``halt``). With no checksum from a CIC (the functional boot, which performs
+  IPL2's effects itself) 0x40 is only acknowledged. That the 6 bytes are compared in RAM
+  order, most significant first as the table writes them, is HYPOTHESIS (every PIF boot in
+  validation/run_pif_boot.py passes the check, which a wrong order would fail). Several
+  bits at once are handled in the order 0x08, 0x10, 0x20, 0x40 (HYPOTHESIS).
+- Run mode (DOC): 0x02, the CIC challenge: the 15 bytes at 0x30 are sent to the
+  cartridge's CIC and its response written over them (cic.py: bit-inverted for every CIC
+  but 6105/7105); for 6105/7105 the answer is unknown (U10) and the bit is left set, as
+  before R4. With no cartridge inserted the bit is left set too (HYPOTHESIS).
+- Power-on (DOC: PIF-NUS > Console startup; ``power_on``, the PIF boot only): the PIF
+  receives the CIC's ID, seeds and checksum (cic.py), halts the CPU if the ID's region is
+  not the console's, writes the boot information to 0x24-0x27 and leaves the command byte
+  0. The boot word is 00 00 seed seed for a cold boot of a cartridge (the first two bytes
+  OBSERVED in MAME 0.285, as boot.py; ares at ``6e67c8b`` puts its "os info" nibble in byte 0x25
+  instead: the detectors disagree, HYPOTHESIS). The page says the PIF then sets bit 0x80 of
+  the command byte "to signal VR4300 that the data is now available"; **not followed**: a
+  PIF boot with 0x80 set at power-on never reaches the lockout (the CPU keeps reading the
+  command byte, OBSERVED on this board running the player's ROM, 2026-12-12), MAME 0.285's
+  first CPU read of the command word returns 0 (OBSERVED: its PIF RAM traffic, logged by
+  its debugger's watchpoints), and ares's PIF (``6e67c8b``) writes the command byte 0 at this point
+  (OBSERVED, ``ares/n64/pif/hle.cpp``, ISC). It is all done at once at power-on, before the
+  CPU's first fetch (HYPOTHESIS: the page says IPL2 "assumes that the PIF has won the
+  race"; the exchange's time on the wire is not modelled).
 
 Timing (HYPOTHESIS, U5: no document gives an SI duration): the serial link runs at SI / 8
 = 1.953125 MHz (DOC: Clock Timing), so a 64-byte transfer is 512 data bits plus 16 bits of
@@ -83,9 +112,11 @@ class CartridgeChannel:
 
 
 class PIF:
-    """PIF RAM, the boot-mode bits, the joybus frame and the five channels."""
+    """PIF RAM, the boot-mode bits, the joybus frame and the five channels; the PIF ROM
+    while it is mapped, and the CIC's boot exchange (R4)."""
 
     BOOT_ACK = 0x08 | 0x10 | 0x20 | 0x40
+    ROM_SIZE = 0x7C0  # DOC: 1984 bytes, 0x1FC00000-0x1FC007BF
 
     def __init__(self) -> None:
         self.ram = bytearray(64)
@@ -93,6 +124,50 @@ class PIF:
         self.channels: list = [None] * 5
         self.handshakes: list[tuple[int, int, bool]] = []  # (channel, offset, reset first)
         self.clock = lambda: 0.0  # seconds of board time, for devices that keep time
+        self.cic = None  # the cartridge's CIC (cic.CIC), wired by N64.insert
+        self.rom: bytes | None = None  # the PIF ROM while mapped (until lockout)
+        self.received = b""  # the IPL2 checksum the CIC sent, until command 0x40
+        self.acquired = b""  # the checksum the CPU wrote, from command 0x20 to 0x40
+        self.halt: str | None = None  # why the PIF halted the CPU, once it has
+
+    def map_rom(self, image: bytes) -> None:
+        """Map the player's PIF boot ROM (its first 1984 bytes) until lockout."""
+        if len(image) < self.ROM_SIZE:
+            raise ValueError(f"a PIF boot ROM is {self.ROM_SIZE} bytes, not {len(image)}")
+        self.rom = bytes(image[: self.ROM_SIZE])
+
+    def rom_word(self, offset: int) -> int:
+        """The PIF ROM's word at ``offset`` (0 when none is mapped: after lockout)."""
+        if self.rom is None:
+            return 0
+        offset &= 0x7FC
+        return int.from_bytes(self.rom[offset : offset + 4], "big")
+
+    def power_on(self, region: str) -> None:
+        """The PIF's side of power-on (module docstring): the CIC's exchange, the region
+        check, the boot word and bit 0x80."""
+        from .cic import receive
+
+        if self.cic is None:
+            self._halt("PIF: no CIC answered at power-on")
+            return
+        ident, _ipl2_seed, ipl3_seed, checksum = receive(self.cic.boot_stream())
+        if (ident >> 2) & 1 != (1 if region == "PAL" else 0):
+            self._halt("PIF: the CIC's region is not the console's")
+            return
+        self.received = checksum
+        self.ram[0x24:0x28] = bytes((0, 0, ipl3_seed, ipl3_seed))
+        self.ram[0x3F] = 0  # not the page's 0x80 (module docstring)
+
+    def _halt(self, reason: str) -> None:
+        self.halt = reason
+
+    def _halt_now(self, reason: str) -> None:
+        """Halt the CPU inside the bus request that caused it."""
+        from .bus import Freeze
+
+        self.halt = reason
+        raise Freeze(reason, PIF_RAM_BASE + 0x3C)
 
     def plug(self, port: int, device) -> None:
         self.channels[port] = device
@@ -117,13 +192,31 @@ class PIF:
 
     def command(self) -> None:
         """React to the command byte (DOC: the PIF watches it and clears what it did)."""
-        command = self.ram[0x3F]
+        ram = self.ram
+        command = ram[0x3F]
         if command & 0x08:
             self.boot_terminated = True
+        if command & 0x10:
+            self.rom = None  # lockout (DOC)
+        if command & 0x20:  # acquire checksum (DOC)
+            self.acquired = bytes(ram[0x32:0x38])
+            ram[0x32:0x38] = bytes(6)
+            command |= 0x80
+        if command & 0x40:  # run checksum (DOC)
+            acquired, self.acquired = self.acquired, b""
+            received, self.received = self.received, b""
+            if received and acquired != received:
+                ram[0x3F] = command & ~self.BOOT_ACK
+                self._halt_now("PIF: the IPL2 checksum is not the CIC's")
         if command & 0x01:
             self.parse()
             command &= ~0x01
-        self.ram[0x3F] = command & ~self.BOOT_ACK
+        if command & 0x02 and self.cic is not None:  # the CIC challenge (DOC; U10)
+            response = self.cic.challenge(bytes(ram[0x30:0x3F]))
+            if response is not None:
+                ram[0x30:0x3F] = response
+                command &= ~0x02
+        ram[0x3F] = command & ~self.BOOT_ACK
 
     def parse(self) -> None:
         ram = self.ram
@@ -275,7 +368,7 @@ class SI:
         if paddr & 0x7FF >= 0x7C0:
             self.latch = self.pif.read_word(paddr)
             return self.latch
-        return 0  # PIF ROM: none held, 0 after lockout (DOC)
+        return self.pif.rom_word(paddr)  # PIF ROM: 0 when none is mapped, or after lockout
 
     def direct_write(self, paddr: int, value: int, now: int) -> None:
         self.update(now)

@@ -194,7 +194,7 @@ def test_functional_boot_leaves_ipl2s_state():
     assert cpu.pc == 0xFFFFFFFFA4000040 and cpu.gpr[29] == 0xFFFFFFFFA4001FF0
     assert (cpu.gpr[20], cpu.gpr[22]) == (1, 0x3F) and cpu.cp0[12] == 0x34000000
     assert board.pi.regs[5:9] == [0x40, 0x12, 7, 3]
-    assert board.sp.read_word(0x04000000) == 0x80371240
+    assert board.sp.read_word(0x04000000) == 0  # C15 settled by the PIF boot (R4): no header
     assert board.sp.read_word(0x04000040) == 0x00010203
     assert bytes(board.bus.pif.ram[0x24:0x28]) == bytes((0, 0, 0x3F, 0x3F))
     assert board.rdram.ri.regs[3] == 0 and not any(c.enabled for c in board.rdram.chips)

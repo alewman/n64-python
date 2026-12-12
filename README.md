@@ -126,6 +126,18 @@ it links), feeding NOISE and both noise dithers (their phase and bit use HYPOTHE
 replayed frame's mean level is 104.0 against ares's 103.5 (was 92.8), and the running game
 draws the halo as ares does ([docs/rdp.md](docs/rdp.md), "Noise").
 
+**R4, the PIF boot (2026-12-12):** `N64.pif_boot(cart, pif_rom)` runs the player's PIF boot
+ROM (found through `MAME_ROMPATH`, run and never read) from the VR4300's reset vector, with
+the PIF's power-on exchange with the cartridge's CIC (`cic.py`: seeds and IPL2 checksums from
+n64brew), lockout and checksum commands modelled; the functional boot stays the default.
+`validation/run_pif_boot.py` judges one by the other at the IPL3's first instruction and at
+the game's, and against MAME's handover: **8 / 8** cases (Dillon's, krom's, nemu64-test's
+libdragon IPL3, and Super Mario 64, Star Fox 64, Banjo-Kazooie, Ocarina of Time and F-Zero X:
+CICs 6101, 6102, 6103, 6105, 6106). The real IPL2 passes the PIF's compare against the
+documented checksum for each CIC. Found: IPL2 loads DMEM from 0x40 only (boot.py fixed, C15),
+and a 6105 IPL3 needs a register IPL2 leaves (so 6105 cartridges boot through the PIF boot);
+the 6105 run-mode challenge stays unanswered (U10) ([docs/status.md](docs/status.md), "R4").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 
@@ -141,6 +153,7 @@ python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4c judg
 python3 validation/run_krom_sound.py --python .venv-pypy/bin/python --out DIR  # M3 AI judge
 python3 validation/run_krom_vi.py --python .venv-pypy/bin/python  # M3 and M5 krom judges
 python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR  # M5 SaveTest-N64
+MAME_ROMPATH=... NO_INTRO_DIR=... python3 validation/run_pif_boot.py --python .venv-pypy/bin/python --mame  # R4 PIF boot
 python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
 python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
 NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt

@@ -4,7 +4,11 @@
 No Nintendo code is held, run or read here. The PIF ROM (IPL1 + IPL2) is replaced by its
 observable effects; the cartridge's IPL3 is then executed by the core from DMEM, as on a
 console, and is never inspected by the board (pif-cic-boot.md, "the firmware rule"). The
-player-supplied PIF ROM path (``N64_PIF_ROM``) is M7 and becomes this module's judge.
+PIF boot (``N64.pif_boot``, R4: the player's PIF boot ROM run on the core) is this
+module's judge: validation/run_pif_boot.py compares the two at the IPL3's first
+instruction and at the game's. Known gap: a 6105/7105 IPL3 needs ``ra`` as IPL2 leaves it
+(an address in IPL2's own layout, which this module does not key to), so a 6105 cartridge
+boots only through the PIF boot (status.md, "R4").
 
 The effects, each with its source:
 
@@ -26,13 +30,16 @@ The effects, each with its source:
    split of byte 1 is OBSERVED (MAME 0.285 reads LAT 0x40, PWD 0x12, PGS 7, RLS 3 after
    IPL2 for the header 0x80371240), and matches the official values (DOC: LAT 0x40,
    PWD 0x12, PGS 7, RLS 3).
-5. **The first 4 KiB of the cartridge in DMEM** (DOC: IPL3 "is executed out of RSP DMEM,
-   which was loaded with the first 0x1000 bytes of the game cartridge"; IPL2 "proceeds
-   reading the IPL3 into DMEM, one word at a time"). The board moves the words over the
-   PI as IPL2 does; the IPL2 checksum check (the PIF halting a CPU whose IPL3 does not
-   match its CIC) is not modelled: HYPOTHESIS that every cartridge run here is genuine.
-   The wiki says both "offsets 0x40-0x1000" and "the first 0x1000 bytes": the header is
-   copied too (C15, provisional).
+5. **The IPL3, cartridge bytes 0x40-0xFFF, at DMEM 0x40-0xFFF** (DOC: IPL2 "loads IPL3
+   from the ROM (offsets 0x40-0x1000)", "proceeds reading the IPL3 into DMEM, one word at
+   a time"). The board moves the words over the PI as IPL2 does; the IPL2 checksum check
+   (the PIF halting a CPU whose IPL3 does not match its CIC) is modelled only in the PIF
+   boot (``N64.pif_boot``, pif.py): HYPOTHESIS here that every cartridge run is genuine.
+   The wiki also says the IPL3 page's "the first 0x1000 bytes"; until R4 the header was
+   copied too (C15). Settled by the PIF boot (validation/run_pif_boot.py, 2026-12-12): the
+   real IPL2 leaves DMEM 0x000-0x03F as it was (zero from power-on) on all eight cases,
+   five CICs, and the states at the game's entry are equal either way (the IPL3 clears
+   DMEM). OBSERVED, on this board running the player's PIF boot ROM.
 6. **CPU state at the jump** (DOC for the meaning, OBSERVED in MAME 0.285 for the values):
    s3 = 0 (ROM type: cartridge), s4 = 1 (TV type: NTSC), s5 = 0 (reset type: cold),
    s6 = the IPL3 seed, s7 = 0 (version), sp = 0xA4001FF0 (the top of IMEM less 16),
@@ -79,8 +86,8 @@ def functional_boot(machine, cart: Cartridge, *, tv_type: int = 1, preinit_rdram
     pi.write(0x18, (first >> 8) & 0xFF, now)  # PWD: byte 2
     pi.write(0x1C, (first >> 16) & 0xF, now)  # PGS: byte 1, low nibble
     pi.write(0x20, (first >> 20) & 0x3, now)  # RLS: byte 1, bits 4-5
-    # 5. the cartridge's first 4 KiB into DMEM, word by word over the PI
-    for offset in range(0, 0x1000, 4):
+    # 5. the IPL3 (cartridge 0x40-0xFFF) into DMEM, word by word over the PI
+    for offset in range(0x40, 0x1000, 4):
         board.sp.write_word(0x04000000 + offset, pi.direct_read(ROM_BASE + offset, now))
     # 6. CPU state
     cpu.gpr[S3] = 0

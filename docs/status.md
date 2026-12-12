@@ -736,6 +736,77 @@ does.
 | krom RDPTest + XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 1` | **3 / 3**, rows as before |
 | Dillon's, krom CPU/RSP/VI/Sound, SaveTest, the PI DMA dumps | not re-run | only rdp/pipeline.py and rdp/pixel.py changed in `src/`; the PI DMA dumps, Dillon's basic.z64 and krom's RSP programs ran in every seeded fault's gate |
 
+## R4: the PIF boot (2026-12-12)
+
+Requested by n64-rust (its docs/requests.md R4). Cores unchanged (vr4300-python `5baa663`,
+rsp-python `8c574c0`). PyPy 7.3.23, `nice taskset -c 0-19,21-31`, at most 2 heavy jobs.
+
+**Built.** `N64.pif_boot(cart, pif_rom)` (machine.py): the player's PIF boot ROM, found
+through `MAME_ROMPATH` (pif_rom.py `find_pif_rom_mame`: MAME's `n64.zip`, `pifntsc.bin`),
+mapped at 0x1FC00000 until the lockout; the CPU from its reset vector; the PIF's power-on
+exchange with the cartridge's CIC (cic.py: the seeds and checksums of n64brew's PIF-NUS
+table for 6101-6106 and 7101-7106, the scrambles of CIC-NUS), the region check, the boot
+word, the boot commands 0x08, 0x10, 0x20, 0x40 (a checksum mismatch freezes the machine)
+and the run-mode challenge 0x02 (inverted; 6105/7105 unanswered: U10). `insert` wires the
+cartridge's CIC in both boots. The functional boot (`N64.boot`) stays the default; every
+existing gate runs it unchanged. The save-state format is unchanged (version 1): the new
+PIF attributes are transient or identity, and no state can be taken while the ROM is mapped.
+The firmware rule kept: the ROM run, never read, printed or disassembled; the scratch
+observers logged I/O addresses and values only, withholding SP memory, cartridge and PIF ROM
+words; nothing in the board is keyed to the ROM's words or addresses.
+
+**The gate.** `MAME_ROMPATH=... NO_INTRO_DIR=... python3 validation/run_pif_boot.py --python
+.venv-pypy/bin/python --mame`: each case booted both ways and compared at the IPL3's first
+instruction and at the game's (docs/validation.md, "R4"), plus MAME 0.285's handover:
+
+| Case | CIC | PIF boot to IPL3 / to the game (instructions) | Functional vs PIF | MAME vs PIF |
+| --- | --- | --- | --- | --- |
+| Dillon's basic.z64 | 6102 | 410,006 / 17,482,623 | PASS | not run (not a MAME set) |
+| krom's CPUADD | 6102 | 410,006 / 17,515,043 | PASS | not run |
+| nemu64-test (libdragon's IPL3) | 6102 | 407,595 / 6,314,800 | PASS (entropy from C0_COUNT classified) | not run |
+| Super Mario 64 (USA) | 6102 | 410,006 / 17,706,427 | PASS | agree: every GPR and Status; 13 classified (time, MAME's power-on registers) |
+| Star Fox 64 (USA) | 6101 | 410,170 / 18,145,905 | PASS | agree, 15 classified (incl. MAME's 6101 version bit: s7 = 1, the board 0) |
+| Banjo-Kazooie (USA) | 6103 | 409,806 / 14,876,046 | PASS | agree, 26 classified (incl. MAME's 0x3F IPL2 seed) |
+| Legend of Zelda, The - Ocarina of Time (USA) | 6105 | 409,846 / 16,995,760 | PASS (the functional boot given IPL2's `ra`; the RSP's PC at entry is time) | agree, 26 classified (as 6103) |
+| F-Zero X (USA) | 6106 | 409,152 / 14,685,244 | PASS | agree, 27 classified (as 6103) |
+
+**8 / 8** in 57 s at `--jobs 2`. At the game's entry the two boots agree in RDRAM, DMEM,
+IMEM, the caches, every GPR, CP0 and RCP register but time (Count, Random, the VI counter,
+the PI/SI status of the moment), the PIF's command byte (0x80, the PIF boot; 0, the
+functional) and libdragon's entropy. No closed-box N64 detector is built in emu-tools-gpl or
+emu-tools-gpl2, so MAME (closed box) and ares (ISC, read for facts) are the detectors; ares
+was not run in the gate (its PIF ROM, `N64_PIF_DIR`, would be the same player file).
+
+**Found.**
+- The real IPL2, run with each CIC's documented seed, passes the PIF's compare against the
+  documented checksum for 6101, 6102 (Nintendo's and libdragon's IPL3), 6103, 6105 and 6106:
+  PIF-NUS's table checked by the firmware itself (OBSERVED).
+- The PIF's command byte is 0 at power-on, not PIF-NUS's 0x80: with 0x80 the board's PIF
+  boot never reaches the lockout; MAME's first read and ares's PIF agree with 0 (OBSERVED).
+- C15 settled: IPL2 loads DMEM from 0x40 only (0x000-0x03F stay as at power-on on all 8
+  cases); boot.py now copies 0x40-0xFFF (OBSERVED; the entry states are equal either way).
+- A 6105 IPL3 needs `ra` as IPL2 leaves it (an address in IPL2's own layout): without it the
+  functional boot takes a reserved-instruction exception at DMEM 0x84. Not keyed into
+  boot.py (the brief's rule; decisions.md "R4"): 6105 cartridges boot through the PIF boot.
+  Aubrey's call whether an observed IPL2 register may enter the functional boot.
+- MAME 0.285 seeds IPL2 with 0x3F for every CIC (wrong per CIC-NUS's footnote; its
+  intermediate GPRs differ for 6103/6105/6106) and writes 0x04 in byte 0x25 for 6101; ares
+  sets that bit for every CIC; the board writes 0 (HYPOTHESIS: the detectors disagree).
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **229 passed**, CPython 3.14.4 and PyPy (24 new in tests/test_pif_boot.py) |
+| Seeded faults, R4 | `MAME_ROMPATH=... NO_INTRO_DIR=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --pif` | **20 / 20 caught** (per-fault limits 10x the clean run: unit tests 91 s, the PIF gate on dillon-basic, Ocarina of Time and F-Zero X 239 s; a hang counts as caught) |
+| Dillon's 26 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 2` | **26 / 26** (unchanged) |
+| krom CPU/CP0/CP1 | `python3 validation/run_krom.py --python .venv-pypy/bin/python --jobs 2` | **44 / 45**, 44 / 44 match their picture's verdict (unchanged) |
+| krom RSP | `python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python --jobs 2` | **48 / 55**, 7 classified (unchanged) |
+| krom RDP + XBUS | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 2` | **3 / 3** (unchanged) |
+| krom VI and Input | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 2` | **9 PASS of 11**, InputCPU2Player and CoverageTest classified (unchanged) |
+| SaveTest-N64 | `python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR` | **5 / 5** pictures detect the right chip (EEPROM 4K/16K, SRAM 256K, FlashRAM Matsushita, none) |
+| Save-state round trips | `python3 validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2` | **37 / 37 identical** (unchanged; the format's bytes unchanged) |
+| nemu64-test base build | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | "Failed 8 of 4637" (unchanged: FCR0, Status.RE); `pif_memory` **9 / 9**, `startup` **2 / 2** |
+| The PI DMA dumps, rdp_probe, the cartridge runs | not re-run | the PI, the RDP and the cartridge path are untouched in `src/`; Dillon's basic.z64 ran in every R4 fault's gate |
+
 ## Environment
 
 ```sh
@@ -818,6 +889,14 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+R4 (the PIF boot, 2026-12-12) is answered: n64-rust transcribes cic.py, the PIF's boot
+commands, `N64.pif_boot` and boot.py's C15 change (its requests.md R4), and carries
+`run_pif_boot.py`'s 8 cases. Open from R4: the 6105 run-mode challenge (U10, decision 6);
+whether IPL2's observed `ra` may enter the functional boot so 6105 boots both ways
+(Aubrey's call); PAL cases (no PAL set was run: the gate is NTSC only); the PIF ROM's fetch
+cost and the CIC exchange's time (HYPOTHESIS: the board's PIF boot reaches the IPL3 in
+~410,000 instructions, MAME in 433,840 cycles).
 
 R3 (save states, 2026-12-10) is answered; n64-rust transcribes docs/savestate.md ("What
 n64-rust transcribes") and wires its side of the cross-tier gate (`--write` / `--check` in

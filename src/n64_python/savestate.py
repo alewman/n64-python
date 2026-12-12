@@ -43,6 +43,7 @@ from vr4300_python.state import STATE_FIELDS
 from .ai import AI
 from .bus import Bus
 from .cartridge import Cartridge
+from .cic import CIC
 from .isviewer import ISViewer
 from .joybus import Controller, ControllerPak, Eeprom, Rtc, RumblePak
 from .machine import Board, MachineRow, N64
@@ -666,6 +667,20 @@ PIF_RECORD = Record(
     {
         "channels": part("the joybus devices, chunk JOYB"),
         "clock": wiring("seconds of board time, for devices that keep time"),
+        "cic": NotState(
+            "identity",
+            "the cartridge's CIC, fixed by its IPL3 and header (cic.py); wired by insert",
+        ),
+        "rom": Transient(
+            None,
+            "the player's PIF boot ROM, mapped only from a PIF boot's power-on to its "
+            "lockout (R4): a state is taken after the boot",
+        ),
+        "received": Transient(
+            b"", "the CIC's IPL2 checksum, held from power-on to command 0x40 (R4)"
+        ),
+        "acquired": Transient(b"", "the CPU's IPL2 checksum, held from 0x20 to 0x40 (R4)"),
+        "halt": Transient(None, "set once the PIF has halted the CPU: a halted console"),
     },
 )
 
@@ -1218,6 +1233,7 @@ def restore(data: bytes, cart: Cartridge) -> N64:
     values = parse(data)
     machine = N64(MachineRow(**values[b"ROW "][0]))
     machine.cartridge = cart
+    machine.board.pif.cic = CIC.for_cartridge(cart)  # identity: the cartridge's CIC (R4)
     for state in values[b"PIDV"]:
         device = cart if state[0] == 1 else build_device(PI_DEVICE, state)
         machine.board.pi.devices.append(device)

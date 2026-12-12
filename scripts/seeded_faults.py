@@ -22,6 +22,11 @@ RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minut
 save state's own gate: tests/test_savestate.py, then validation/run_savestate.py's round
 trips on ``SAVESTATE_CASES``; each check has a time limit (``FAULT_SECONDS``) past which
 the fault counts as caught, as a hang. A fault may carry two edits (old, new, old, new).
+
+``--pif`` runs R4's faults (``PIF_FAULTS``: the PIF boot) through ``pif_gate``: the unit
+tests, then validation/run_pif_boot.py on ``PIF_CASES`` (needs ``MAME_ROMPATH`` and
+``NO_INTRO_DIR``). Each check's time limit is ten times its time on the unmutated tree
+(at least 30 s); past it the check and its runs are killed and the fault counts as caught.
 """
 
 from __future__ import annotations
@@ -29,9 +34,11 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -628,6 +635,93 @@ SAVESTATE_FAULTS = [
     ),
 ]
 
+#: R4's faults (the PIF boot: cic.py, pif.py, machine.py, boot.py, pif_rom.py, savestate.py),
+#: run through ``pif_gate`` with ``--pif``.
+PIF_FAULTS = [
+    ("seed scramble: the +1 dropped", "cic.py",
+     "        out.append((out[-1] + byte + 1) & 0xFF)",
+     "        out.append((out[-1] + byte) & 0xFF)"),
+    ("checksum scramble: three rounds", "cic.py",
+     "CHECKSUM_ROUNDS = 4", "CHECKSUM_ROUNDS = 3"),
+    ("6105's checksum one off", "cic.py",
+     '"6105": (0x91, 0x8618A45BC2D3)', '"6105": (0x91, 0x8618A45BC2D4)'),
+    ("a PAL header keeps the NTSC CIC", "cic.py",
+     "            variant = PAL_PART.get(variant, variant)", "            pass"),
+    ("the challenge answered with one bit kept", "cic.py",
+     "        return bytes(b ^ 0xFF for b in data)", "        return bytes(b ^ 0xFE for b in data)"),
+    ("power-on sets the page's 0x80", "pif.py",
+     "        self.ram[0x3F] = 0  # not the page's 0x80", "        self.ram[0x3F] = 0x80  #"),
+    ("power-on's boot word with seed 0x3F for every CIC", "pif.py",
+     "bytes((0, 0, ipl3_seed, ipl3_seed))", "bytes((0, 0, 0x3F, 0x3F))"),
+    ("the region check inverted", "pif.py",
+     "        if (ident >> 2) & 1 != (1 if region == \"PAL\" else 0):",
+     "        if (ident >> 2) & 1 == (1 if region == \"PAL\" else 0):"),
+    ("lockout ignored", "pif.py", "            self.rom = None  # lockout (DOC)", "            pass"),
+    ("acquire leaves the checksum in PIF RAM", "pif.py",
+     "            ram[0x32:0x38] = bytes(6)\n", ""),
+    ("acquire does not set 0x80", "pif.py", "            command |= 0x80", "            command |= 0"),
+    ("the checksum compare inverted", "pif.py",
+     "            if received and acquired != received:", "            if received and acquired == received:"),
+    ("the PIF ROM window reads 0", "pif.py",
+     "        return self.pif.rom_word(paddr)", "        return 0"),
+    ("the PIF ROM's word offset loses bit 2", "pif.py",
+     "        offset &= 0x7FC\n        return int.from_bytes(self.rom",
+     "        offset &= 0x7F8\n        return int.from_bytes(self.rom"),
+    ("the PIF ROM mapped 4 bytes late", "pif.py",
+     "        self.rom = bytes(image[: self.ROM_SIZE])", "        self.rom = bytes(image[4 : self.ROM_SIZE + 4])"),
+    ("insert wires no CIC", "machine.py",
+     "        self.board.pif.cic = CIC.for_cartridge(cart)", "        self.board.pif.cic = None"),
+    ("a halted PIF does not stop the run", "machine.py",
+     "        if board.pif.halt is not None:", "        if False:"),
+    ("the functional boot copies the header again (C15)", "boot.py",
+     "    for offset in range(0x40, 0x1000, 4):", "    for offset in range(0, 0x1000, 4):"),
+    ("MAME_ROMPATH split on colons", "pif_rom.py",
+     '    for folder in filter(None, env.get("MAME_ROMPATH", "").split(";")):',
+     '    for folder in filter(None, env.get("MAME_ROMPATH", "").split(":")):'),
+    ("restore wires no CIC", "savestate.py",
+     "    machine.board.pif.cic = CIC.for_cartridge(cart)  # identity", "    pass  # identity"),
+]  # fmt: skip
+#: the PIF boot gate's cases for the faults: a test ROM (6102) and two commercial CICs whose
+#: seed is not 0x3F (6105 with its IPL3's need for IPL2's ra, 6106)
+PIF_CASES = ("dillon-basic", "Legend of Zelda, The - Ocarina of Time (USA)", "F-Zero X (USA)")
+#: each check's limit is this many times its time on the unmutated tree (a hang is caught)
+PIF_LIMIT_FACTOR = 10
+PIF_LIMIT_FLOOR = 30  # seconds: no check's limit is shorter
+
+
+def pif_gate(src: Path, python: str, limits: dict | None = None) -> list[str]:
+    """The checks that caught the fault, stopping at the first: the unit tests, then the
+    PIF boot gate (validation/run_pif_boot.py, ``PIF_CASES``, no MAME). ``limits`` {check:
+    seconds} from the unmutated tree's run (``pif_gate.times``); past its limit a check
+    counts as caught ("hang")."""
+    env = dict(os.environ, N64_SRC=str(src), PYPY_GC_NURSERY="1M")
+    checks = [
+        ("unit tests", [python, "-m", "pytest", "-q", "-x", str(ROOT / "tests"),
+                        "-k", "not census_in_the_docs"]),
+        ("PIF boot gate", [python, str(ROOT / "validation/run_pif_boot.py"), "--python",
+                           python, "--jobs", "2", "--only", *PIF_CASES]),
+    ]  # fmt: skip
+    for name, command in checks:
+        limit = limits[name] if limits else 3600
+        started = time.time()
+        process = subprocess.Popen(
+            ["nice", "taskset", "-c", "0-19,21-31", *command], stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, env=env, cwd=ROOT, start_new_session=True,
+        )  # fmt: skip
+        try:
+            output, _ = process.communicate(timeout=limit)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)  # the check and every run it started
+            process.communicate()
+            return [f"{name} (hang, past {limit:.0f} s)"]
+        pif_gate.times[name] = time.time() - started
+        if process.returncode or " FAIL" in output:
+            return [name]
+    return []
+
+
+pif_gate.times = {}
+
 #: the save-state gate's round trips (validation/run_savestate.py cases)
 SAVESTATE_CASES = (
     "dillon/basic.z64", "dillon-devices/basic.z64", "krom/RSPTest/CP2/VMULF/RSPCP2VMULF.N64",
@@ -711,14 +805,29 @@ def main() -> int:
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--first", type=int, default=1, help="run faults from this number on")
     parser.add_argument("--savestate", action="store_true",
-                        help="R3's faults (SAVESTATE_FAULTS) through the save-state gate")  # fmt: skip
+                        help="R3's faults (SAVESTATE_FAULTS) through the save-state gate")
+    parser.add_argument("--pif", action="store_true",
+                        help="R4's faults (PIF_FAULTS) through the PIF boot's gate")  # fmt: skip
     args = parser.parse_args()
     faults, check = (SAVESTATE_FAULTS, savestate_gate) if args.savestate else (FAULTS, gate)
+    if args.pif:
+        if not (os.environ.get("MAME_ROMPATH") and os.environ.get("NO_INTRO_DIR")):
+            print("--pif needs MAME_ROMPATH (the PIF boot ROM) and NO_INTRO_DIR (its cartridges)")
+            return 2
+        faults, check = PIF_FAULTS, pif_gate
     clean = check(ROOT / "src", args.python)
     if clean:
         print(f"the unmutated tree fails: {clean}")
         return 2
-    if not args.savestate and not os.environ.get("EMU_TOOLS_GPL"):
+    if args.pif:
+        limits = {name: max(PIF_LIMIT_FLOOR, PIF_LIMIT_FACTOR * seconds)
+                  for name, seconds in pif_gate.times.items()}  # fmt: skip
+        print("limits: " + ", ".join(f"{n} {s:.0f} s" for n, s in limits.items()), flush=True)
+
+        def check(src, python):  # noqa: F811 (the PIF gate with the clean run's limits)
+            return pif_gate(src, python, limits)
+
+    if not args.savestate and not args.pif and not os.environ.get("EMU_TOOLS_GPL"):
         print("note: EMU_TOOLS_GPL unset, the PI DMA dumps are not part of this run")
     caught = 0
     run = faults[args.first - 1 :]

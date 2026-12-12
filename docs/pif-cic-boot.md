@@ -48,12 +48,33 @@ pages (osMemSize at 0x80000318, or 0x800003F0 for 6105). MAME's trace at the ent
 `s4` = 1 (TV type), `s6` = 0x3F (the seed), `sp` = 0xA4001FF0 (vr4300-python mame-oracle.md;
 tier 5 OBSERVED). The full list for option B is U9.
 
+## As built (R4, 2026-12-12): both ways
+
+- **B, the default:** `N64.boot` (boot.py). Since R4 it copies cartridge 0x40-0xFFF only
+  (C15 settled by A). Known gap: a 6105 IPL3 needs `ra` as IPL2 leaves it, which B does
+  not set (an address in IPL2's layout): 6105 cartridges boot through A.
+- **A, the PIF boot:** `N64.pif_boot(cart, pif_rom)`, the ROM from `MAME_ROMPATH`
+  (pif_rom.py `find_pif_rom_mame`); the CPU from its reset vector; pif.py models the PIF's
+  power-on (the CIC's exchange from cic.py, the region check, the boot word, the command
+  byte left 0), lockout (0x10), acquire (0x20) and run checksum (0x40: a mismatch freezes
+  the machine). The real IPL2, run with the documented seeds, passes the PIF's compare
+  against the documented checksums for 6101, 6102 (Nintendo's and libdragon's IPL3s), 6103,
+  6105 and 6106: the PIF-NUS table checked by the firmware itself.
+- **The judge:** validation/run_pif_boot.py: both boots at the IPL3's first instruction
+  and at the game's, field by field, and MAME 0.285's handover registers (status.md, "R4").
+  At the game's entry the two boots agree in RDRAM, DMEM, IMEM, the caches and every
+  register but time and the PIF's command byte (and, with libdragon's IPL3, the entropy it
+  draws from C0_COUNT).
+- **U10 stays:** the run-mode 6105 challenge is unanswered; other CICs invert (DOC).
+
 ## PIF RAM and the joybus frame (PIF-NUS > RAM-based communication protocol)
 
 - 64 bytes at 0x1FC007C0; byte 0x3F is the command byte (a bitmask the PIF clears when done):
   boot mode 0x08 terminate boot, 0x10 ROM lockout, 0x20 acquire checksum, 0x40 run checksum;
   run mode 0x01 configure joybus frame, 0x02 the CIC-6105 challenge (15 bytes at 0x30), bits
-  0x04/0x08 joybus timing flags.
+  0x04/0x08 joybus timing flags. Bit 0x80: set by 0x20 when the checksum is taken (DOC);
+  the page also says the PIF sets it at power-on, which the board does not (R4: a PIF boot
+  with it set never reaches lockout; MAME and ares leave the byte 0 there).
 - The frame is **parsed** when 0x01 is seen (by DMA or a direct write) and **executed only on
   an SI RD64B**, channels in reverse order 4 down to 0, replies written in place; channels 0-3
   are the controller ports, 4 is the cartridge (EEPROM, RTC).

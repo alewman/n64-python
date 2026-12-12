@@ -28,6 +28,7 @@ from .ai import AI
 from .boot import functional_boot
 from .bus import Bus, Freeze
 from .cartridge import Cartridge
+from .cic import CIC
 from .mi import MI, VERSION_RETAIL
 from .pi import PI
 from .pif import PIF, SI
@@ -109,8 +110,10 @@ class N64:
         return self.cpu.time
 
     def insert(self, cart: Cartridge) -> None:
+        """The cartridge on PI domain 1, and its CIC on the PIF's two wires (cic.py)."""
         self.cartridge = cart
         self.board.pi.devices.insert(0, cart)
+        self.board.pif.cic = CIC.for_cartridge(cart)
 
     def plug(self, port: int, device) -> None:
         """A joybus device on a controller port (0-3): a ``joybus.Controller``, or None."""
@@ -133,6 +136,21 @@ class N64:
         self.insert(cart)
         functional_boot(self, cart, **options)
 
+    def pif_boot(self, cart: Cartridge, pif_rom: bytes) -> None:
+        """Power on with ``cart`` and the player's PIF boot ROM (R4; decision 5's judge of
+        the functional boot): the ROM mapped in the PIF window until lockout, the PIF's
+        power-on exchange with the cartridge's CIC (pif.py ``power_on``), and the VR4300 at
+        its reset vector, where a new ``N64`` already stands (its cold reset). The ROM is
+        run by the core, never read here; the caller locates it (pif_rom.py,
+        ``MAME_ROMPATH``). The default stays ``boot``, the functional boot."""
+        fresh = self.cartridge is None and not self.instructions
+        if not fresh or (self.cpu.pc & 0xFFFFFFFF) != 0xBFC00000:
+            raise RuntimeError("pif_boot needs a machine fresh from power-on")
+        self.insert(cart)
+        pif = self.board.pif
+        pif.map_rom(pif_rom)
+        pif.power_on(self.row.region)
+
     def step(self) -> None:
         self.cpu.step()
         sp = self.board.sp
@@ -153,6 +171,9 @@ class N64:
         sp = board.sp
         timed = board.timed
         done = 0
+        if board.pif.halt is not None:  # the PIF holds the CPU (pif.py: power-on, 0x40)
+            self.frozen = self.frozen or Freeze(board.pif.halt, 0x1FC007FC)
+            return "frozen"
         try:
             while done < limit:
                 for _ in range(every):
