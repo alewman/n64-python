@@ -435,4 +435,6 @@ real firmware on the board's model, so it judges the functional boot's state, no
 board's timing (the PIF ROM's fetch cost and the CIC exchange's time are HYPOTHESIS). The
 IPL3 handover's registers beyond boot.py's list are IPL2's leftovers; the IPL3 overwrites
 them, except as libdragon's open IPL3 leaves them (its entropy, from C0_COUNT, differs with
-the boot's time). Seeded faults: `scripts/seeded_faults.py --pif` (R4's 20).
+the boot's time). Seeded faults: `scripts/seeded_faults.py --pif` (R4's 21). Since the R4
+addendum (2026-12-12) the functional boot sets IPL2's `ra` itself (boot.py) and the gate
+compares it at the handover (`MUST`); no case is handed the PIF boot's value any more.

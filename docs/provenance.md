@@ -245,8 +245,11 @@ cycle counts, no PC, nothing of the PIF ROM).
 `pifntsc.bin`, found through `MAME_ROMPATH`) was run on the core and never read, printed or
 disassembled: the scratch observers logged I/O addresses and register values only, and
 withheld every word moved to or from SP memory and cartridge ROM. The board keys nothing to
-the ROM's words or addresses; the one value found to matter that belongs to IPL2's layout
-(`ra` = 0xA4001550, which a 6105 IPL3 needs) was **not** put into boot.py (status.md, "R4").
+the ROM's words or addresses but one: the `ra` IPL2 leaves (0xFFFFFFFFA4001550 NTSC,
+0xFFFFFFFFA4001554 PAL), which a 6105 IPL3 needs. It entered boot.py by Aubrey's ruling of
+2026-12-12, tagged OBSERVED: a register value read at the IPL3's first instruction of the
+board's PIF boot (19 cartridges and test ROMs, every CIC, both regions; MAME 0.285's
+handover agrees on NTSC), never read from the ROM (status.md, "R4 addendum").
 
 **What the writer brings:** the PIF's and CIC's models are the wiki's descriptions; the
 command byte at power-on (0, not the page's 0x80) was found by watching the board's run

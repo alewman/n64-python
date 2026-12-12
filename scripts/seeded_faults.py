@@ -675,6 +675,8 @@ PIF_FAULTS = [
      "        if board.pif.halt is not None:", "        if False:"),
     ("the functional boot copies the header again (C15)", "boot.py",
      "    for offset in range(0x40, 0x1000, 4):", "    for offset in range(0, 0x1000, 4):"),
+    ("the functional boot's ra one word off (NTSC)", "boot.py",
+     'RA_BOOT = {"NTSC": 0xFFFFFFFFA4001550', 'RA_BOOT = {"NTSC": 0xFFFFFFFFA4001554'),
     ("MAME_ROMPATH split on colons", "pif_rom.py",
      '    for folder in filter(None, env.get("MAME_ROMPATH", "").split(";")):',
      '    for folder in filter(None, env.get("MAME_ROMPATH", "").split(":")):'),
@@ -682,7 +684,7 @@ PIF_FAULTS = [
      "    machine.board.pif.cic = CIC.for_cartridge(cart)  # identity", "    pass  # identity"),
 ]  # fmt: skip
 #: the PIF boot gate's cases for the faults: a test ROM (6102) and two commercial CICs whose
-#: seed is not 0x3F (6105 with its IPL3's need for IPL2's ra, 6106)
+#: seed is not 0x3F (6105, whose IPL3 reads the ra boot.py sets; 6106)
 PIF_CASES = ("dillon-basic", "Legend of Zelda, The - Ocarina of Time (USA)", "F-Zero X (USA)")
 #: each check's limit is this many times its time on the unmutated tree (a hang is caught)
 PIF_LIMIT_FACTOR = 10

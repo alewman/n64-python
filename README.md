@@ -135,7 +135,8 @@ the game's, and against MAME's handover: **8 / 8** cases (Dillon's, krom's, nemu
 libdragon IPL3, and Super Mario 64, Star Fox 64, Banjo-Kazooie, Ocarina of Time and F-Zero X:
 CICs 6101, 6102, 6103, 6105, 6106). The real IPL2 passes the PIF's compare against the
 documented checksum for each CIC. Found: IPL2 loads DMEM from 0x40 only (boot.py fixed, C15),
-and a 6105 IPL3 needs a register IPL2 leaves (so 6105 cartridges boot through the PIF boot);
+and a 6105 IPL3 needs the `ra` IPL2 leaves, which the functional boot now sets as observed
+on the PIF boot (Aubrey's ruling, 2026-12-12: 6105 cartridges boot both ways);
 the 6105 run-mode challenge stays unanswered (U10) ([docs/status.md](docs/status.md), "R4").
 
 **What a Python N64 can be:** the specification and a test runner, not a player

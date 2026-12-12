@@ -807,6 +807,58 @@ was not run in the gate (its PIF ROM, `N64_PIF_DIR`, would be the same player fi
 | nemu64-test base build | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | "Failed 8 of 4637" (unchanged: FCR0, Status.RE); `pif_memory` **9 / 9**, `startup` **2 / 2** |
 | The PI DMA dumps, rdp_probe, the cartridge runs | not re-run | the PI, the RDP and the cartridge path are untouched in `src/`; Dillon's basic.z64 ran in every R4 fault's gate |
 
+## R4 addendum: the functional boot's `ra` (2026-12-12)
+
+Aubrey's ruling (2026-12-12): the functional boot may set the `ra` IPL2 leaves, tagged
+OBSERVED. boot.py now does (`RA_BOOT`, effect 6), so 6105 cartridges boot without the
+player's PIF ROM. Cores unchanged; save-state format unchanged.
+
+**How the value was observed** (never by reading the ROM): each cartridge PIF-booted on the
+board (`N64.pif_boot`, the player's ROM from `MAME_ROMPATH`) to the IPL3's first
+instruction, `ra` read there (a scratch observer; run_pif_boot.py records the same field).
+
+| PIF ROM (MAME set) | Cartridges | CICs | `ra` at the handover |
+| --- | --- | --- | --- |
+| NTSC (`n64.zip` `pifntsc.bin`) | Dillon's basic, krom's CPUADD, nemu64-test (libdragon IPL3), Super Mario 64, Star Fox 64, Banjo-Kazooie, Excitebike 64, Kirby 64 (USA), Hoshi no Kirby 64 (Japan), Ocarina of Time, Majora's Mask, Banjo-Tooie, Donkey Kong 64, Jet Force Gemini (USA), F-Zero X: 15 | 6101, 6102, 6103, 6105, 6106 | 0xFFFFFFFFA4001550 on all 15 |
+| PAL (`n64pal.zip` `pifpal.bin`) | Ocarina of Time, Majora's Mask, Banjo-Tooie, Excitebike 64 (Europe): 4 | 7105, 7103 | 0xFFFFFFFFA4001554 on all 4 |
+
+The value follows the region (the PIF ROM), not the CIC; boot.py sets it for every CIC.
+MAME 0.285's own handovers (tests/mame_traces, six NTSC cases) show 0xFFFFFFFFA4001550 too.
+MPAL: no PIF ROM run; NTSC's value taken (HYPOTHESIS).
+
+**The gate.** run_pif_boot.py no longer hands the functional boot the PIF boot's `ra`
+(`NEEDS_IPL2_RA` removed); `gpr.ra` joined the handover's `MUST` fields.
+
+| Judge | Command | Count |
+| --- | --- | --- |
+| PIF boot gate | `MAME_ROMPATH=... NO_INTRO_DIR=... python3 validation/run_pif_boot.py --python .venv-pypy/bin/python --jobs 2 --mame` | **8 / 8 PASS**, Ocarina of Time (6105) with no hand-in (41 classified differences, as before but the gone hand-in); MAME agrees on all 5 commercial cases |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **230 passed**, CPython 3.14.4 and PyPy (1 new: `ra` by region) |
+| Seeded faults, R4 | `MAME_ROMPATH=... NO_INTRO_DIR=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --pif` | **21 / 21 caught** (new: "the functional boot's ra one word off (NTSC)", caught by the unit tests; the PIF gate alone also catches `ra` = 0, the old boot: `gpr.ra` at the handover on every case, and Ocarina's entry state) |
+| Dillon's 26 | `python3 validation/run_dillon.py --python .venv-pypy/bin/python --jobs 2` | **26 / 26** (unchanged) |
+| krom CPU/CP0/CP1 | `python3 validation/run_krom.py --python .venv-pypy/bin/python --jobs 2` | **44 / 45**, 44 / 44 match their picture's verdict (unchanged; CPUTIMINGNTSC classified) |
+| Save-state round trips | `python3 validation/run_savestate.py --python .venv-pypy/bin/python --jobs 2` | **37 / 37 identical** (unchanged) |
+| nemu64-test base build | `PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py` | "Failed 8 of 4637" (unchanged) |
+| krom RSP, RDP, VI; SaveTest; the PI dumps | not re-run | only the functional boot's `ra` changed; the IPL3 of every 6101-6106 case overwrites it before the game (the PIF gate's entry states), and Dillon's, krom's CPU and nemu64-test boot through the same path |
+
+**Ocarina of Time (USA), the functional boot's case.** `PYPY_GC_NURSERY=1M nice taskset
+-c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py "Legend of Zelda, The - Ocarina
+of Time (USA)" --fields 1200 --every 60 --save sram --out DIR` (31 min, 1.27 G
+instructions): the functional boot, the 6105 IPL3, then the game: the N64 logo (fields
+60-240), the night sky and Hyrule Field with the moon (360-900), the title with the logo
+over Hyrule Field at field 1200. Against ares (its frames 30-1500, every 30;
+`detectors.match_picture`): from field 360 on, every picture is ares's frame 90 later
+(fields 360-900: 92.9-96.9 % of 151,680 dots within 4 levels, mean 1.3-2.6; the title,
+fields 960-1200: 47-62 % within 4, mean 4.1-5.6, the camera moving between compared
+frames; the logo, fields 60-240, matches frames out of order, a still picture). The
+board's title is sharp, as ares's (MAME's is blurred: validation.md). The run-mode 6105
+challenge (U10) did not stop the game within 1200 fields.
+
+**PAL (scratch only, not a gate).** The PAL row's functional boot (`tv_type=0`) of Ocarina
+of Time (Europe) and Excitebike 64 (Europe) against their PAL PIF boots: `ra` equal, both
+reach the game's entry, but the PAL PIF boot leaves `s7` = 6 where boot.py leaves 0 (and
+RDRAM differs at the entry, following it). A PAL functional-boot gap for the PAL row's
+sitting (the board builds the NTSC row; `s7`'s meaning per DOC first).
+
 ## Environment
 
 ```sh
@@ -892,9 +944,10 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 R4 (the PIF boot, 2026-12-12) is answered: n64-rust transcribes cic.py, the PIF's boot
 commands, `N64.pif_boot` and boot.py's C15 change (its requests.md R4), and carries
-`run_pif_boot.py`'s 8 cases. Open from R4: the 6105 run-mode challenge (U10, decision 6);
-whether IPL2's observed `ra` may enter the functional boot so 6105 boots both ways
-(Aubrey's call); PAL cases (no PAL set was run: the gate is NTSC only); the PIF ROM's fetch
+`run_pif_boot.py`'s 8 cases, and the R4 addendum (boot.py's `RA_BOOT`; the gate without
+the hand-in). Open from R4: the 6105 run-mode challenge (U10, decision 6); PAL cases in
+the gate (the PAL set was run for `ra` only; the PAL functional boot's `s7`, "R4
+addendum"); the PIF ROM's fetch
 cost and the CIC exchange's time (HYPOTHESIS: the board's PIF boot reaches the IPL3 in
 ~410,000 instructions, MAME in 433,840 cycles).
 

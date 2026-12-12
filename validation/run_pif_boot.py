@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import CPUS, ROOT, dillon_dir, krom_dir, parallel  # noqa: E402
+from common import ROOT, dillon_dir, krom_dir, parallel  # noqa: E402
 
 IPL3_ENTRY = 0xA4000040
 #: (name, source, path or No-Intro name, CIC as the census names it)
@@ -85,7 +85,7 @@ CP0_NAMES = {0: "Index", 1: "Random", 2: "EntryLo0", 3: "EntryLo1", 4: "Context"
 #: leaves for the game, but what is classified below.
 MUST = {
     "handover": [
-        "pc", "gpr.s3", "gpr.s4", "gpr.s5", "gpr.s6", "gpr.s7", "gpr.sp", "gpr.t3",
+        "pc", "gpr.s3", "gpr.s4", "gpr.s5", "gpr.s6", "gpr.s7", "gpr.sp", "gpr.t3", "gpr.ra",
         "cp0.Status", "cp0.Config", "rcp.PI_LAT1", "rcp.PI_PWD1", "rcp.PI_PGS1",
         "rcp.PI_RLS1", "rcp.MI_MODE", "rcp.MI_MASK", "rcp.SP_STATUS",
         "rcp.RI_MODE", "rcp.RI_CONFIG", "rcp.RI_SELECT", "rcp.RI_REFRESH", "pif.boot_word",
@@ -99,7 +99,8 @@ CLASSIFIED = {
     "the functional boot skips; the IPL3 then starts later",
     "instructions": "as time",
     "gpr.*@handover": "IPL2's leftovers in the registers boot.py does not set (it leaves "
-    "them 0: HYPOTHESIS, boot.py effect 6); the IPL3 overwrites them (the entry compares all)",
+    "them 0: HYPOTHESIS, boot.py effect 6; ra it sets and MUST compares); the IPL3 "
+    "overwrites them (the entry compares all)",
     "cp0.Count": "time", "cp0.Random": "time (Random counts down every instruction)",
     "cp0.Compare@handover": "IPL1's", "cp0.Cause@handover": "IPL1-2's",
     "cp0.EPC@handover": "IPL1-2's", "cp0.ErrorEPC@handover": "IPL1-2's",
@@ -132,14 +133,6 @@ LIBDRAGON_REASON = (
     "libdragon's open IPL3 hashes C0_COUNT into its entropy (boot/ipl3.c, Unlicense: DOC): "
     "the registers it leaves and its bootinfo at DMEM 0 follow the boot's time"
 )
-
-#: The functional boot's known gap (R4, 2026-12-12): a 6105 IPL3 takes a reserved-
-#: instruction exception at DMEM 0x84 unless ``ra`` holds what IPL2 leaves there (found by
-#: giving the functional boot one PIF-booted handover register at a time: ``ra`` alone
-#: makes its entry state the PIF boot's, but the RSP's PC). boot.py does not set it (the
-#: value is an address in IPL2's own layout, which the board does not key to); for these
-#: CICs the gate's functional boot takes ``ra`` from the same case's PIF boot.
-NEEDS_IPL2_RA = {"6105", "7105"}
 
 #: MAME 0.285 against the PIF boot at the handover: what is classified, and why.
 MAME_CLASSIFIED = {
@@ -234,16 +227,13 @@ def record(machine) -> dict:
     return out
 
 
-def boot_once(cart, pif_rom: bytes | None, limit: int, ra: int | None = None) -> dict:
-    """One boot recorded at the handover and the entry; ``ra`` (the functional boot only)
-    is the value a PIF boot of the same case left there (``NEEDS_IPL2_RA``)."""
+def boot_once(cart, pif_rom: bytes | None, limit: int) -> dict:
+    """One boot (functional if ``pif_rom`` is None) recorded at the handover and the entry."""
     from n64_python import N64
 
     machine = N64()
     if pif_rom is None:
         machine.boot(cart)
-        if ra is not None:
-            machine.cpu.gpr[31] = ra
     else:
         machine.pif_boot(cart, pif_rom)
     result = {}
@@ -272,13 +262,9 @@ def one(name: str, limit: int) -> dict:
         return {"case": name, "error": "set MAME_ROMPATH (n64.zip, member pifntsc.bin)"}
     started = time.time()
     pif = boot_once(cart, found[0], limit)
-    ra = None
-    if cart.cic in NEEDS_IPL2_RA and "gpr.ra" in pif.get("handover", {}):
-        ra = int(pif["handover"]["gpr.ra"], 16)
-    functional = boot_once(cart, None, limit, ra)
+    functional = boot_once(cart, None, limit)
     return {"case": name, "cic": cart.cic, "seconds": round(time.time() - started, 1),
-            "functional": functional, "pif": pif,
-            "functional_ra_from_pif": ra is not None}  # fmt: skip
+            "functional": functional, "pif": pif}  # fmt: skip
 
 
 def compare(result: dict) -> tuple[list[str], dict]:
@@ -417,8 +403,6 @@ def main() -> int:
         e = result["pif"].get("entry", {})
         verdict = "PASS" if not failures else "FAIL"
         passed += not failures
-        if result.get("functional_ra_from_pif"):
-            mame_note += "; the functional boot given IPL2's ra (NEEDS_IPL2_RA)"
         print(f"{name} ({result['cic']}): {verdict}; PIF boot to the IPL3 "
               f"{h.get('instructions', '-')} instructions, to the game "
               f"{e.get('instructions', '-')}; {len(differ)} classified differences{mame_note}"

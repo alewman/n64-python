@@ -51,8 +51,10 @@ tier 5 OBSERVED). The full list for option B is U9.
 ## As built (R4, 2026-12-12): both ways
 
 - **B, the default:** `N64.boot` (boot.py). Since R4 it copies cartridge 0x40-0xFFF only
-  (C15 settled by A). Known gap: a 6105 IPL3 needs `ra` as IPL2 leaves it, which B does
-  not set (an address in IPL2's layout): 6105 cartridges boot through A.
+  (C15 settled by A). A 6105 IPL3 needs `ra` as IPL2 leaves it; since the R4 addendum
+  (Aubrey's ruling, 2026-12-12) B sets it as observed on A: 0xFFFFFFFFA4001550 on the
+  NTSC PIF ROM, 0xFFFFFFFFA4001554 on the PAL one, the same for every CIC (OBSERVED,
+  boot.py effect 6). 6105 cartridges boot both ways.
 - **A, the PIF boot:** `N64.pif_boot(cart, pif_rom)`, the ROM from `MAME_ROMPATH`
   (pif_rom.py `find_pif_rom_mame`); the CPU from its reset vector; pif.py models the PIF's
   power-on (the CIC's exchange from cic.py, the region check, the boot word, the command

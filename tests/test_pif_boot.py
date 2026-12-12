@@ -158,6 +158,16 @@ def test_insert_wires_the_cartridges_cic_and_restore_does_too():
     assert loaded.board.pif.cic.variant == "7101"
 
 
+def test_the_functional_boot_leaves_ipl2s_ra_by_region():
+    """boot.py effect 6: ra as the PIF boot leaves it (OBSERVED, the same for every CIC;
+    NTSC 0x...1550, PAL 0x...1554); validation/run_pif_boot.py compares it at the handover."""
+    for region, header, ra in (("NTSC", b"E", 0xFFFFFFFFA4001550),
+                               ("PAL", b"P", 0xFFFFFFFFA4001554)):  # fmt: skip
+        m = N64(MachineRow(region=region))
+        m.boot(cart(header))
+        assert m.cpu.gpr[31] == ra
+
+
 def test_a_state_cannot_be_taken_while_the_pif_rom_is_mapped():
     m = N64(MachineRow())
     m.pif_boot(cart(), DUMMY_ROM)

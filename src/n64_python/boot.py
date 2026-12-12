@@ -6,9 +6,8 @@ observable effects; the cartridge's IPL3 is then executed by the core from DMEM,
 console, and is never inspected by the board (pif-cic-boot.md, "the firmware rule"). The
 PIF boot (``N64.pif_boot``, R4: the player's PIF boot ROM run on the core) is this
 module's judge: validation/run_pif_boot.py compares the two at the IPL3's first
-instruction and at the game's. Known gap: a 6105/7105 IPL3 needs ``ra`` as IPL2 leaves it
-(an address in IPL2's own layout, which this module does not key to), so a 6105 cartridge
-boots only through the PIF boot (status.md, "R4").
+instruction and at the game's. A 6105/7105 IPL3 needs ``ra`` as IPL2 leaves it (effect
+6); with it, 6105 cartridges boot functionally too (Aubrey, 2026-12-12).
 
 The effects, each with its source:
 
@@ -47,8 +46,26 @@ The effects, each with its source:
    writable bits from IPL1's 0x0006E463 (DOC: Initial Program Load, IPL1 segment 1: K0 = 3,
    kseg0 cached; BE; found by krom's COP0Register through vr4300-python rung 2). The other
    general registers hold what IPL2's code left in them (MAME shows checksum
-   intermediates); they are 0 here: HYPOTHESIS that no IPL3 reads them before writing.
-   The PC goes to 0xA4000040, the IPL3's first instruction in DMEM.
+   intermediates); they are 0 here, but ``ra``: HYPOTHESIS that no IPL3 reads the others
+   before writing. The PC goes to 0xA4000040, the IPL3's first instruction in DMEM.
+
+   ``ra`` (OBSERVED, 2026-12-12; Aubrey's ruling of that day lets this one IPL2 register
+   enter the functional boot, as ``sp`` already had): a 6105/7105 IPL3 reads it before
+   writing it (without it, a reserved-instruction exception at DMEM 0x84). Observed by
+   running the player's PIF boot ROM on this board (``N64.pif_boot``; validation/
+   run_pif_boot.py records it at the IPL3's first instruction), never by reading the ROM:
+   with MAME's NTSC set (``n64.zip`` ``pifntsc.bin``) ``ra`` = 0xFFFFFFFFA4001550 on 15
+   cartridges and test ROMs of every CIC (6101 Star Fox 64; 6102 Dillon's basic, krom's
+   CPUADD, nemu64-test with libdragon's IPL3, Super Mario 64; 6103 Banjo-Kazooie,
+   Excitebike 64, Kirby 64 (USA), Hoshi no Kirby 64 (Japan); 6105 Ocarina of Time,
+   Majora's Mask, Banjo-Tooie, Donkey Kong 64, Jet Force Gemini (all USA); 6106 F-Zero X);
+   MAME 0.285's own handover agrees on its six (tests/mame_traces: 6101, 6102, 6103,
+   6105, 6106). With
+   the PAL set (``n64pal.zip`` ``pifpal.bin``) ``ra`` = 0xFFFFFFFFA4001554 on 4 PAL
+   cartridges (7105 Ocarina of Time, Majora's Mask, Banjo-Tooie (Europe); 7103 Excitebike
+   64 (Europe)). So the value follows the console's region (its PIF ROM), not the CIC;
+   it is set for every CIC (it is what IPL2 leaves for all). MPAL: no PIF ROM was run
+   (none in MAME's sets), the NTSC value is taken (HYPOTHESIS).
 
 What is not done: RDRAM is left as at power-on (the chips disabled at ID 0, RI_SELECT 0),
 because the IPL3 initialises it (DOC: RDRAM > Initialization Sequence). MAME 0.285 shows
@@ -67,9 +84,12 @@ SP_BOOT = 0xFFFFFFFFA4001FF0
 STATUS_BOOT = 0x34000000
 CONFIG_BOOT = 0x0006E463  # IPL1's MTC0 Config (DOC); EC stays the core's (read-only)
 CONFIG_WRITABLE = 0x0F00800F  # EP, BE, K0/CU (vr4300-python cp0.py)
+#: ``ra`` as IPL2 leaves it, by the console's region (effect 6: OBSERVED on the PIF boot,
+#: the same for every CIC; MPAL takes NTSC's, HYPOTHESIS)
+RA_BOOT = {"NTSC": 0xFFFFFFFFA4001550, "PAL": 0xFFFFFFFFA4001554}
 
 # GPR numbers (MIPS ABI names)
-T3, S3, S4, S5, S6, S7, SP = 11, 19, 20, 21, 22, 23, 29
+T3, S3, S4, S5, S6, S7, SP, RA = 11, 19, 20, 21, 22, 23, 29, 31
 
 
 def functional_boot(machine, cart: Cartridge, *, tv_type: int = 1, preinit_rdram: bool = False):
@@ -97,6 +117,7 @@ def functional_boot(machine, cart: Cartridge, *, tv_type: int = 1, preinit_rdram
     cpu.gpr[S7] = 0
     cpu.gpr[SP] = SP_BOOT
     cpu.gpr[T3] = IPL3_ENTRY
+    cpu.gpr[RA] = RA_BOOT.get(machine.row.region, RA_BOOT["NTSC"])
     cpu.cp0[12] = STATUS_BOOT
     cpu.cp0[16] = (cpu.cp0[16] & ~CONFIG_WRITABLE) | (CONFIG_BOOT & CONFIG_WRITABLE)
     cpu.pc = IPL3_ENTRY
@@ -106,4 +127,4 @@ def functional_boot(machine, cart: Cartridge, *, tv_type: int = 1, preinit_rdram
         ri[0], ri[1], ri[3], ri[4] = 0x0E, 0x40, 0x14, 0x63634  # OBSERVED, MAME 0.285
 
 
-__all__ = ["IPL3_ENTRY", "functional_boot"]
+__all__ = ["IPL3_ENTRY", "RA_BOOT", "functional_boot"]
