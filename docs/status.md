@@ -915,6 +915,90 @@ PyPy 7.3.23, `nice taskset -c 0-19,21-31`, 2 jobs, shared machine (load 15-20).
 | nemu64-test base build, cop0 | `run_nemu64.py --groups cop0` | **38 / 38** (unchanged) |
 | Unit tests | `pytest -q`, CPython 3.14.4 and PyPy | **228 passed, 2 skipped** each |
 
+## Cartridges into play (2026-12-13)
+
+Controller scripts take Mario Kart 64 (USA) into a race and Star Fox 64 (USA) through
+Corneria's briefing and launch, each run matched to ares v148 (emu-tools `tools/ares` 0.2.0
+`538f66a`) on the same presses: every picture comparison below is OBSERVED (tier 5), a
+detector's agreement, never hardware accuracy. The board runs were started on `d1539e3`
+(vr4300-python `5baa663`); Mario Kart 64's race was re-run from its field-2000 state on
+`c77a551` (vr4300-python `0a07110`) with the VI change below: the same instruction count at
+every field logged, every picture identical outside the new black columns. PyPy 7.3.23,
+`nice taskset -c 0-19,21-31`, at most 2 heavy jobs, shared machine (load 8-20).
+
+    # the board (fields) and ares (frames) on the same presses; ares's scripts are the
+    # board's plus the title's lag (validation/inputs/*-ares.jsonl)
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Mario Kart 64 (USA)" --fields 2400 --every 10 --save eeprom4 \
+        --input validation/inputs/mk64-race-board.jsonl --state-at 900,1500,2000,2400 --out RUN
+    EMU_TOOLS=... N64_PIF_DIR=... python3 -I $EMU_TOOLS/tools/ares/run.py --machine n64-ntsc \
+        --rom ".../Mario Kart 64 (USA).zip" --out ARES --frames 2700 --frames-at 300,301,...,2700 \
+        --input validation/inputs/mk64-race-ares.jsonl
+    python3 validation/cart_compare.py RUN ARES --offset 52 --first 300 --last 1000 --step 50 --window 20
+
+`validation/cart_compare.py` (new) matches each board picture to ares's frames in a window
+around the field plus a lag (`detectors.match_picture`) and prints the dots more than 4
+levels apart and the largest difference of 40 x 24 block means (a measure noise and dither
+leave alone).
+
+**Mario Kart 64 (USA): in play.** The script presses Start at the title and A every 60
+fields through the menus (1P game, Mario GP, 50cc, OK, Mario, OK, Mushroom Cup, OK), then
+holds A. The board reaches Luigi Raceway, the countdown, Mario's spin-out from holding A
+through the lights (as in ares) and the race (field 2400: lap 1, 4.93 s on the race clock,
+8th). Every picture matched to ares's:
+
+| Scene | Board fields | ares frame - board field | Dots more than 4 apart of 151,680 |
+| --- | --- | --- | --- |
+| The Nintendo logo | 300-650 | 52-53 | 43-189 |
+| The title | 800-950 | 57-58 | 3,555 = 237 x 15: only the 8 columns at the left and 7 at the right ares leaves black (before the VI change) |
+| The menus | 1100-1250, 1420-1440 | 112-121, 170-172 | 3,004-3,555 (the borders); pairs caught mid-animation not counted |
+| The race's opening, the countdown, the race | 1600-2400 | 177-178 | 213-3,744 before; **1,762-1,863 after the VI change** (1,659 of them the right border; the rest 100-200 dots on edges and the HUD, mean signed difference +0.8 levels) |
+
+The board also draws the HUD's sliding trails at the race's start ("LAP LAP 1/3") as ares does.
+
+**Finding (VI, fixed): the first 8 screen pixels after H_START are black.** ares leaves 8
+columns black at the left of every picture (and 7 at the right) on Mario Kart 64, Star Fox
+64 and every vi_probe.py buffer, with the picture between unshifted (the board's column 8 is
+ares's column 8). n64brew's VI_H_VIDEO (DOC) says the screen "remains blanked for several
+pixels" after H_START while the VI fetches for its filters. vi.py's scan-out now blacks the
+first `LEFT_BLANK` = 8 screen pixels (DOC; the count OBSERVED), the X position advancing
+under them; `line_pixels`, the filters' own line that the probes compare, is unchanged.
+The right 7 stay shown: DOC calls H_END the first black pixel (classified, decisions.md
+"Cartridges into play"). This closes "the left 8 columns ares leaves black" (Next, M6's
+seventh sitting) and mimi's last 2 off-edge dots.
+
+**Finding (explained): the boot's extra fields are ares's frame count while the VI is
+off.** ares's run loop returns every 200 x 0x800 VI clocks while the VI is off (its tool's
+README, "What a frame is") and counts those as frames; the board's `vi.frames` counts fields
+only once the VI runs. Mario Kart 64 turns the VI on at board time 75,632,117 (0.403 s,
+19,636,847 VI clocks: 47.9 such frames), and ares's run delivered 2,648 pictures in 2,700
+frames: 52 frames without one, all before the first picture (its driver-stats.json), which is
+the lag at the logo (52). So the "boot's extra 52-95 fields" are a counting convention, not
+a slower boot; the 4 frames left over (8 % of 52) are ares turning the VI on about 34 ms
+later or its first picture a field late (not settled; HYPOTHESIS).
+
+**Difference recorded, not settled: Mario Kart 64's dark transitions are shorter on the
+board.** After the boot the lag grows at each fade between screens (52 at the title, 61 at
+the game select, 112-121 in the menus, 172-178 in the race) because the board's black
+spells between screens are 6-9 fields shorter than ares's (every field of the board from the
+field-900 state, with VI_CTRL's on/off writes logged, by a scratch script equivalent to the
+repro below, against every frame of ares's): title to game select 38
+against 47, game select to player select 37 against 44, player to map select 44 against 52,
+map select to the race 135 against 141. The VI stays on throughout on both. Which is the
+console's is not known: the work in those spells (loading, decompression, PI DMA, the RSP)
+has no timing judge yet (M6's DMA durations and RSP/RDP cycle counts, Open items). Repro:
+
+    PYPY_GC_NURSERY=1M ... validation/run_cart.py "Mario Kart 64 (USA)" --from-state RUN/state-00900.n64state \
+        --fields 1620 --every 1 --input validation/inputs/mk64-race-board.jsonl --out FINE
+    # dark spells: pictures whose mean level inside columns 8-631 is below 3, FINE against ARES
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **231 passed**, CPython 3.14.4 and PyPy (1 new: the blank, its count, the unshifted line, the last pixel before H_END, and `line_pixels` whole) |
+| Seeded faults 71-72 (no blank; the blank shifting the line) | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 71` | **2 / 2 caught** (by the unit tests). Faults 1-70 not re-run: only vi.py's `_scan_line` changed, and the VI faults 35-40, 59-62 still apply as text and target `line_pixels` and the counter, which did not change |
+| krom VI/Input, CoverageTest | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 1` | **9 PASS, InputCPU2Player classified** (unchanged); the four FrameBuffer judges now compare the buffer picture from the column the blank covers on (4 at X_SCALE 0x200, 8 at 0x400) and check the blank black; CoverageTest against MAME's picture 469 of 75,840 (unchanged: its picture is black there too) |
+| libdragon mimi, n64_controller_test against ares | `EMU_TOOLS_GPL=... EMU_TOOLS=... N64_PIF_DIR=... python3 validation/run_libdragon.py --python .venv-pypy/bin/python --out DIR --case mimi,n64_controller_test --ares --jobs 1` | mimi **8 / 8, 7 pixel-identical** to ares (was 6: the range result's 2 dots in the left columns gone; the oscilloscope's 134 on edges); n64_controller_test 7 / 7, every dot more than 4 off on an edge (unchanged) |
+
 ## Environment
 
 ```sh
@@ -998,6 +1082,16 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** Star Fox 64
+into Corneria's play and Banjo-Kazooie and Ocarina of Time to their first playable scenes
+(see that section for how far each got and the ares frames their scripts need); the shorter
+dark transitions in Mario Kart 64 (a timing judge for the work in them: PI DMA durations,
+the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and
+overflowing; decal with overflow) with `rdp_probe.py`. n64-rust carries vi.py's
+`LEFT_BLANK` (the scan-out only) and run_krom_vi.py's FrameBuffer columns. Done on
+2026-12-13: Mario Kart 64 into a race, the left 8 columns (VI blank, fixed), the boot's
+extra fields (ares's frame count with the VI off, explained).
 
 The libdragon test ROMs (2026-12-12): n64-rust carries `run_libdragon.py`'s child (a draft
 crate, not yet compiled, waits in the 2026-12-12 scratch while n64-rust's ladder runs) and checks its pictures,

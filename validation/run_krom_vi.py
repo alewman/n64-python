@@ -24,7 +24,8 @@ None is shown to be a photograph of a television. So:
   after frame (the wiki's "the running offset is not reset when ORIGIN changes" is inside
   this) and the buffer against the picture at offset 0.
 - ``FrameBuffer*``: the VI picture against the program's buffer picture (rows 0-236 of
-  240: the VI shows 237 lines).
+  240: the VI shows 237 lines; the columns under the VI's first 8 black screen pixels
+  left out, and those checked black: vi.py ``LEFT_BLANK``).
 - ``CPUTest/Exceptions/VIIntr/ExceptionVIIntrDisabled``: in run_krom.py (``--folder
   Exceptions``), not here.
 
@@ -66,12 +67,12 @@ def run_frames(machine, frames: int, limit: int = 400_000_000) -> str:
     return machine.run(limit, until=lambda m: vi.frames >= target, every=64)
 
 
-def diff(a: list[bytes], b: list[bytes], step: int = 1, tolerance: int = 0) -> int:
+def diff(a: list[bytes], b: list[bytes], step: int = 1, tolerance: int = 0, first: int = 0) -> int:
     """Pixels of ``a`` (every ``step``-th column) that differ from ``b`` by more than
-    ``tolerance`` in any channel."""
+    ``tolerance`` in any channel, from ``b``'s column ``first`` on."""
     count = 0
     for ra, rb in zip(a, b):
-        for x in range(len(rb) // 3):
+        for x in range(first, len(rb) // 3):
             pa = ra[3 * x * step : 3 * x * step + 3]
             pb = rb[3 * x : 3 * x + 3]
             if any(abs(p - q) > tolerance for p, q in zip(pa, pb)):
@@ -207,14 +208,21 @@ def one(name: str, png_out: str | None) -> str:
     if pw == 640:
         # a 640 x 480 interlaced program shows one field of 240 lines: compare even rows
         theirs = theirs[::2]
-    d = diff(rows_cmp, theirs, step=step)
+    # the VI's first LEFT_BLANK screen pixels are black (vi.py; decisions.md 2026-12-13): the
+    # buffer picture is compared from the column they cover on, and they must be black
+    from n64_python.vi import LEFT_BLANK
+
+    first = -(-LEFT_BLANK // step)
+    blank = sum(any(row[: 3 * LEFT_BLANK]) for row in rows_cmp)
+    d = diff(rows_cmp, theirs, step=step, first=first)
     # the 16-bit pictures are the 24-bit source image (Image.png) the program's 5/5/5
     # buffer was made from: a channel may differ by the quantisation, up to 15
     tolerance = 15 if "16BPP" in name else 0
-    dt = diff(rows_cmp, theirs, step=step, tolerance=tolerance)
-    verdict = "PASS" if dt == 0 else "FAIL"
-    return (f"{name} {verdict}: VI picture {width}x{height} against the {pw}x{ph} buffer picture: "
-            f"{d} pixels differ, {dt} by more than {tolerance}")
+    dt = diff(rows_cmp, theirs, step=step, tolerance=tolerance, first=first)
+    verdict = "PASS" if dt == 0 and blank == 0 else "FAIL"
+    return (f"{name} {verdict}: VI picture {width}x{height} against the {pw}x{ph} buffer picture"
+            f" from its column {first}: {d} pixels differ, {dt} by more than {tolerance};"
+            f" rows not black in the first {LEFT_BLANK} screen pixels: {blank}")
 
 
 def main() -> int:

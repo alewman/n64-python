@@ -438,3 +438,16 @@ them, except as libdragon's open IPL3 leaves them (its entropy, from C0_COUNT, d
 the boot's time). Seeded faults: `scripts/seeded_faults.py --pif` (R4's 21). Since the R4
 addendum (2026-12-12) the functional boot sets IPL2's `ra` itself (boot.py) and the gate
 compares it at the handover (`MUST`); no case is handed the PIF boot's value any more.
+
+## Cartridges into play (2026-12-13)
+
+- `validation/cart_compare.py`: a board cartridge run (run_cart.py's pictures) matched
+  picture by picture to a detector's run of the same presses, in a window around each field
+  plus a lag; prints the dots more than 4 levels apart and the largest difference of
+  40 x 24 block means (noise and dither, which no two generators draw dot for dot, leave it
+  alone). OBSERVED, tier 5.
+- `validation/inputs/mk64-race-{board,ares}.jsonl`, `sf64-corneria-{board,ares}.jsonl`: the
+  presses, each emulator's at its own frames (ares's are the board's plus the lag at the
+  title, 52 and 60: ares counting frames while the VI is off).
+
+Results: docs/status.md, "Cartridges into play".

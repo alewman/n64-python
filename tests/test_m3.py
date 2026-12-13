@@ -314,6 +314,27 @@ def test_origin_changed_mid_frame_keeps_the_running_offset():
     assert vi._y_acc == 2 * 0x400
 
 
+def test_the_first_8_screen_pixels_after_h_start_stay_black_without_shifting_the_line():
+    """DOC: blanked for several pixels after H_START; the count 8 and the unshifted line
+    OBSERVED (ares, 2026-12-13). The last pixel before H_END is shown (DOC)."""
+    m, vi = vi_on()
+    vi.render = True
+    for x in range(320):
+        put32(m, x, 0, (x % 200 + 20, 100, 50))
+    scan_setup(m, vi, 3 | (vi_mod.REPLICATE << 8))
+    vi._latched_v_video = vi.regs[V_VIDEO]
+    vi._y_acc = None
+    vi.line = 0x25 // 2 + 1
+    vi.picture = []
+    vi._scan_line()
+    line = vi.picture[0]
+    assert len(line) == 3 * 640
+    assert line[: 3 * 8] == bytes(3 * 8)
+    assert line[3 * 8 : 3 * 9] == bytes((4 + 20, 100, 50))  # screen pixel 8 is buffer pixel 4
+    assert line[3 * 639] == 319 % 200 + 20  # up to H_END
+    assert vi.line_pixels(640, 0)[0] == 20  # the filters' own line is whole (the probes')
+
+
 # -- the AI -----------------------------------------------------------------------------------
 
 

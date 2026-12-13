@@ -104,6 +104,17 @@ VCLK_NUM, VCLK_DEN = 357, 1375
 #: pixel count per line, and the garbage 0: HYPOTHESIS.
 FETCH_LIMIT = {2: 0xE00, 3: 0x800}
 
+#: Screen pixels left black at the start of every active line, H_START on. DOC (n64brew,
+#: Video Interface, VI_H_VIDEO): "The screen remains blanked for several pixels afterwards,
+#: while the VI loads values from RAM for filtering, even if AA_MODE is set to REPLICATE".
+#: The count, 8, and that the X position still advances under them (the picture is not
+#: shifted): OBSERVED (ares v148, paraLLEl-RDP's VI; Mario Kart 64, Star Fox 64 and
+#: vi_probe.py's buffers, all at H_VIDEO 108-748), 2026-12-13. Whether the
+#: count depends on H_START, X_SCALE or the AA mode is not known (a console capture would
+#: settle it). ares also leaves the last 7 pixels before H_END black; DOC calls H_END "the
+#: first black pixel", so the board shows them (decisions.md, 2026-12-13).
+LEFT_BLANK = 8
+
 
 def _expand16(pixel: int) -> tuple[int, int, int]:
     """A 5/5/5 pixel's channels as 8-bit values, c << 3 (HYPOTHESIS: as the RDP's blender
@@ -290,7 +301,12 @@ class VI:
             self._y_acc = (regs[Y_SCALE] >> 16) & 0x3FF  # Y_OFFSET, 0.10 (DOC)
         y_acc = self._y_acc
         self._y_acc = y_acc + y_scale
-        self.picture.append(self.line_pixels(out_width, y_acc))
+        line = self.line_pixels(out_width, y_acc)
+        if out_width > LEFT_BLANK:
+            # the first screen pixels after H_START stay black while the X position
+            # advances under them (see LEFT_BLANK)
+            line = bytes(3 * LEFT_BLANK) + line[3 * LEFT_BLANK :]
+        self.picture.append(line)
 
     def line_pixels(self, out_width: int, y_acc: int) -> bytes:
         """One screen line of ``out_width`` pixels from the frame buffer at the accumulated

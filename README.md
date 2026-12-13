@@ -147,6 +147,15 @@ finding reported to vr4300-python); mimi **8 / 8** and n64_controller_test **7 /
 as ares draws them, and its Controller Pak read/write as written
 ([docs/status.md](docs/status.md), "The libdragon test ROMs").
 
+**Cartridges into play (2026-12-13):** with controller scripts, **Mario Kart 64 (USA)
+reaches a race** (Luigi Raceway, Mario driving) with every picture as ares draws it on the
+same presses but the borders (OBSERVED: 1,700-1,900 of 151,680 dots more than 4 apart, 1,659
+of them the 7 columns ares leaves black at the right). Found on the way: the VI leaves the
+first 8 screen pixels after H_START black (DOC's "several", ares's 8: fixed in vi.py), and
+the boot's extra 52-95 fields were ares counting frames while the VI is off (explained);
+the board's dark transitions between Mario Kart 64's screens run 6-9 fields shorter than
+ares's (recorded, no judge) ([docs/status.md](docs/status.md), "Cartridges into play").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

@@ -14,7 +14,8 @@ the collision rule and the RSP's accesses through the board), 19-24 M4a's (rdp/,
 tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room on
 2026-12-07, caught by tests/test_m4b.py), 35-42 M3's (vi.py, ai.py: tests/test_m3.py),
 43-47 M5's (pif.py, joybus.py, saves.py: tests/test_m5.py), 48-53 M4c's (rdp/: COPY and
-FILL triangles, chroma key, the RDP's time: tests/test_m4c.py); the
+FILL triangles, chroma key, the RDP's time: tests/test_m4c.py), 71-72 the VI's blank after
+H_START (2026-12-13: tests/test_m3.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 
@@ -480,6 +481,18 @@ FAULTS = [
         "rdp/pixel.py",
         "    return (noise_bits(cycle) << 6) | 0x20\n",
         "    return noise_bits(cycle) << 6\n",
+    ),
+    (
+        "VI: no blank after H_START",
+        "vi.py",
+        "LEFT_BLANK = 8\n",
+        "LEFT_BLANK = 0\n",
+    ),
+    (
+        "VI: the blank shifts the line right",
+        "vi.py",
+        "            line = bytes(3 * LEFT_BLANK) + line[3 * LEFT_BLANK :]\n",
+        "            line = bytes(3 * LEFT_BLANK) + line[: -3 * LEFT_BLANK]\n",
     ),
 ]
 
