@@ -992,6 +992,55 @@ has no timing judge yet (M6's DMA durations and RSP/RDP cycle counts, Open items
         --fields 1620 --every 1 --input validation/inputs/mk64-race-board.jsonl --out FINE
     # dark spells: pictures whose mean level inside columns 8-631 is below 3, FINE against ARES
 
+**Star Fox 64 (USA): in play.** The script presses Start at the title, A on Main Game,
+Start to skip the opening, A on Corneria, then A every 30 fields from field 5940 (the
+briefing and the launch cannot be skipped: tried in ares with Start and A). The board runs
+7,150 fields (3 h 11 min on a loaded machine, 8.32 G instructions, from power-on, at
+`d1539e3` with vr4300-python `5baa663`): the title, the menu, the Lylat map, the briefing,
+"Mission No. 1", the launch from the Great Fox, the team's chatter, and from field ~6690
+**Corneria under the player's control**: the lasers fired, the hit counter at 2, the damage
+flash, Granga's ships. Every picture matched to ares's (every frame in windows):
+
+    PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_cart.py \
+        "Star Fox 64 (USA)" --fields 7150 --every 10 --save eeprom4 \
+        --input validation/inputs/sf64-corneria-board.jsonl \
+        --state-at 1400,2000,3000,4000,5000,6000,6500 --out RUN
+    python3 validation/cart_compare.py RUN ARES --offset 63 --first 6700 --last 7150 --step 50 --window 20
+
+| Scene | Board fields | ares frame - board field | Dots more than 4 apart of 151,680 | Largest 40 x 24 block difference (levels) |
+| --- | --- | --- | --- | --- |
+| The title, the menu | 1490-1730 | 59-64 | 83,000-117,000 | 2.7-3.8 |
+| The briefing | 2350-2440 | 59-63 | 99,500-105,000 | 14-46 (the briefing's text typed a letter apart) |
+| The launch | 3550-3610 | 63-64 | 11,468-11,511 | 0.7-0.9 |
+| The team's chatter, "Mission No. 1" | 6390-6690 | 63-65 | 11,442-15,168 | 0.8-2.0 |
+| Play | 6700-7150 | 63-64 | 11,659-18,619 | 0.9-8.4, and 19-129 where the game parted (a shot's explosion, the hit counter 2 against 3 at field 7100: the presses land 3-4 game frames apart from ares's, the lag having grown from 60 to 64) |
+
+The 11,000-odd dots in every bright scene are the gamma dither (VI_CTRL 0x1300E: 16-bit,
+gamma and its dither, dedither, AA): noise no two generators draw alike.
+
+**Difference recorded, not settled: Star Fox 64's dark noisy backgrounds are 1.4-2 levels
+darker on the board.** The title, the menu and the briefing have a near-black noise
+background (the RDP's noise): there the board's picture is 1.2-1.4 levels darker on average
+and its background dots take only the values 0, 15 and 22 (what `isqrt(255 c)` gives for
+c = 0, 1, 2), where ares's spread over every even level from 0 to 22 (rows 200-229 of the menu,
+board field 1640 against ares frame 1702: mean 8.3 against 10.3). ares's gamma takes its
+input with more precision than 8 bits at the dark end (its outputs below 15 cannot come from
+an 8-bit square root), and its output is even (a 7-bit DAC: DOC Video DAC; the board keeps
+8 bits, HYPOTHESIS). The board's gamma and gamma dither are HYPOTHESIS (decisions.md, M3);
+the probe that would settle the curve's precision against ares is `vi_probe.py --ctrl
+0x300E` with a dark ramp (not made this sitting; needs nust64), and only a console capture
+would settle it against hardware.
+
+**Banjo-Kazooie (USA) and Ocarina of Time (USA): not reached on the board this sitting.**
+Explored in ares only (OBSERVED): Banjo-Kazooie's title from frame ~1620, the game select
+from ~1980, a new game on A at ~2600, then Gruntilda's opening, which neither Start, A, B,
+Z, L, R, C nor their pairs skip (frames 2700-6000 and on), before the first playable scene:
+10,000-odd board fields, longer than the sitting allowed. Ocarina of Time's title from
+~1290, the file select at ~1740 and the name entry at ~1830 (Start, then A); the name entry
+needs Start (to END) and A, then the opening. Its VI window differs (Banjo-Kazooie's
+pictures in ares are bordered 40 columns left and 30 right), so the LEFT_BLANK count is
+checked on H_VIDEO 108-748 only.
+
 | Other judges | Command | Count |
 | --- | --- | --- |
 | Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **231 passed**, CPython 3.14.4 and PyPy (1 new: the blank, its count, the unshifted line, the last pixel before H_END, and `line_pixels` whole) |
@@ -1083,14 +1132,15 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** Star Fox 64
-into Corneria's play and Banjo-Kazooie and Ocarina of Time to their first playable scenes
-(see that section for how far each got and the ares frames their scripts need); the shorter
-dark transitions in Mario Kart 64 (a timing judge for the work in them: PI DMA durations,
-the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and
+**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** the gamma
+curve's precision at the dark end against ares (`vi_probe.py` with gamma and its dither on,
+a dark ramp: Star Fox 64's backgrounds 1.4 levels darker); Banjo-Kazooie and Ocarina of Time
+to their first playable scenes (long runs: Banjo-Kazooie's opening cannot be skipped; save
+states on the way); the shorter dark transitions in Mario Kart 64 (a timing judge for the
+work in them: PI DMA durations, the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and
 overflowing; decal with overflow) with `rdp_probe.py`. n64-rust carries vi.py's
 `LEFT_BLANK` (the scan-out only) and run_krom_vi.py's FrameBuffer columns. Done on
-2026-12-13: Mario Kart 64 into a race, the left 8 columns (VI blank, fixed), the boot's
+2026-12-13: Mario Kart 64 into a race, Star Fox 64 into Corneria's play, the left 8 columns (VI blank, fixed), the boot's
 extra fields (ares's frame count with the VI off, explained).
 
 The libdragon test ROMs (2026-12-12): n64-rust carries `run_libdragon.py`'s child (a draft
