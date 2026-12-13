@@ -373,7 +373,9 @@ in tests/test_m6.py and pass.
   buffer (640 x 240, 1:1 scale, a share of partially covered pixels) and loops; ares shows
   it, the board's `VI.line_pixels` filters the same buffer at the same address, and the
   interior dots (ares shows dots 8-631 and 237 rows) are compared. `NUST64` names the
-  binary (built as for nemu64-test above).
+  binary (built as for nemu64-test above). `--ramp` (2026-12-13) shows a grey ramp
+  instead (every level 0-255, full coverage) and writes each level's outputs on both sides
+  (`DIR/ramp.json`): the gamma curve's judge (status.md, "The gamma curve at the dark end").
 - `validation/run_cart.py`: a commercial cartridge from `NO_INTRO_DIR` on the board, its VI
   pictures saved; matched against ares with `detectors.match_picture`.
 

@@ -1019,7 +1019,7 @@ The 11,000-odd dots in every bright scene are the gamma dither (VI_CTRL 0x1300E:
 gamma and its dither, dedither, AA): noise no two generators draw alike.
 
 **Difference recorded, not settled: Star Fox 64's dark noisy backgrounds are 1.4-2 levels
-darker on the board.** The title, the menu and the briefing have a near-black noise
+darker on the board** (settled later the same day: "The gamma curve at the dark end"). The title, the menu and the briefing have a near-black noise
 background (the RDP's noise): there the board's picture is 1.2-1.4 levels darker on average
 and its background dots take only the values 0, 15 and 22 (what `isqrt(255 c)` gives for
 c = 0, 1, 2), where ares's spread over every even level from 0 to 22 (rows 200-229 of the menu,
@@ -1047,6 +1047,59 @@ checked on H_VIDEO 108-748 only.
 | Seeded faults 71-72 (no blank; the blank shifting the line) | `EMU_TOOLS_GPL=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 71` | **2 / 2 caught** (by the unit tests). Faults 1-70 not re-run: only vi.py's `_scan_line` changed, and the VI faults 35-40, 59-62 still apply as text and target `line_pixels` and the counter, which did not change |
 | krom VI/Input, CoverageTest | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 1` | **9 PASS, InputCPU2Player classified** (unchanged); the four FrameBuffer judges now compare the buffer picture from the column the blank covers on (4 at X_SCALE 0x200, 8 at 0x400) and check the blank black; CoverageTest against MAME's picture 469 of 75,840 (unchanged: its picture is black there too) |
 | libdragon mimi, n64_controller_test against ares | `EMU_TOOLS_GPL=... EMU_TOOLS=... N64_PIF_DIR=... python3 validation/run_libdragon.py --python .venv-pypy/bin/python --out DIR --case mimi,n64_controller_test --ares --jobs 1` | mimi **8 / 8, 7 pixel-identical** to ares (was 6: the range result's 2 dots in the left columns gone; the oscilloscope's 134 on edges); n64_controller_test 7 / 7, every dot more than 4 off on an edge (unchanged) |
+
+## The gamma curve at the dark end (2026-12-13, second sitting)
+
+**Settled against ares (OBSERVED, tier 5; no console capture): the VI's gamma takes 14
+bits.** Each channel's 8 bits sit over 6 bits of the gamma dither's noise (0 with the
+dither off); the curve is the integer square root of those 14 bits, a 7-bit result, shown
+doubled: `out = isqrt(c << 6 | n) << 1`. DOC gives the square root (n64brew, Video
+Interface, GAMMA_ENABLE), the noise "in the least significant bits" (GAMMA_DITHER_ENABLE)
+and a 7-bit DAC (n64brew, Video DAC); the width, the floor, the doubling and the noise's 6
+bits drawn apart for each channel come from the probe below. This replaces M3's
+`isqrt(255 c)` on 8 bits with 0 or 1 of noise (HYPOTHESIS), which gave black and the two
+levels above it only 0, 15 and 22 (decisions.md, "The gamma curve at the dark end").
+
+`validation/vi_probe.py --ramp` (new) shows a grey ramp (every level 0-255 on 312 dots or
+more per row, full coverage, VI_CTRL in REPLICATE so no filter runs) on ares and on the
+board's `line_pixels`, and writes each level's outputs (`DIR/ramp.json`). nust64 0.4.1
+(MIT) was installed with `cargo install nust64 --version 0.4.1 --locked --root SCRATCH/nust64`
+(crate SHA-256 `2c3a625f...c0ae6e`, as decision 10 records).
+
+    NUST64=SCRATCH/nust64/bin/nust64 EMU_TOOLS=... N64_PIF_DIR=... \
+        PYTHONPATH=.venv/lib/python3.14/site-packages \
+        python3 validation/vi_probe.py --ramp --ctrl 0x330B --out DIR
+
+| VI_CTRL | Before (M3's curve) | After |
+| --- | --- | --- |
+| 0x3303 (no gamma) | 147,888 / 147,888 dots equal | unchanged |
+| 0x330B (gamma) | 74,256 / 147,888 equal; level 1 gives 15 where ares gives 16, 3 gives 27 against 26, 64 gives 127 against 128 | **147,888 / 147,888 equal; 256 / 256 levels** |
+| 0x330F (gamma and its dither) | 61,294 / 147,888 equal | 108,189 equal; **every level's set of outputs identical** to ares's (black: every even level 0-14; level 1: 16-22), proportions within 0.053 (total variation, per level); dots cannot agree one for one (no two generators draw alike) |
+| 0x3307 (dither, no gamma) | 18,955 / 147,888 | unchanged (the board keeps the dither off without gamma: decisions.md, M3 and M6) |
+
+On ares a grey's red and green agree on 14.5 % of the black row's dots, as independent draws
+over 0-63 would, so the board draws each channel's noise apart (three steps of its LCG,
+the top 6 bits; the generator is HYPOTHESIS).
+
+**Star Fox 64's menu, the difference recorded on 2026-12-13, closed.** The board run again
+from the field-1400 state of that sitting (`run_cart.py --from-state ... --fields 1760
+--every 10`, 690 s) and matched to the same ares run with `cart_compare.py --offset 62
+--window 6`:
+
+| Board fields 1460-1730 | Mean level difference | Largest 40 x 24 block difference | Dots more than 4 apart |
+| --- | --- | --- | --- |
+| Before (`277def9`) | 5.0-8.5 | 2.7-3.8 (81 at 1460, a transition) | 83,000-140,000 |
+| After | 3.0-4.3 | **0.5-1.0** (3.2 and 1.7 at 1700-1730, where the matched frames are 3 apart) | 61,500-110,000 (the dither: dot for dot it cannot agree) |
+
+Rows 200-229 of the menu (board field 1640, ares frame 1702): mean **10.40 against ares's
+10.38** (was 8.34), and the board's levels there now every even one from 0, as ares's.
+
+| Other judges | Command | Count |
+| --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` (with `DILLON_N64_TESTS` pointing at vr4300-python's checkout when run from a worktree) | **233 passed**, CPython 3.14.4 and PyPy (2 new, 1 changed: the 14-bit curve, the dark end, the dither's 6 bits per channel; each fails on `277def9`) |
+| Seeded faults 71-76 | `EMU_TOOLS_GPL=... KROM_N64=... python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 71` | **6 / 6 caught** (73-76 new: 5 bits under the channel, the root not doubled, green taking red's noise, red's noise 0 or 1; all by the unit tests) |
+| krom VI/Input, CoverageTest | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 1` | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 against MAME's picture: unchanged |
+| libdragon mimi, n64_controller_test against ares | as above | mimi **8 / 8, 7 pixel-identical** to ares; n64_controller_test 7 / 7: every count identical to `277def9`'s |
 
 ## Environment
 
@@ -1132,9 +1185,13 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** the gamma
-curve's precision at the dark end against ares (`vi_probe.py` with gamma and its dither on,
-a dark ramp: Star Fox 64's backgrounds 1.4 levels darker); Banjo-Kazooie and Ocarina of Time
+**The gamma curve (2026-12-13, second sitting): settled against ares** (section "The gamma
+curve at the dark end"). n64-rust carries vi.py's `_gamma_table` (16,384 entries,
+`isqrt(i) << 1`), `GAMMA_DITHER_BITS` and `_scan_line`'s gamma (three LCG steps per dot
+with the dither on, `noise >> 25` each, ORed under the channel shifted left 6), and the
+three tests in tests/test_m3.py.
+
+**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** Banjo-Kazooie and Ocarina of Time
 to their first playable scenes (long runs: Banjo-Kazooie's opening cannot be skipped; save
 states on the way); the shorter dark transitions in Mario Kart 64 (a timing judge for the
 work in them: PI DMA durations, the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and

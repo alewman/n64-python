@@ -133,6 +133,38 @@ def frame_buffer(seed: int, partial: float = 0.3) -> bytes:
     return bytes(out)
 
 
+def ramp_value(x: int, y: int) -> int:
+    """The ramp's input level at dot (x, y): the row number on the left half, 128 more on
+    the right (wrapping), so every level 0-255 is shown on 312 or more dots of a row."""
+    return (y + (128 if x >= WIDTH // 2 else 0)) & 255
+
+
+def ramp_buffer() -> bytes:
+    """640 x 240 32-bit pixels, every channel at ``ramp_value``, coverage 7 everywhere:
+    for the gamma curve and its dither, with no filter in the way."""
+    out = bytearray()
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            v = ramp_value(x, y)
+            out += bytes((v, v, v, 7 << 5))
+    return bytes(out)
+
+
+def ramp_table(a, b, row0: int, inner) -> dict:
+    """{input level: {"ares": {output: count}, "board": {output: count}}} over the compared
+    dots, every channel counted."""
+    import numpy as np
+
+    table: dict = {}
+    for y, x in zip(*np.nonzero(inner)):
+        v = ramp_value(int(x), int(y) + row0)
+        entry = table.setdefault(v, {"ares": {}, "board": {}})
+        for side, pic in (("ares", a), ("board", b)):
+            for c in pic[y, x]:
+                entry[side][int(c)] = entry[side].get(int(c), 0) + 1
+    return {v: table[v] for v in sorted(table)}
+
+
 def board_picture(blob: bytes, ctrl: int) -> list[list[tuple[int, int, int]]]:
     """The board's VI on the probe (program and buffer) where libdragon's IPL3 puts it,
     physical LOAD_ADDRESS (so the line above row 0 holds the program, as on the
@@ -163,13 +195,16 @@ def main() -> int:
     parser.add_argument("--ctrl", type=lambda s: int(s, 0), default=0x3,
                         help="VI_CTRL (default 0x3: 32-bit, AA mode 0, no divot)")  # fmt: skip
     parser.add_argument("--partial", type=float, default=0.3)
+    parser.add_argument("--ramp", action="store_true",
+                        help="a grey ramp (every level 0-255, full coverage) instead of the "
+                        "random buffer; writes DIR/ramp.json, each level's outputs")  # fmt: skip
     args = parser.parse_args()
     nust64 = os.environ.get("NUST64")
     if not nust64:
         detectors.missing("set NUST64 (the nust64 0.4.1 binary: docs/validation.md)")
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    fb = frame_buffer(args.seed, args.partial)
+    fb = ramp_buffer() if args.ramp else frame_buffer(args.seed, args.partial)
     blob = program(args.ctrl) + fb
     (out / "probe.elf").write_bytes(elf(blob, 0x80000000 | LOAD_ADDRESS))
     subprocess.run([nust64, "--elf", str(out / "probe.elf"), "-n", "VI PROBE"], check=True,
@@ -215,6 +250,11 @@ def main() -> int:
                  for xx in range(x - 2, x + 3)] for yy in (fy - 1, fy, fy + 1)]  # fmt: skip
         diffs.append({"y": fy, "x": int(x), "ours": list(map(int, b[y, x])),
                       "theirs": list(map(int, a[y, x])), "hood": hood})  # fmt: skip
+    if args.ramp:
+        table = ramp_table(a, b, row0, inner)
+        (out / "ramp.json").write_text(json.dumps(table, indent=0) + "\n", encoding="utf-8")
+        report["ramp_levels_equal"] = sum(t["ares"] == t["board"] for t in table.values())
+        report["ramp_levels"] = len(table)
     (out / "diffs.json").write_text(json.dumps(diffs) + "\n", encoding="utf-8")
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(f"{report['equal']} / {report['dots']} dots equal ({report['within4']} within 4);"

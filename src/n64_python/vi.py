@@ -20,7 +20,8 @@ Sources, by tag:
   HYPOTHESIS until a console picture judges it.
 - HYPOTHESIS, each named where it is used: every bit-level choice no document gives (the
   fractions' widths, rounding, the 16-bit channel expansion, dedither's arithmetic, the
-  gamma curve's rounding and its dither's noise, the erratum's garbage).
+  gamma dither's generator, the erratum's garbage). The gamma curve's input width and
+  rounding, and the dither's width: OBSERVED (ares, 2026-12-13: ``_gamma_table``).
 
 Time: board time is in half-PClocks (187.5 M per second); the VI runs on VCLK (NTSC
 48.681818 MHz = 535500000 / 11 per second: DOC, X1 x 17 / 5), so one board unit is
@@ -47,7 +48,8 @@ they are then (so ORIGIN, WIDTH, X_SCALE and Y_SCALE changes between lines take 
 DOC), V_VIDEO latched at the field's start (DOC: mid-frame changes are ignored). The
 picture is the active area, H_END - H_START screen pixels by (V_END - V_START) / 2 lines,
 RGB, 8 bits per channel (the DAC takes 7: DOC, Video DAC; which 7 is HYPOTHESIS, so the
-board keeps 8). Per line: the accumulated Y offset starts at Y_OFFSET on the field's first
+board keeps 8; with gamma on, the curve's 7-bit result is shown doubled, OBSERVED:
+``_gamma_table``). Per line: the accumulated Y offset starts at Y_OFFSET on the field's first
 active line and grows by Y_SCALE each line (DOC); the frame-buffer row is its integer
 part, the next row its neighbour for resampling; X starts at X_OFFSET and grows by
 X_SCALE per screen pixel (DOC). The filters run on frame-buffer pixels before the
@@ -122,10 +124,23 @@ def _expand16(pixel: int) -> tuple[int, int, int]:
     return ((pixel >> 11) & 31) << 3, ((pixel >> 6) & 31) << 3, ((pixel >> 1) & 31) << 3
 
 
+#: The gamma dither's noise: 6 bits under each channel's 8 (OBSERVED, below).
+GAMMA_DITHER_BITS = 6
+
+
 def _gamma_table() -> list[int]:
-    """The gamma curve: "square roots the linear color space" (DOC), as
-    floor(sqrt(c / 255) x 255) = isqrt(255 c) (the rounding: HYPOTHESIS)."""
-    return [isqrt(255 * c) for c in range(256)]
+    """The gamma curve, indexed by a 14-bit input: the channel's 8 bits above 6 bits of
+    the gamma dither's noise (0 without the dither). DOC (n64brew, Video Interface,
+    GAMMA_ENABLE): "square roots the linear color space". The square root is taken of the
+    14 bits, isqrt(c << 6 | n), a 7-bit result, and shown doubled (its low bit 0): the
+    Video DAC takes 7 bits per channel (DOC, n64brew Video DAC). The width of the input,
+    the floor and the doubling: OBSERVED (ares v148, paraLLEl-RDP's VI; vi_probe.py
+    --ramp, 2026-12-13: every level 0-255 identical with VI_CTRL 0x330B, and with the
+    dither, 0x330F, each level's outputs are exactly the set isqrt(c << 6 | n) << 1 gives
+    over n 0-63, in its proportions). Replaced isqrt(255 c) on 8 bits (M3, HYPOTHESIS),
+    which gave Star Fox 64's near-black noise only 0, 15 and 22 (decisions.md,
+    2026-12-13). A console capture of a dark ramp would judge it against hardware."""
+    return [isqrt(i) << 1 for i in range(256 << GAMMA_DITHER_BITS)]
 
 
 GAMMA_TABLE = _gamma_table()
@@ -362,12 +377,21 @@ class VI:
                 g = _lerp2(a[1], c[1], d[1], e[1], xf, y_frac)
                 b = _lerp2(a[2], c[2], d[2], e[2], xf, y_frac)
             if gamma:
+                r, g, b = r << GAMMA_DITHER_BITS, g << GAMMA_DITHER_BITS, b << GAMMA_DITHER_BITS
                 if dither:
-                    # DOC: "randomized noise ... in the least significant bits"; the
-                    # generator and the amount (0 or 1 added before the curve) are HYPOTHESIS
-                    self._noise = (self._noise * 1103515245 + 12345) & 0x7FFFFFFF
-                    n = (self._noise >> 16) & 1
-                    r, g, b = min(r + n, 255), min(g + n, 255), min(b + n, 255)
+                    # DOC: "randomized noise ... in the least significant bits". OBSERVED
+                    # (ares, vi_probe.py --ramp 0x330F): 6 bits under the 8, uniform, drawn
+                    # apart for each channel (a grey's channels agree no more often than
+                    # chance). The generator is HYPOTHESIS: no two draw alike, so the dots
+                    # cannot match ares's one for one, only in their proportions.
+                    noise = self._noise
+                    noise = (noise * 1103515245 + 12345) & 0x7FFFFFFF
+                    r |= noise >> 25
+                    noise = (noise * 1103515245 + 12345) & 0x7FFFFFFF
+                    g |= noise >> 25
+                    noise = (noise * 1103515245 + 12345) & 0x7FFFFFFF
+                    b |= noise >> 25
+                    self._noise = noise
                 r, g, b = GAMMA_TABLE[r], GAMMA_TABLE[g], GAMMA_TABLE[b]
             out[3 * x] = r
             out[3 * x + 1] = g

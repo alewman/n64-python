@@ -152,8 +152,12 @@ reaches a race** (Luigi Raceway, Mario driving) with every picture as ares draws
 same presses but the borders (OBSERVED: 1,700-1,900 of 151,680 dots more than 4 apart, 1,659
 of them the 7 columns ares leaves black at the right), and **Star Fox 64 (USA) reaches
 Corneria under the player's control** after 7,150 fields, its pictures as ares's within the
-gamma dither (bright scenes' 40 x 24 blocks within 2 levels; its near-black noisy
-backgrounds 1.4 levels darker on the board: a gamma-precision lead, recorded).
+gamma dither (bright scenes' 40 x 24 blocks within 2 levels). The near-black noisy
+backgrounds, 1.4 levels darker on the board at first, led to the gamma curve's rule:
+**the VI's gamma takes 14 bits** (each channel over 6 bits of dither noise, the 7-bit root
+shown doubled), settled against ares by a ramp probe; the menu's dark rows now average
+10.40 levels against ares's 10.38 ([docs/status.md](docs/status.md), "The gamma curve at
+the dark end").
 Banjo-Kazooie and Ocarina of Time were scripted in ares only (their openings run past
 what the sitting allowed). Found on the way: the VI leaves the
 first 8 screen pixels after H_START black (DOC's "several", ares's 8: fixed in vi.py), and

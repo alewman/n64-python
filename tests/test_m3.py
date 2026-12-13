@@ -293,11 +293,44 @@ def test_dedither_restores_a_flat_dithered_colour():
 
 
 def test_gamma_square_roots():
+    """OBSERVED (ares, vi_probe.py --ramp 0x330B, 2026-12-13): isqrt(c << 6), 7 bits,
+    shown doubled."""
     m, vi = vi_on()
     put32(m, 0, 0, (64, 0, 255))
     scan_setup(m, vi, 3 | (vi_mod.REPLICATE << 8) | vi_mod.GAMMA, x_scale=0x400)
     line = vi.line_pixels(1, 0)
-    assert tuple(line[:3]) == (127, 0, 255)
+    assert tuple(line[:3]) == (128, 0, 254)
+
+
+def test_gamma_takes_14_bits_at_the_dark_end():
+    """ares's outputs for levels 1-5 and 17 (vi_probe.py --ramp 0x330B): an 8-bit square
+    root (isqrt(255 c): 15, 22, 27, 31, 35) cannot give them."""
+    m, vi = vi_on()
+    for x, c in enumerate((1, 2, 3, 4, 5, 17)):
+        put32(m, x, 0, (c, c, c))
+    scan_setup(m, vi, 3 | (vi_mod.REPLICATE << 8) | vi_mod.GAMMA, x_scale=0x400)
+    line = vi.line_pixels(6, 0)
+    assert list(line[::3]) == [16, 22, 26, 32, 34, 64]
+
+
+def test_gamma_dither_spreads_six_bits_under_each_channel():
+    """OBSERVED (ares, vi_probe.py --ramp 0x330F): a level's outputs are isqrt(c << 6 | n)
+    doubled over every n 0-63, each channel drawn apart. Black spreads over 0-14 (every
+    even level, Star Fox 64's backgrounds); 1 over 16-22."""
+    m, vi = vi_on()
+    for y in range(4, 8):
+        for x in range(320):
+            put32(m, x, y, (1, 1, 1))  # rows 0-3 stay black
+    ctrl = 3 | (vi_mod.REPLICATE << 8) | vi_mod.GAMMA | vi_mod.GAMMA_DITHER
+    scan_setup(m, vi, ctrl, x_scale=0x400)
+    lines = [vi.line_pixels(320, y << 10) for y in range(8)]
+    for channel in range(3):
+        black = {v for line in lines[:4] for v in line[channel::3]}
+        one = {v for line in lines[4:] for v in line[channel::3]}
+        assert black == set(range(0, 15, 2))
+        assert one == {16, 18, 20, 22}
+    agree = sum(line[3 * x] == line[3 * x + 1] for line in lines[:4] for x in range(320))
+    assert agree < 400  # of 1,280: independent draws agree about 1 time in 7 here
 
 
 def test_origin_changed_mid_frame_keeps_the_running_offset():
