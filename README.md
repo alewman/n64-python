@@ -139,6 +139,14 @@ and a 6105 IPL3 needs the `ra` IPL2 leaves, which the functional boot now sets a
 on the PIF boot (Aubrey's ruling, 2026-12-12: 6105 cartridges boot both ways);
 the 6105 run-mode challenge stays unanswered (U10) ([docs/status.md](docs/status.md), "R4").
 
+**The libdragon test ROMs (2026-12-12):** built from source in emu-tools-gpl
+`tools/n64-testroms` (open IPL3, SHA-1s repeatable) and run by `validation/run_libdragon.py`:
+libdragon's test suite **101 / 107** (emulator build; the one failure is the test's own at
+that pin, as on ares) and **94 / 107** (console build: timing rows and one Count-phase
+finding reported to vr4300-python); mimi **8 / 8** and n64_controller_test **7 / 7** screens
+as ares draws them, and its Controller Pak read/write as written
+([docs/status.md](docs/status.md), "The libdragon test ROMs").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

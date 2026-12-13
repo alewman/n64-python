@@ -256,6 +256,19 @@ command byte at power-on (0, not the page's 0x80) was found by watching the boar
 (the CPU kept reading the command byte), MAME's PIF RAM traffic and ares's state machine;
 the 6105 gap by giving the functional boot one PIF-booted handover register at a time.
 
+## The libdragon test ROMs (2026-12-12)
+
+No `src/` change. Read for the runner `validation/run_libdragon.py` (what the programs print
+and which buttons they take): libdragon's `tests/testrom.c`, `test_cache.c`, `test_ticks.c`,
+`include/dragonfs.h`, `src/dma.c` (`e356bf3`, Unlicense); mimi's `src/` (`7dcf057`, MIT) and
+n64_controller_test's `main.c` (`5cba2c2`, MIT), in emu-tools-gpl's checkouts of them. Nothing
+copied: the scripts, the verdict parser and the edge filter are ours. The ROMs are emu-tools-gpl
+`tools/n64-testroms`' outputs (its README: libdragon's host tools are GPL, so it is built there;
+the ROMs hold no GPL or Nintendo code: libdragon's open IPL3), read in place by SHA-1, never
+copied here. ares ran as a program (emu-tools `tools/ares` 0.2.0): its pictures and ISViewer
+text were read; for the tool's ISViewer option ares's ISC `cartridge/isviewer.cpp` and its
+tracer headers were read in emu-tools (code OK with notice), nothing of them in this repository.
+
 ## Author respect
 
 No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his

@@ -264,7 +264,7 @@ docstrings and `tests/test_m4b.py`'s two added checks), PyPy 7.3.23, `nice tasks
 | --- | --- | --- |
 | krom's RSPTest/XBUS (1-cycle fill rectangles with Z over the XBUS) and RDPTest/CPU, RDPTest/RSP | `python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python --jobs 2` (about 40 s) | **3 / 3 PASS**: XBUS's distinct lines identical to its picture (5 / 5; 234 / 240 rows identical, the picture repeating a line at three edges); the two RDPTest programs unchanged (222 / 240 rows, the counter lines) |
 | nemu64-test `filled_triangle` (TEST ROM, restated) | in the unit tests | 5 named triangles and 4 scissor sweeps (88 scissors) pass; the randomized test not adopted (21 / 100 of its seed-0 trapezoids differ from its CPU model: rdp.md, finding) |
-| tex_sampling_rom | not run | **owed** (no ROM, needs libultra and a MIPS GCC; no expected pictures) |
+| tex_sampling_rom | not run | **owed** (no ROM, needs libultra, which the family never uses; no expected pictures). The MIPS GCC is held since 2026-12-12; libdragon's suite runs instead (section "The libdragon test ROMs") |
 | parallel-rdp, detector (tier 5) | `PARALLEL_RDP_RUN=... python3 validation/detect_parallel_rdp_m4b.py --random 100 --seed S --family F` (about 1-2 min each; the build as M4a) | `plain` seeds 1, 2, 3: **300 / 300**; `aa` seed 3: **100 / 100**; `extra` seed 5: **99 / 100** (classified: 1-cycle TEX1's tile under the LOD); `lags` seed 3: **77 / 100**, and **100 / 100** with `--their-lags` (every difference is the hazards' lags) |
 | M4a's detector cases | `validation/detect_parallel_rdp.py` | not re-run: FILL/COPY code unchanged |
 | M1's and M2's judges | their commands above | Dillon **26 / 26**; krom CPUTest **44 / 45** (44 / 44 match their pictures' verdict text, 41 pixel-identical, as at M1); krom RSPTest **48 PASS, 7 classified** of 55 (48 / 55 match their pictures' text, 38 pixel-identical, as at M2d) |
@@ -345,7 +345,7 @@ and M5 results"; choices: decisions.md, "Chip-level choices made in M3 and M5".
 | M1, M2 and M4 judges | their commands above, `--jobs 2` (1 for Dillon) | unchanged: Dillon **26 / 26**; krom CPUTest/CPU **44 / 45** (44 / 44 verdict text), CP0 **2 / 2**, CP1 **45 / 46** (45 / 45); RSPTest **48 PASS, 7 classified**; RDPTest + XBUS **3 / 3**; PI DMA dumps **24,512 / 24,512**, timing **24,509 / 24,512** |
 | Unit tests | `.venv/bin/python -m pytest -q`; `.venv-pypy/bin/python -m pytest -q` | **159 passed**, CPython 3.14.4 and PyPy (122 earlier + 22 M3 + 15 M5); `test_m1`'s whole-bus-word check moved from VI_ORIGIN (now masked to 24 bits, DOC) to VI_STAGED_DATA |
 | Seeded faults, M3's and M5's (35-47) | `python3 scripts/seeded_faults.py --python .venv-pypy/bin/python --first 35` | **13 / 13 caught** (unit tests catch each; faults 1-34 not re-run: their modules unchanged) |
-| mimi, n64_controller_test | not run | **owed**: need a MIPS GCC and libdragon to build (none held) |
+| mimi, n64_controller_test | run 2026-12-12 (section "The libdragon test ROMs") | mimi **8 / 8** screens, n64_controller_test **7 / 7** (no pak) and **7 / 7** (Controller Pak, board only) |
 
 Verified versus assumed: verified (TEST ROM, tier 3) are the VI interrupt's rate and its
 path through the MI (InterruptVI, ExceptionVIIntrDisabled), ORIGIN scrolling, the scan-out's
@@ -859,6 +859,45 @@ reach the game's entry, but the PAL PIF boot leaves `s7` = 6 where boot.py leave
 RDRAM differs at the entry, following it). A PAL functional-boot gap for the PAL row's
 sitting (the board builds the NTSC row; `s7`'s meaning per DOC first).
 
+## The libdragon test ROMs (2026-12-12)
+
+The ROMs owed for lack of a compiler, built from source by emu-tools-gpl `tools/n64-testroms`
+0.1.0 (`0015321`; libdragon's host tools are GPL, so the build lives there and this
+repository reads only its ROMs, by SHA-1) with the family's MIPS64 toolchain, every ROM with
+libdragon's open IPL3. Runner: `validation/run_libdragon.py` (new). Board at `75fa7ba`
+(vr4300-python `5baa663`, rsp-python `8c574c0`; no `src/` change), PyPy 7.3.23, `nice taskset
+-c 0-19,21-31`, 2 jobs, shared machine. Detector: ares v148 through emu-tools `tools/ares`
+0.2.0 (`538f66a`, which writes the ISViewer text), OBSERVED.
+
+    EMU_TOOLS_GPL=... EMU_TOOLS=... N64_PIF_DIR=... python3 validation/run_libdragon.py \
+        --python .venv-pypy/bin/python --out DIR --ares        # about 30 min, all cases
+
+| Judge (evidence) | ROM SHA-1 | Board | ares (OBSERVED) |
+| --- | --- | --- | --- |
+| libdragon's test suite, emulator build (`testrom_emu`, libdragon `e356bf3`; TEST ROM: its authors' console expectations, not captured by us) | `9e9374db…` | **101 / 107 pass, 5 skipped** (745 fields, 400 s) | 101 / 107, 5 skipped: the same rows |
+| the same suite, console build (`testrom`: the 5 run, and benchmarked tests fail beyond 5 % (10 % I/O) of the authors' console's time) | `080fac06…` | **94 / 107, 2 skipped** (1493 fields, 825 s) | 93 / 107, 2 skipped |
+| n64_controller_test (`5cba2c2`, on libdragon `d310a6b`), 7 screens for a scripted pad, no pak | `7fc23e99…` | **7 / 7**: every screen as ares's (every dot more than 4 levels off is on an edge: ares's softer 640-wide scan-out) and its text as expected: port 1 present, 2-4 absent, the held buttons' bits, stick 0/0, `READ`/`WRITE ERROR: NO MEMPAK`, `NO TPAK CONNECTED` | the pictures matched |
+| the same with a Controller Pak in port 1 (board only: ares's pad has no pak) | `7fc23e99…` | **7 / 7** by its own text: `Cont 0 (mpak)`, `READ OK` (zeros: our blank pak, HYPOTHESIS), `WRITE OK`, and the random packet read back as written | - |
+| mimi (`7dcf057`, on libdragon `82cdc20`), 8 screens: menu, live range, oscilloscope, two help pages, about, range test prompt and result (stick centred) | `fbbcddd1…` | **8 / 8**: 6 pixel-identical to ares's; the oscilloscope's 134 differing dots all on edges; the range result's 2 off-edge dots are in the board's left 8 columns, which ares leaves black (known, section "Next") | the pictures matched |
+
+Every row where the board and ares differ or fail, both builds of the suite (ISViewer text;
+`--judge-only` prints this):
+
+| Test | Build | Board | ares | Classified |
+| --- | --- | --- | --- | --- |
+| `test_cache_invalidate` | both | FAIL | FAIL | **the test at this pin**: it DMAs from `DFS_DEFAULT_LOCATION`, which libdragon `e356bf3` defines as 0 (`include/dragonfs.h`), so it reads the ROM's header (80 37 12 ...) where it expects DragonFS's magic (de ad be ef): any console reads the same (DOC: the source) |
+| `test_ticks` | console | FAIL: `MTC0 Count` then the next `MFC0 Count` read **1 for 0, 0 for 0xFFFFFFFF** (`test_ticks.c:97`) | FAIL at the next assertion: **8 and 7** through `get_ticks()` | **finding, the CPU core's**: the authors' consoles read back the value written; the core's decision 52 puts the first increment one PCycle into the writing instruction (its absolute phase FITTED). Reported upstream with the repro (vr4300-python `79a28e0`, docs/validation.md "Downstream finding"); not fixed here (fixes start in the core) |
+| `test_timer_oneshot`, `_slow_callback`, `_continuous`, `_continuous_short`, `_mixed`, `_context`, `_disabled_start`; `test_dfs_read`, `test_dfs_rom_addr` | console | TIMING FAIL | TIMING FAIL | timing: the board's bus, PI and interrupt timing are HYPOTHESIS (M6); ares fails the same rows. Their deltas print on screen only |
+| `test_dma_read_misalign` | console | PASS (in 5 % of the authors' time) | TIMING FAIL | the board's PI DMA timing (rasky's dumps, M1) in tolerance here; ares not |
+| `test_ticks`, `test_eepromfs`, `test_debug_sdfs`, `test_rspq_flush`, `test_rspq_rapid_flush` | emulator | SKIP | SKIP | the suite's own skips (flagged for emulators; no EEPROM; no SD card) |
+
+Verified versus assumed: verified (TEST ROM) are libdragon's 101 functional tests (exceptions,
+constructors, timers' function, DragonFS, DMA, COP1, backtraces, the RSP queue and its
+overlays, rdpq's commands, textures, triangles and attach, DSO loading, the float maths), the
+controller's buttons, accessory probe and Controller Pak read/write as two programs see them.
+Not shown: anything the suite times (the TIMING rows), Count's phase (the finding),
+tex_sampling_rom (owed: libultra). n64-rust has not run these yet (it carries the runner).
+
 ## Environment
 
 ```sh
@@ -916,8 +955,9 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 - M4c's open corners: chroma key has no judge (parallel-rdp does not key; no test ROM); the
   RDP's time stops at SYNC_FULL and CMD_BUSY (pixels and CURRENT still at once); the span
   buffers and atomic_prim; the six detector cases (rdp.md); nemu64-test's filled-triangle
-  colour model (the ROM's, not ours: rdp.md). tex_sampling_rom and libdragon's rdpq tests
-  stay owed (an open MIPS build). M4b's choices as in decisions.md.
+  colour model (the ROM's, not ours: rdp.md). tex_sampling_rom stays owed (libultra);
+  libdragon's rdpq tests run since 2026-12-12 and pass (section "The libdragon test ROMs").
+  M4b's choices as in decisions.md.
 - The RDP against ares (2026-12-10, rdp_probe.py): 481 / 532 and 498 / 532 cases
   identical; classified: interpenetrating in front, near and overflowing; decal with
   overflow; some blended values. The cartridge leads closed 2026-12-10: Star Fox 64's halo
@@ -941,6 +981,11 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+The libdragon test ROMs (2026-12-12): n64-rust carries `run_libdragon.py`'s child (a draft
+crate, not yet compiled, waits in the 2026-12-12 scratch while n64-rust's ladder runs) and checks its pictures,
+ISViewer text and counts against this tier's; the `test_ticks` Count phase waits on
+vr4300-python (its docs/validation.md, "Downstream finding").
 
 R4 (the PIF boot, 2026-12-12) is answered: n64-rust transcribes cic.py, the PIF's boot
 commands, `N64.pif_boot` and boot.py's C15 change (its requests.md R4), and carries

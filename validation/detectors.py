@@ -75,8 +75,9 @@ def tool_script(name: str) -> Path:
 
 
 def run(name: str, out: Path, *, rom: Path, frames: int, frames_at,
-        audio: bool = True) -> Path:  # fmt: skip
-    """One detector run from power-on; returns the folder holding its outputs."""
+        audio: bool = True, extra: list[str] = ()) -> Path:  # fmt: skip
+    """One detector run from power-on; returns the folder holding its outputs. ``extra``:
+    more options for a contract runner (``--input FILE``, ares's ``--isviewer-out``)."""
     frames_at = sorted({int(f) for f in frames_at if 0 < int(f) <= frames})
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -92,6 +93,7 @@ def run(name: str, out: Path, *, rom: Path, frames: int, frames_at,
         command += ["--frames-at", ",".join(map(str, frames_at))]
     if audio:
         command.append("--audio-out")
+    command += list(extra)
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True)  # fmt: skip
     (out.parent / f"{out.name}.log").write_text(result.stdout, encoding="utf-8")
