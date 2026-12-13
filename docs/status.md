@@ -886,7 +886,7 @@ Every row where the board and ares differ or fail, both builds of the suite (ISV
 | Test | Build | Board | ares | Classified |
 | --- | --- | --- | --- | --- |
 | `test_cache_invalidate` | both | FAIL | FAIL | **the test at this pin**: it DMAs from `DFS_DEFAULT_LOCATION`, which libdragon `e356bf3` defines as 0 (`include/dragonfs.h`), so it reads the ROM's header (80 37 12 ...) where it expects DragonFS's magic (de ad be ef): any console reads the same (DOC: the source) |
-| `test_ticks` | console | FAIL: `MTC0 Count` then the next `MFC0 Count` read **1 for 0, 0 for 0xFFFFFFFF** (`test_ticks.c:97`) | FAIL at the next assertion: **8 and 7** through `get_ticks()` | **finding, the CPU core's**: the authors' consoles read back the value written; the core's decision 52 puts the first increment one PCycle into the writing instruction (its absolute phase FITTED). Reported upstream with the repro (vr4300-python `79a28e0`, docs/validation.md "Downstream finding"); not fixed here (fixes start in the core) |
+| `test_ticks` | console | FAIL: `MTC0 Count` then the next `MFC0 Count` read **1 for 0, 0 for 0xFFFFFFFF** (`test_ticks.c:97`). **Since vr4300-python `0a07110` (decision 62, 2026-12-13): that part passes; FAIL at the next assertion (`test_ticks.c:111`), 6 and 5 through `get_ticks()`** | FAIL at the next assertion: **8 and 7** through `get_ticks()` | **finding, the CPU core's, settled there** (vr4300-python decision 62, docs/validation.md "Downstream finding", "Settled"): a write to Count swallows its first two increments (TEST ROM nemu64-test `CountHazards`: v, v, v, v + 1). The second part reads 30 half-PClocks after the write in this build (`get_ticks()` calls `disable_interrupts()` first since libdragon `2350c13`, after the test's last change), where `CountHazards` already sees increments: it would fail on the console too (HYPOTHESIS) |
 | `test_timer_oneshot`, `_slow_callback`, `_continuous`, `_continuous_short`, `_mixed`, `_context`, `_disabled_start`; `test_dfs_read`, `test_dfs_rom_addr` | console | TIMING FAIL | TIMING FAIL | timing: the board's bus, PI and interrupt timing are HYPOTHESIS (M6); ares fails the same rows. Their deltas print on screen only |
 | `test_dma_read_misalign` | console | PASS (in 5 % of the authors' time) | TIMING FAIL | the board's PI DMA timing (rasky's dumps, M1) in tolerance here; ares not |
 | `test_ticks`, `test_eepromfs`, `test_debug_sdfs`, `test_rspq_flush`, `test_rspq_rapid_flush` | emulator | SKIP | SKIP | the suite's own skips (flagged for emulators; no EEPROM; no SD card) |
@@ -897,6 +897,23 @@ overlays, rdpq's commands, textures, triangles and attach, DSO loading, the floa
 controller's buttons, accessory probe and Controller Pak read/write as two programs see them.
 Not shown: anything the suite times (the TIMING rows), Count's phase (the finding),
 tex_sampling_rom (owed: libultra). n64-rust has not run these yet (it carries the runner).
+
+## Repin: Count after a write (2026-12-13)
+
+vr4300-python repinned from `5baa663` to `0a07110` (its decision 62: a write to Count swallows
+the first two increments of its divide-by-two, so the next three instructions after an MTC0
+read the value written; TEST ROM nemu64-test `CountHazards` and libdragon `test_ticks`'s
+first part). No `src/` change here. Board at `d1539e3` plus the pin, rsp-python `8c574c0`,
+PyPy 7.3.23, `nice taskset -c 0-19,21-31`, 2 jobs, shared machine (load 15-20).
+
+| Judge | Command | Result |
+| --- | --- | --- |
+| libdragon `testrom` (console build) | `run_libdragon.py --python .venv-pypy/bin/python --out DIR --case testrom` **94 / 107, 2 skipped** (1493 fields, 1314 s; the same rows as before). `test_ticks` still FAIL, now at its second part: the first part (`test_ticks.c:97`) passes, `test_ticks.c:111` reads **0x00000006 and 0x00000005** through `get_ticks()` (ares 8 and 7), as decision 62 predicts and the console would too (HYPOTHESIS, vr4300-python validation.md "Settled") |
+| krom CPUTest CPU, CP0, Exceptions, CP1 | `run_krom.py --python .venv-pypy/bin/python --jobs 2 --folder F` | **44 / 45**, **2 / 2**, **17 / 17**, **45 / 46**; every verdict text matching its picture (unchanged) |
+| Dillon's n64-tests | `run_dillon.py --python .venv-pypy/bin/python --jobs 2` | **26 / 26** (unchanged) |
+| nemu64-test `timing` build | `run_nemu64.py --build timing` | **26 / 26**, "Failed 0 of 1604" (unchanged: `HalfCycleExactCalibration` and the measurement loop read Count past the swallowed increments) |
+| nemu64-test base build, cop0 | `run_nemu64.py --groups cop0` | **38 / 38** (unchanged) |
+| Unit tests | `pytest -q`, CPython 3.14.4 and PyPy | **228 passed, 2 skipped** each |
 
 ## Environment
 
@@ -984,8 +1001,8 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 The libdragon test ROMs (2026-12-12): n64-rust carries `run_libdragon.py`'s child (a draft
 crate, not yet compiled, waits in the 2026-12-12 scratch while n64-rust's ladder runs) and checks its pictures,
-ISViewer text and counts against this tier's; the `test_ticks` Count phase waits on
-vr4300-python (its docs/validation.md, "Downstream finding").
+ISViewer text and counts against this tier's; the `test_ticks` Count phase is settled in
+vr4300-python (decision 62, repinned 2026-12-13: section "Repin: Count after a write").
 
 R4 (the PIF boot, 2026-12-12) is answered: n64-rust transcribes cic.py, the PIF's boot
 commands, `N64.pif_boot` and boot.py's C15 change (its requests.md R4), and carries
