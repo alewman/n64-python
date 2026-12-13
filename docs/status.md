@@ -1101,6 +1101,70 @@ Rows 200-229 of the menu (board field 1640, ares frame 1702): mean **10.40 again
 | krom VI/Input, CoverageTest | `python3 validation/run_krom_vi.py --python .venv-pypy/bin/python --jobs 1` | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 against MAME's picture: unchanged |
 | libdragon mimi, n64_controller_test against ares | as above | mimi **8 / 8, 7 pixel-identical** to ares; n64_controller_test 7 / 7: every count identical to `277def9`'s |
 
+## Banjo-Kazooie and Ocarina of Time toward first play (2026-12-13, second sitting; open)
+
+Both run from power-on on PyPy with `run_cart.py --state-at` (states every 500 or 1,000
+fields) and controller scripts that ares plays to first play (OBSERVED in ares v148:
+Banjo-Kazooie's HUD and play from about frame 15,800; Ocarina of Time's play in Link's
+house from about frame 15,400, after the name "AAA"). The board script is ares's with the
+frame numbers moved by the measured lag. The board runs at 0.15-0.5 fields a second on
+these games, so first play is 10-20 hours a game; neither got there this sitting.
+
+**Banjo-Kazooie: field 6,900, in the opening, matching ares.** The file select, the
+start of a new game, and Gruntilda's opening scene with its text boxes, beside ares's
+frames (`cart_compare.py`, nearest frame in a window of 80, 32 / 13 dot alignment):
+
+| board field | ares frame | dots off by more than the threshold | mean | 40 x 24 block max | what differs |
+| --- | --- | --- | --- | --- | --- |
+| 1700 | 1767 | 91,765 / 124,605 | 18.0 | 79.9 | the intro is a fade; no frame in the window matches its phase |
+| 2000 | 2067 | 6,172 | 1.8 | 13.4 | the file select's animated parts |
+| 2400 | 2468 | 6,014 | 1.7 | 12.3 | as above |
+| 3000 | 3068 | 1,497 | 1.1 | 0.6 | none to see |
+| 4000 | 4078 | 10,304 | 1.6 | 12.4 | Gruntilda's sparkles (animation phase) |
+| 5000 | 5079 | 11,959 | 2.1 | 82.3 | the same text and pose; the sparkles and the mouth |
+| 6000 | 6082 | 21,890 | 3.1 | 67.3 | the same text; the sparkles, a pose a few frames apart |
+
+The lag grows from +7 frames at the file select to +22 by field 6,000 (the board's
+script presses A on ares's frames less 55, so each text box closes on a different frame
+from ares's; the scene itself is the same). No difference found that is not timing.
+Resume: `validation/run_cart.py "Banjo-Kazooie (USA)" --from-state
+$SCRATCH/board-bk/state-06000.n64state --fields 22000 --save eeprom4 --input
+bk-board.jsonl` (the scratch states are not kept in the repository).
+
+**Ocarina of Time: the board scribbles on RDRAM from the RSP boot code, and the game
+crashes. Open, with a repro.** OBSERVED on the board, twice, at different points:
+
+- From power-on, the title screen froze at field 1,245: a Reserved Instruction
+  exception at 8038FB44 (an overlay's code), then the game's fault handler (no more
+  DP interrupts, no input taken). The word there was written at field 1,244 by an SP DMA,
+  DMEM 0xD00 to RDRAM 0x38FB40, 8 bytes.
+- From field 1,500 (another run, the title passed this time), name entry: a TLB load
+  miss at 800A35C8 (badvaddr 4) at field 1,658, then the fault handler; a black screen with
+  one bar. The DMA before it: DMEM 0x000 to RDRAM 0x2AE000, 8 bytes, at field 1,658.
+
+Both DMAs are started by the boot microcode the OS loads before every graphics task
+(RSP PC 0x0C4). It reads c12 (DPC_CLOCK) and, when the value's low 7 bits are 0, starts a
+DMA from DMEM at the value's low 13 bits to RDRAM at the value shifted right by 2: an 8-byte
+write to a pseudo-random RDRAM address about once in 128 tasks. Between fields 1,500 and
+1,660 it fired six times (25BE00, 3D6940, 2D61C0, 102980, 190320, 2AE000); two landed on
+live code or data. On real hardware OoT does not crash this way, so the board gives c12
+something hardware never gives at that point, or runs the path differently. HYPOTHESES,
+none settled: DPC_CLOCK counts only while the RDP works (n64brew marks the register's
+bits "?"), so it would read a value that changes with the RDP's own work; the clock would be
+cleared or frozen in step with the boot code; the c12 mapping differs. Star Fox 64 from its
+field-6,000 state ran 60 fields without the path firing (its boot code is not this one, or the
+clock never matched).
+
+ares (ISC, read: `ares/n64/rdp/io.cpp` and `rdp.cpp`) counts `command.clock` in its RDP
+thread's steps and reads it back less the thread's lag; the number of times its boot code takes
+the path is not measured. **Next:** count how often c12's low 7 bits are 0 at RSP PC 0x0E8 in
+ares (a black-box trace if its tracer offers one), and a TEST ROM that starts RDP work, reads
+DPC_CLOCK twice from the RSP and once from the CPU, to settle whether the counter runs while
+the RDP is idle. Repro (scratch tools, debugging only, not kept): from a state just before
+field 1,244 or 1,658, wrap `sp._dma` and log a DMEM-to-RDRAM DMA started at RSP PC 0x0C4.
+
+No board behaviour changed for this; n64-rust has nothing new to carry from it.
+
 ## Environment
 
 ```sh
@@ -1191,7 +1255,9 @@ curve at the dark end"). n64-rust carries vi.py's `_gamma_table` (16,384 entries
 with the dither on, `noise >> 25` each, ORed under the channel shifted left 6), and the
 three tests in tests/test_m3.py.
 
-**The next sitting's first step (from 2026-12-13, "Cartridges into play"):** Banjo-Kazooie and Ocarina of Time
+**The next sitting's first step (from 2026-12-13, second sitting):** settle DPC_CLOCK as
+the RSP's boot code sees it (section "Banjo-Kazooie and Ocarina of Time toward first play":
+Ocarina of Time crashes on it), then Banjo-Kazooie (from field 6,000) and Ocarina of Time
 to their first playable scenes (long runs: Banjo-Kazooie's opening cannot be skipped; save
 states on the way); the shorter dark transitions in Mario Kart 64 (a timing judge for the
 work in them: PI DMA durations, the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and
