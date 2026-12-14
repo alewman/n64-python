@@ -1212,6 +1212,18 @@ case's `rdram@entry` is classified for Ocarina of Time alone (`CASE_CLASSIFIED`)
 | libdragon | `run_libdragon.py --case testrom_emu,mimi,n64_controller_test --jobs 1`, judged `--ares --judge-only` on the second sitting's ares pictures | testrom_emu **101 / 107, 5 skipped**; mimi **8 / 8, 7 pixel-identical**; n64_controller_test **7 / 7** (all unchanged) |
 | rsp-python | its gate at 3feb211 | pytest 673 (CPython, PyPy); seeded faults **51 / 51**; rsp-ruination 0 unexplained |
 
+**Ocarina of Time from power-on (PIF boot), field 4,020, no crash.** `run_cart.py
+--pif-boot --save sram`, the board script (ares's frames less 95), PyPy, 2.3 s a field: the
+title (field 1,245, where the first crash was), name entry (1,658, the second), the name
+"AAA", and the opening scene (the Deku Tree's speech, Link asleep) beside ares's frames
+(`cart_compare.py --offset 95 --window 80`): from field 2,200 on, 528-4,565 of 151,443 dots
+more than 4 levels apart, mean 0.6-1.8; 3,100-4,000 mean 0.7-0.8, the same picture. The
+title's attract scenes (fields 1,100-1,300) differ more (mean 12-18: a moving camera, frame
+phase). Stopped there for time (first play is near field 15,300: about 7 hours more).
+Resume (scratch states, not kept): `validation/run_cart.py "Legend of Zelda, The - Ocarina
+of Time (USA)" --from-state $SCRATCH/board-oot-pif/state-04000.n64state --save sram
+--fields 16000 --input oot-board.jsonl`.
+
 **n64-rust carries:** sp.py's sync by `next_issue` (once its RSP has the pipeline), pi.py's
 `_dma_block_cycles`, savestate version 2 with `convert_v1`, `--pif-boot` for 6105/7105.
 
