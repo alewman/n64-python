@@ -164,6 +164,11 @@ first 8 screen pixels after H_START black (DOC's "several", ares's 8: fixed in v
 the boot's extra 52-95 fields were ares counting frames while the VI is off (explained);
 the board's dark transitions between Mario Kart 64's screens run 6-9 fields shorter than
 ares's (recorded, no judge) ([docs/status.md](docs/status.md), "Cartridges into play").
+Ocarina of Time's crash was its boot check of the 6105 IPL3's RSP registers, a timing check
+of the PI's 1 MiB DMA against an RSP poll loop: the board now boots 6105/7105 cartridges
+through the PIF boot, steps the RSP by rsp-python's pipeline, and charges the PI's DMA per
+page and buffer, and the check passes ([docs/status.md](docs/status.md), "Ocarina of Time's
+boot check").
 
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).

@@ -32,7 +32,13 @@ Registers (DOC; mirrored every 0x20 bytes over 0x04100000-0x041FFFFF):
   (HYPOTHESIS, as the MI's and the SP's pairs; nemu64-test lists it as untested).
 - DPC_CLOCK (0x10): 24 bits at the RCP clock from power on, only CLR_CLOCK resets it,
   FREEZE does not stop it (DOC); writes do nothing (TEST ROM: "RDP Clock should be
-  write-only", rsp_timing/mod.rs).
+  write-only", rsp_timing/mod.rs). It counts whether the RDP works or not, read the same by
+  the CPU and the RSP (TEST ROM: rsp_timing "Clock CPU vs RDP", 4/3 of Count with the RDP
+  frozen and given no commands, and "RSP Timing: SLL", the RSP's two MFC0s of c12 ten
+  cycles apart around ten instructions, the RDP idle; OBSERVED: ares v148 gives Ocarina of
+  Time's boot microcode a free-running c12, 2,982 reads, RDP idle and busy alike). The
+  hypothesis that it counts only while the RDP works (docs/status.md, 2026-12-13 second
+  sitting) is overruled; Ocarina of Time's crash was the 6105 boot check (decisions.md).
 - DPC_BUFBUSY (0x14, n64brew's CMD_BUSY counter), DPC_PIPEBUSY (0x18), DPC_TMEM (0x1C):
   24-bit counters (DOC) of the cycles the command FIFO is busy, PIPE_BUSY is set, TMEM is
   loading; here fed by timing.py's table (HYPOTHESIS).

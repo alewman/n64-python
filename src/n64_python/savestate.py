@@ -60,7 +60,9 @@ from .sp import BoardRSP, SPInterface
 from .vi import VI
 
 MAGIC = b"N64STATE"
-VERSION = 1  # the only version this reader accepts (decisions.md, R3: no migration yet)
+#: The version this writer writes and this reader reads (decisions.md, R3). Version 1 (to
+#: 2026-12-13) is read through ``convert_v1``, an explicit converter, never a lenient reader.
+VERSION = 2
 
 
 class SaveStateError(ValueError):
@@ -627,6 +629,14 @@ RSP_RECORD = Record(
         ("pc", U16),
         ("delay_target", I32),
         ("instructions", U64),
+        # version 2: the pipeline's time (rsp-python rung 6, its pipeline.py)
+        ("cycle", U64),
+        ("_gpr_ready", Array(U64, 32)),
+        ("_vr_ready", Array(U64, 32)),
+        ("_load_at", I64),
+        ("_bubble_at", U64),
+        ("_pair_next", BOOL),
+        ("_no_pair", BOOL),
     ),
     {
         "dmem": wiring("the SP's DMEM (saved in chunk SP)"),
@@ -635,6 +645,8 @@ RSP_RECORD = Record(
         "cop0_write": wiring(),
         "on_break": wiring(),
         "_handlers": derived("the handler cache, keyed by instruction word"),
+        "_infos": derived("the pipeline's per-word cache (rsp-python pipeline.op_info)"),
+        "_plan": derived("the next instruction's issue cycle: None, next_issue recomputes it"),
         "collision": Transient(None, "set only while the board steps one RSP instruction"),
     },
 )
@@ -1025,6 +1037,41 @@ def save(machine: N64) -> bytes:
 # -- the reader ---------------------------------------------------------------------------------
 
 
+#: Version 2's additions to chunk ``RSP `` (the end of RSP_RECORD), for a pipeline at rest:
+#: every register ready, no load, bubble or pair pending (HYPOTHESIS for a version-1 state
+#: saved mid-stall: at most a few RSP cycles apart from what version 2 would have saved).
+V2_RSP_PIPELINE_AT_REST = (
+    struct.pack(">Q", 0) + struct.pack(">64Q", *([0] * 64)) + struct.pack(">q", -8)
+    + struct.pack(">Q", 0) + b"\0\0"
+)  # fmt: skip
+
+
+def convert_v1(data: bytes) -> bytes:
+    """A version-1 state as version 2 (the one change: the RSP's pipeline fields appended
+    to chunk ``RSP ``, at rest). The CRC is checked first and made anew."""
+    data = bytes(data)
+    if data[:8] != MAGIC or struct.unpack(">H", data[8:10])[0] != 1:
+        raise SaveStateError("convert_v1: not a version-1 N64STATE file")
+    out = [MAGIC, struct.pack(">H", VERSION)]
+    pos = 10
+    while True:
+        if pos + 8 > len(data):
+            raise SaveStateError("convert_v1: the file ends inside a chunk header")
+        tag = data[pos : pos + 4]
+        (length,) = struct.unpack(">I", data[pos + 4 : pos + 8])
+        if tag == b"END ":
+            if struct.unpack(">I", data[pos + 8 : pos + 12])[0] != zlib.crc32(data[:pos]):
+                raise SaveStateError("convert_v1: END: CRC-32 differs (a damaged file)")
+            break
+        payload = data[pos + 8 : pos + 8 + length]
+        if tag == b"RSP ":
+            payload += V2_RSP_PIPELINE_AT_REST
+        out += [tag, struct.pack(">I", len(payload)), payload]
+        pos += 8 + length
+    body = b"".join(out)
+    return body + b"END " + struct.pack(">II", 4, zlib.crc32(body))
+
+
 def parse(data: bytes) -> dict:
     """Every chunk decoded and checked, before anything is loaded: {tag: values}."""
     data = bytes(data)
@@ -1033,6 +1080,9 @@ def parse(data: bytes) -> dict:
     if len(data) < 10:
         raise SaveStateError("header ends early")
     (version,) = struct.unpack(">H", data[8:10])
+    if version == 1:
+        data = convert_v1(data)
+        version = VERSION
     if version != VERSION:
         raise SaveStateError(f"version {version}: this reader reads version {VERSION} only")
     pos = 10
@@ -1223,6 +1273,7 @@ def load(machine: N64, data: bytes) -> None:
     # derived state (each named in its part's census)
     machine.board.rdram.remap()
     machine.board.rdp.core._snap = None
+    machine.board.sp.rsp._plan = None
     machine.frozen = None
 
 
@@ -1361,7 +1412,7 @@ def _doc(kind) -> str:
 
 __all__ = [
     "CENSUS", "CHUNKS", "MAGIC", "VERSION", "SaveStateError", "census_markdown",
-    "census_problems", "load", "parse", "restore", "save",
+    "census_problems", "convert_v1", "load", "parse", "restore", "save",
 ]  # fmt: skip
 
 assert MIB == 1 << 20

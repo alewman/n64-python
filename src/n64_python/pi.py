@@ -43,12 +43,16 @@ bookkeeping was chosen among readings of the wiki's text until all 64 x 383 case
 here the same block arithmetic without the first-block quirks, writing halfwords to the
 device: HYPOTHESIS.
 
-**Timing**: a DMA occupies the bus for, per block, LAT+1 cycles from the address to the
-first strobe and (PWD+1) + (RLS+1) cycles per halfword (DOC, the register definitions in
-RCP cycles), plus a fixed cost per block and per transfer for the RDRAM side and the
-bookkeeping: FITTED to the dumps' tick ranges (``BLOCK_OVERHEAD``, ``START_OVERHEAD``;
-validation/pi_dma_dumps.py --timing reports the fit). Direct I/O costs the same as a
-two-halfword block without the RDRAM side: HYPOTHESIS (U3). Writes are posted: the CPU is
+**Timing** (2026-12-13, third sitting): a DMA occupies the bus for an address phase per PI
+page it enters, 14 + LAT + 1 cycles (DOC: the address is put on the bus once a page of
+2^(PGS+2) bytes; ALE_L is high for at least 14 cycles each time; LAT + 1 to the first
+strobe), (PWD+1) + (RLS+1) cycles per halfword (DOC, the register definitions in RCP
+cycles), a write-back per buffer block and a fixed cost per transfer: FITTED to the dumps'
+tick ranges and to Ocarina of Time's boot check (``ADDRESS_SETUP``, ``BLOCK_WRITEBACK``,
+``START_OVERHEAD``; validation/pi_dma_dumps.py --timing reports the fit; decisions.md "The
+6105 boot check and the PI's DMA time"). Until then the address phase was charged per
+128-byte block without the 14: within the dumps' tolerance, but 1.1 % slow over the IPL3's
+1 MiB. Direct I/O costs LAT+1 and its two halfwords' strobes: HYPOTHESIS (U3). Writes are posted: the CPU is
 free at once, IO busy stays set until the bus cycles end; a write while one is pending is
 dropped; a read while one is pending returns the value being written (DOC).
 """
@@ -68,15 +72,30 @@ STATUS_DMA_BUSY, STATUS_IO_BUSY, STATUS_ERROR, STATUS_INTERRUPT = 1, 2, 4, 8
 #: MasterClock 62.5 MHz, the VR4300 at 93.75 MHz (DOC: Clock Timing): 3 half-PClocks.
 HALF_PCLOCKS_PER_RCP = 3
 
-#: FITTED to n64_pi_dma_test's tick ranges with the default domain-1 timing (LAT 0x40,
-#: PWD 0x12, PGS 7, RLS 3), the only timing the dumps hold: RCP cycles per block beyond the
-#: strobes, and per transfer. A grid over 0-158 (start) x 0-78 (block) cycles put 24,509
-#: of the 24,512 cases inside the ROM's own tolerance at 50 and 0 (validation/
-#: pi_dma_dumps.py --timing). The start cost includes the test's own measuring code (its
-#: register writes and polling between the two Count reads), which the board cannot
-#: separate from the PI: so it is a fit of what the ROM sees, not of the PI alone.
+#: Direct I/O's cost beyond its strobes (U3: HYPOTHESIS, unchanged since M1).
 BLOCK_OVERHEAD = 0
-START_OVERHEAD = 50
+#: A DMA's time (2026-12-13, decisions.md "The 6105 boot check and the PI's DMA time"), in
+#: RCP cycles: for every PI page the transfer enters (2^(PGS+2) bytes; the address is put on
+#: the bus once a page: DOC, "PGS"), ADDRESS_SETUP + LAT + 1 (DOC: ALE_L is high for at
+#: least 14 cycles each time an address is loaded, then LAT + 1 to the first strobe); for
+#: every halfword (PWD + 1) + (RLS + 1) (DOC); for every block of the 128-byte buffer,
+#: BLOCK_WRITEBACK, the buffer's write to RDRAM while the PI bus waits (DOC: "first fills
+#: the internal buffer ... and then write backs"); and START_OVERHEAD once.
+#: BLOCK_WRITEBACK and START_OVERHEAD are FITTED: n64_pi_dma_test's 24,512 tick ranges
+#: (MEASURED by their author) accept 20-38 (each with its best start cost: 24,512 / 24,512
+#: inside the ROM's tolerance; least squares favours 38, rms 22.7 against 25.5 at 28, the
+#: ranges themselves 25.6 wide); Ocarina of Time's boot check (decisions.md: its RSP counts
+#: a poll loop through the IPL3's 1 MiB DMA, and the game accepts 0x4C000-0x4FFFF left of
+#: 0x1FFFFF, which every console meets) needs 20.2-34.2 with the RSP's DOC pipeline; 28
+#: sits near that window's centre and is the value ares v148 charges per buffer (OBSERVED).
+#: The start cost includes the test's own measuring code (its register writes and polling
+#: between the two Count reads), which the board cannot separate from the PI: so it is a
+#: fit of what the ROM sees, not of the PI alone. Re-addressing after each write-back
+#: (the old reading: LAT + 1 a block) is not needed by the dumps and would put the boot
+#: check outside its window: HYPOTHESIS that the bus keeps its page across write-backs.
+ADDRESS_SETUP = 14
+BLOCK_WRITEBACK = 28
+START_OVERHEAD = 33
 
 BUFFER = 128
 RDRAM_PAGE = 0x800
@@ -130,8 +149,21 @@ class PI:
         return lat & 0xFF, pwd & 0xFF, pgs & 0xF, rls & 3
 
     def _block_cycles(self, address: int, halfwords: int) -> int:
+        """Direct I/O's bus time: an address and ``halfwords`` strobes."""
         lat, pwd, _pgs, rls = self._timing(address)
         return (lat + 1) + halfwords * ((pwd + 1) + (rls + 1)) + BLOCK_OVERHEAD
+
+    def _dma_block_cycles(self, address: int, length: int, page: int) -> tuple[int, int]:
+        """A DMA block's time (the constants' notes): its ``length`` (even) bytes of strobes
+        from PI ``address``, the write-back, and an address phase for each PI page it
+        enters; ``page`` is the page the bus is on (-1 at the start). Returns the cycles and
+        the page the bus is on after it."""
+        lat, pwd, pgs, rls = self._timing(address)
+        shift = pgs + 2
+        first, last = address >> shift, (address + length - 1) >> shift
+        pages = last - first + (first != page)
+        cycles = pages * (ADDRESS_SETUP + lat + 1) + (length >> 1) * ((pwd + 1) + (rls + 1))
+        return cycles + BLOCK_WRITEBACK, last
 
     # -- status and completion -----------------------------------------------------------
 
@@ -209,6 +241,7 @@ class PI:
         first = True
         blocks = 0
         cycles = START_OVERHEAD
+        page = -1
         remaining = length
         while remaining > 0:
             size = min(remaining, BUFFER - p, RDRAM_PAGE - (dram & (RDRAM_PAGE - 1)))
@@ -223,7 +256,8 @@ class PI:
                 self._deposit(start, data[: max(0, count)])
             else:
                 self._deposit(dram, data[:fetch])
-            cycles += self._block_cycles(cart, fetch // 2)
+            block, page = self._dma_block_cycles(cart, fetch, page)
+            cycles += block
             cart = (cart + fetch) & 0xFFFFFFFF
             dram = (base + size + 7) & ~7 & 0xFFFFFF  # counted from the aligned base too
             remaining -= size
@@ -242,6 +276,7 @@ class PI:
             return
         dram, cart = self.regs[DRAM_ADDR], self.regs[CART_ADDR]
         cycles = START_OVERHEAD
+        page = -1
         remaining = length
         while remaining > 0:
             size = min(remaining, BUFFER, RDRAM_PAGE - (dram & (RDRAM_PAGE - 1)))
@@ -249,7 +284,8 @@ class PI:
             data = self.rdram.dump(dram, fetch)
             for n in range(0, fetch, 2):
                 self.bus_write16(cart + n, (data[n] << 8) | data[n + 1])
-            cycles += self._block_cycles(cart, fetch // 2)
+            block, page = self._dma_block_cycles(cart, fetch, page)  # as cart to RDRAM (U4)
+            cycles += block
             cart = (cart + fetch) & 0xFFFFFFFF
             dram = (dram + size + 7) & ~7 & 0xFFFFFF
             remaining -= size

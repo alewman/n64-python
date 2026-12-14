@@ -69,8 +69,11 @@ RTC, which may also sit on a channel alone), paks 0x01 Controller Pak, 0x02 Rumb
 
 ## What a reader refuses, what a writer refuses
 
-A reader refuses: a wrong magic; any version but 1 (no migration yet: a later version adds
-an explicit converter, never a lenient reader); an unknown, missing, repeated or misplaced
+A reader refuses: a wrong magic; any version but 2, apart from version 1, which the explicit
+converter `convert_v1` brings to 2 first (2026-12-13: version 2 adds the RSP pipeline's
+fields to the `RSP ` chunk, `cycle` to `_no_pair`; a version 1 state, written between
+instructions, gets them at rest: cycle 0, every register ready, no load, no bubble, no pair;
+never a lenient reader); an unknown, missing, repeated or misplaced
 chunk; a payload not consumed to its last byte, or one that ends early; a bad CRC-32 or bytes
 after `END `; an unknown device kind; a machine row that differs from the console's; a
 cartridge whose CRC-32 or size differs; a console wired differently (another device kind on
@@ -297,6 +300,13 @@ both tiers' lockstep reading states. The manifest's instruction counts are the b
 | 10 | `pc` | u16 |
 | 11 | `delay_target` | i32 |
 | 12 | `instructions` | u64 |
+| 13 | `cycle` | u64 |
+| 14 | `_gpr_ready` | u64[32] |
+| 15 | `_vr_ready` | u64[32] |
+| 16 | `_load_at` | i64 |
+| 17 | `_bubble_at` | u64 |
+| 18 | `_pair_next` | bool |
+| 19 | `_no_pair` | bool |
 
 **`SI  `** (SI)
 
@@ -612,6 +622,8 @@ both tiers' lockstep reading states. The manifest's instruction counts are the b
 - BoardRSP.`cop0_write`: wiring, a link the board wires
 - BoardRSP.`on_break`: wiring, a link the board wires
 - BoardRSP.`_handlers`: derived, the handler cache, keyed by instruction word
+- BoardRSP.`_infos`: derived, the pipeline's per-word cache (rsp-python pipeline.op_info)
+- BoardRSP.`_plan`: derived, the next instruction's issue cycle: None, next_issue recomputes it
 - BoardRSP.`collision`: transient, set only while the board steps one RSP instruction
 - SI.`pif`: part, the PIF, chunk PIF
 - SI.`rdram`: wiring, a link the board wires

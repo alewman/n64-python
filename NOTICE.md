@@ -11,6 +11,12 @@ commit 6e67c8b): the rule its normal-mode writes apply to RDRAM's 9th bits (U18,
 `src/n64_python/pif.py` and `cic.py` (R4) record facts observed in ares's PIF
 (`ares/n64/pif/hle.cpp`, the same commit): the command byte 0 at power-on, the checksum's
 nibbles descrambled four times; nothing transcribed.
+`src/n64_python/pi.py` (2026-12-13) records one value read in ares's PI (`ares/n64/pi/dma.cpp`,
+v148 `0aafd85`): 28 RCP cycles per 128-byte buffer of a DMA, taken as one witness among the
+fit's (decisions.md, "The 6105 boot check and the PI's DMA time"); nothing transcribed.
+ares's RDP and RSP sources (`ares/n64/rdp/io.cpp`, `rdp.cpp`; `ares/n64/rsp/rsp.hpp`) were
+read for facts the same day (DPC_CLOCK free-running; a taken branch's bubble and a one-cycle
+store-after-load stall), recorded in rsp-python's decisions as OBSERVED.
 
     Copyright (c) 2004-2025 ares team, Near et al
 

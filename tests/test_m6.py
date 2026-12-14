@@ -112,3 +112,59 @@ def test_pi_dma_interrupt_raised_on_time_without_a_pi_access():
     assert not m.board.mi.interrupt & 0x10
     m.run(20_000)
     assert m.board.mi.interrupt & 0x10
+
+
+def _pi_with_domain1(pgs: int = 7):
+    """A PI with a cartridge of zeros and domain 1 at LAT 0x40, PWD 0x12, PGS ``pgs``, RLS 3
+    (Ocarina of Time's header timing, the default)."""
+    from n64_python.mi import MI
+    from n64_python.pi import PI
+    from n64_python.rdram import Rdram
+
+    class Zeros:
+        def read16(self, address):
+            return 0 if 0x10000000 <= address < 0x12000000 else None
+
+        def write16(self, address, value):
+            return False
+
+    pi = PI(Rdram().initialised(), MI())
+    pi.devices.append(Zeros())
+    for offset, value in ((0x14, 0x40), (0x18, 0x12), (0x1C, pgs), (0x20, 3)):
+        pi.write(offset, value, 0)
+    return pi
+
+
+def _dma_cycles(pi, cart: int, length: int) -> int:
+    pi.write(0x00, 0x100000, 0)
+    pi.write(0x04, cart, 0)
+    pi.write(0x0C, length - 1, 0)
+    cycles = pi.dma_until // 3  # board time to RCP cycles
+    pi.update(pi.dma_until)
+    pi.write(0x10, 2, pi.dma_until)
+    pi.dma_until = 0
+    return cycles
+
+
+def test_pi_dma_time_of_the_6105_ipl3_megabyte():
+    """pi.py's DMA time (decisions.md, "The 6105 boot check and the PI's DMA time"): 1 MiB
+    from a page boundary is 2,048 pages of (14 + LAT + 1), 524,288 halfwords of (PWD + 1) +
+    (RLS + 1) (DOC), 8,192 buffers of 28 and 33 once (FITTED): 12,449,825 RCP cycles.
+    Ocarina of Time's check of its RSP poll count during this DMA (7 cycles a poll with the
+    RSP's DOC pipeline) accepts 12.39-12.50 million; the old reading (LAT + 1 a 128-byte
+    block, no write-back) gave 12,591,154 and failed it."""
+    pi = _pi_with_domain1()
+    assert _dma_cycles(pi, 0x10001000, 1 << 20) == 2048 * 79 + 524288 * 23 + 8192 * 28 + 33
+    assert 7 * 1_769_473 <= _dma_cycles(pi, 0x10001000, 1 << 20) <= 7 * 1_785_856
+
+
+def test_pi_dma_pays_an_address_phase_per_page_entered():
+    """DOC: the address goes on the bus once a page (2^(PGS+2) bytes); 16 bytes from 8
+    before a 512-byte page boundary make two bursts. Within one page, a second block (the
+    buffer's 128 bytes) pays no new address."""
+    pi = _pi_with_domain1()
+    one_page = _dma_cycles(pi, 0x10001000, 16)
+    two_pages = _dma_cycles(pi, 0x100011F8, 16)
+    assert two_pages - one_page == 14 + 0x40 + 1
+    two_blocks = _dma_cycles(pi, 0x10001000, 256)
+    assert two_blocks == 33 + 79 + 128 * 23 + 2 * 28

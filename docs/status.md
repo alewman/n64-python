@@ -1165,6 +1165,56 @@ field 1,244 or 1,658, wrap `sp._dma` and log a DMEM-to-RDRAM DMA started at RSP 
 
 No board behaviour changed for this; n64-rust has nothing new to carry from it.
 
+**Cause found (third sitting, next section): not DPC_CLOCK.** The DMA is the boot
+microcode's failure path; it runs only when the game's check of the IPL3's RSP registers
+fails, and in ares it never runs.
+
+## Ocarina of Time's boot check: the RSP's pipeline and the PI's DMA time (2026-12-13, third sitting)
+
+The boot microcode checks r4, r5, r6 and r11 as the 6105 IPL3's RSP program leaves them and
+sets SIG7 if they pass; the c12 DMA runs only with SIG7 clear (decisions.md, "The 6105 boot
+check and the PI's DMA time"). ares v148, traced (a patched copy in scratch, registers and
+COP0 traffic only): SIG7 set at all 2,982 reads of c12, the RDP idle and busy; c12
+free-running (DPC_CLOCK unchanged here: rdp/interface.py). Three things were wrong on the
+board, each found by tracing the RSP's COP0 traffic beside ares's:
+
+1. The functional boot leaves IMEM zero, so the IPL3's RSP program ran NOPs: every register
+   0. 6105/7105 cartridges now boot with the PIF boot (`run_cart.py --pif-boot`; boot.py).
+2. With the PIF boot r5 ran out (0xFFFFFFFF, 2,097,154 polls): the RSP ran one instruction a
+   cycle (4 a poll, ares 7). rsp-python rung 6's first part (the DOC's pipeline: latencies,
+   the taken branch's bubble, dual issue) gives 7, and the board steps by it (sp.py).
+3. The PI's 1 MiB DMA took 1.1 % too long for the window even at 7 a poll: the address phase
+   was charged per 128-byte block. Now per PI page with ALE's 14 cycles, plus a write-back
+   per buffer (FITTED 28) (pi.py); the dumps still 24,512 / 24,512 within tolerance.
+
+With the three, the board's r5 is 0x4DC6A (ares 0x4DC87), r6 0x25290004, and the boot code
+sets SIG7 from field 22. Save states go to version 2 (the RSP's pipeline fields; version 1
+converted on load: savestate.md). The hardware tests that would settle the FITTED parts
+are in decisions.md (a console's 1 MiB PI DMA time; an RSP MFC0 poll loop timed by c12).
+
+The PIF boot gate (run_pif_boot.py) now sees the 6105 IPL3's RSP program finish: its last
+SP DMA writes 24 rows of 8 bytes from IMEM 0x120 to RDRAM 0x2FB1F0 (the same SP register
+writes at the same RSP PCs as ares, OBSERVED), which the functional boot cannot make; the
+case's `rdram@entry` is classified for Ocarina of Time alone (`CASE_CLASSIFIED`).
+
+| Check | Command | Result |
+| --- | --- | --- |
+| unit tests | `pytest` on CPython and PyPy | **236 / 236** each (2 new: the 1 MiB DMA's time in the window, the page and buffer costs; the one-instruction-a-cycle test now the pipeline's) |
+| seeded faults | `scripts/seeded_faults.py --python .venv-pypy/bin/python` (EMU_TOOLS_GPL set) | **80 / 80** (4 new: 77-80; two older sp.py faults moved to the new sync's lines) |
+| save-state faults | `--savestate` | **21 / 21** (2 new: the census's `_load_at`, the v1 converter) |
+| PIF boot faults | `--pif` (MAME_ROMPATH, NO_INTRO_DIR set) | **21 / 21** (the clean tree passes the gate with the new classification) |
+| PI DMA dumps | `validation/pi_dma_dumps.py --timing` | data 24,512 / 24,512; timing within tolerance **24,512 / 24,512** (was 24,509) |
+| PIF boot gate | `run_pif_boot.py --jobs 1` | **8 / 8 PASS** (OoT with the classification above) |
+| krom VI/Input | `run_krom_vi.py --jobs 1` | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 (unchanged) |
+| krom RSP | `run_krom_rsp.py --jobs 1` | **48 / 55, 7 classified** (unchanged) |
+| Dillon's n64-tests | `run_dillon.py --jobs 1` | **26 / 26** (unchanged) |
+| nemu64-test `timing` build | `run_nemu64.py --build timing` | **26 / 26**, "Failed 0 of 1604" (rsp_timing 4 / 4: unchanged) |
+| libdragon | `run_libdragon.py --case testrom_emu,mimi,n64_controller_test --jobs 1`, judged `--ares --judge-only` on the second sitting's ares pictures | testrom_emu **101 / 107, 5 skipped**; mimi **8 / 8, 7 pixel-identical**; n64_controller_test **7 / 7** (all unchanged) |
+| rsp-python | its gate at 3feb211 | pytest 673 (CPython, PyPy); seeded faults **51 / 51**; rsp-ruination 0 unexplained |
+
+**n64-rust carries:** sp.py's sync by `next_issue` (once its RSP has the pipeline), pi.py's
+`_dma_block_cycles`, savestate version 2 with `convert_v1`, `--pif-boot` for 6105/7105.
+
 ## Environment
 
 ```sh

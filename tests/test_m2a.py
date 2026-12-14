@@ -346,17 +346,24 @@ def test_dma_from_beyond_rdram_reads_zeros():
 # -- the RSP in the board's timeline --------------------------------------------------------
 
 
-def test_the_rsp_runs_one_instruction_per_rcp_cycle():
-    """HYPOTHESIS (sp.py): one instruction per RCP cycle, 3 half-PClocks; started at the
-    time of the CLR_HALT write."""
+def test_the_rsp_runs_by_its_pipelines_cycles():
+    """sp.py: the RSP issues at the cycles rsp-python's pipeline gives (DOC), 3 half-PClocks
+    an RCP cycle, started at the time of the CLR_HALT write: straight-line code one
+    instruction a cycle; a loop of three with a taken jump four cycles (the branch's
+    bubble)."""
+    r = Rig()
+    r.load(0, [f"addiu $a{n % 4}, $a{n % 4}, 1" for n in range(40)])
+    r.start(0)
+    r.advance(30 * RSP_CYCLE + 2)
+    assert r.sp.rsp.instructions == 30
     r = Rig()
     r.load(0, ["addiu $a0, $a0, 1", "j 0x0", "sll $zero, $zero, 0"])
     r.start(0)
     r.advance(30 * RSP_CYCLE + 2)
-    assert r.sp.rsp.instructions == 30
+    assert r.sp.rsp.instructions == 23  # 7 loops of 4 cycles, then 2
     r.status(SET_HALT)
     r.advance(30 * RSP_CYCLE)
-    assert r.sp.rsp.instructions == 30
+    assert r.sp.rsp.instructions == 23
 
 
 def test_cpu_and_rsp_run_in_parallel():

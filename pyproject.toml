@@ -26,8 +26,9 @@ dev = ["pytest>=8", "ruff==0.16.8"]
 vr4300-python = "0a0711073724e5721c0b8a1aab54e84ed03df4ee"
 # The RSP core (M2d: its rungs 4-5, the whole vector unit: adds, compares, clips, merge,
 # logic, VMOV, the reciprocal unit; on rung 3's multiplies and rung 2's moves, loads and
-# stores, with the fetch through _fetch for the board's collision rule).
-rsp-python = "8c574c033a56a9948d306d1c3af3480334710287"
+# stores, with the fetch through _fetch for the board's collision rule; 2026-12-13 rung 6's
+# first part, the pipeline's cycles, which sp.py steps by).
+rsp-python = "3feb2119de55e5b2c8afd7f4f7d0fb8d5839c021"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/n64_python"]

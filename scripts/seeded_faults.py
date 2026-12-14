@@ -16,7 +16,9 @@ tests/test_m4a.py), 25-34 M4b's (rdp/: 1- and 2-cycle mode, rewritten clean-room
 43-47 M5's (pif.py, joybus.py, saves.py: tests/test_m5.py), 48-53 M4c's (rdp/: COPY and
 FILL triangles, chroma key, the RDP's time: tests/test_m4c.py), 71-72 the VI's blank after
 H_START (2026-12-13: tests/test_m3.py), 73-76 the gamma curve's 14 bits and its dither
-(2026-12-13, second sitting: tests/test_m3.py); the
+(2026-12-13, second sitting: tests/test_m3.py), 77-80 the PI's DMA time by pages and
+buffers and the RSP stepped by its pipeline's cycles (2026-12-13, third sitting:
+tests/test_m6.py, tests/test_m2a.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 
@@ -91,8 +93,8 @@ FAULTS = [
     (
         "the RSP never runs (sync does nothing)",
         "sp.py",
-        "        while t + RSP_CYCLE <= now:",
-        "        while t + RSP_CYCLE <= now and False:",
+        "            if nxt > now:\n",
+        "            if True:\n",
     ),
     (
         "SP DMA skips after the last row too",
@@ -146,8 +148,8 @@ FAULTS = [
     (
         "collision met one RSP instruction late",
         "sp.py",
-        "                if t <= c[0] < t + RSP_CYCLE:",
-        "                if t - RSP_CYCLE <= c[0] < t:",
+        "                if nxt - RSP_CYCLE <= c[0] < nxt:",
+        "                if nxt - 2 * RSP_CYCLE <= c[0] < nxt - RSP_CYCLE:",
     ),
     (
         "the RSP's memory accesses bypass the board (the plain core)",
@@ -519,6 +521,32 @@ FAULTS = [
         "                    r |= noise >> 25\n",
         "                    r |= noise >> 30\n",
     ),
+    # 77-80 (2026-12-13, third sitting): the PI's DMA time and the RSP by its pipeline's
+    # cycles (decisions.md "The 6105 boot check and the PI's DMA time")
+    (
+        "PI DMA: an address phase for every block, not every page",
+        "pi.py",
+        "        pages = last - first + (first != page)\n",
+        "        pages = last - first + 1\n",
+    ),
+    (
+        "PI DMA: no write-back time per buffer",
+        "pi.py",
+        "        return cycles + BLOCK_WRITEBACK, last\n",
+        "        return cycles, last\n",
+    ),
+    (
+        "PI DMA: the address phase without ALE's 14 cycles",
+        "pi.py",
+        "        cycles = pages * (ADDRESS_SETUP + lat + 1)",
+        "        cycles = pages * (lat + 1)",
+    ),
+    (
+        "the board steps the RSP one instruction a cycle, ignoring its pipeline",
+        "sp.py",
+        "            nxt = t + (rsp.next_issue() - rsp.cycle) * RSP_CYCLE\n",
+        "            nxt = t + RSP_CYCLE\n",
+    ),
 ]
 
 #: R3's faults (savestate.py), run with ``--savestate`` through their own gate
@@ -670,6 +698,18 @@ SAVESTATE_FAULTS = [
         "savestate.py",
         '        ("pc", U16),\n',
         '        ("pc", U8),\n',
+    ),
+    (
+        "census (version 2): the RSP pipeline's last load left out",
+        "savestate.py",
+        '        ("_load_at", I64),\n',
+        "",
+    ),
+    (
+        "converter: version 1's RSP chunk not given the pipeline's fields",
+        "savestate.py",
+        "            payload += V2_RSP_PIPELINE_AT_REST\n",
+        "            payload += b''\n",
     ),
 ]
 

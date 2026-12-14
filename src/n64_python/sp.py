@@ -47,10 +47,13 @@ TEST ROM, capture unverified, docs/validation.md).
   DOC and not modelled yet). DMA past the installed RDRAM reads zeros and drops writes
   (rdram.py; DOC: nemu64-test's README on its IPL3).
 - **The RSP in the timeline** (the order of record): the RSP runs at the RCP's clock,
-  62.5 MHz (DOC), one instruction a cycle until rsp-python's rung 6 adds the pipeline
-  (HYPOTHESIS). Board time is the VR4300's half-PClocks; one RCP cycle is 3 of them (DOC:
-  PClock 93.75 MHz = 1.5 x 62.5 MHz). ``sync(now)`` runs every RSP instruction that
-  completes by ``now``; the machine calls it after every CPU instruction, and the bus before
+  62.5 MHz (DOC), each instruction at the cycle rsp-python's pipeline gives it (since
+  2026-12-13, its rung 6's first part: latencies, the branch bubble, the store-after-load
+  stall, dual issue: DOC, its decisions P28-P33; until then one instruction a cycle,
+  HYPOTHESIS, which Ocarina of Time's boot check overruled: decisions.md "The 6105 boot
+  check and the PI's DMA time"). Board time is the VR4300's half-PClocks; one RCP cycle is 3
+  of them (DOC: PClock 93.75 MHz = 1.5 x 62.5 MHz). ``sync(now)`` runs every RSP instruction
+  that issues by ``now``; the machine calls it after every CPU instruction, and the bus before
   every CPU access to RCP space (SP memory and registers, MI, DP...), so the CPU sees the
   RSP's effects in time order. A CPU access to RDRAM is not a sync point: the RSP's DMA
   into RDRAM is seen at most one CPU instruction late (HYPOTHESIS that nothing depends on
@@ -85,8 +88,8 @@ DMEM, IMEM = 0, 1
 STATUS_HALTED, STATUS_BROKE, STATUS_DMA_BUSY, STATUS_DMA_FULL = 1, 2, 4, 8
 STATUS_IO_BUSY, STATUS_SSTEP, STATUS_INTBREAK = 16, 32, 64
 
-#: Half-PClocks per RSP instruction: one RCP cycle (DOC), one instruction a cycle until
-#: rsp-python's rung 6 (HYPOTHESIS).
+#: Half-PClocks per RCP cycle (DOC), the unit of the RSP's pipeline cycles (rsp-python
+#: ``RSP.cycle``, ``next_issue``).
 RSP_CYCLE = 3
 
 
@@ -163,13 +166,18 @@ class SPInterface:
             return
         rsp = self.rsp
         t = self.time
-        while t + RSP_CYCLE <= now:
+        while True:
+            # the next instruction's cycle (rsp-python rung 6: 0 more as a pair's second,
+            # 1 more, or more after a stall), RSP_CYCLE half-PClocks each
+            nxt = t + (rsp.next_issue() - rsp.cycle) * RSP_CYCLE
+            if nxt > now:
+                break
             c = self.cpu_access
             if c is not None:  # the collision rule (module notes): in this cycle or never
                 self.cpu_access = None
-                if t <= c[0] < t + RSP_CYCLE:
+                if nxt - RSP_CYCLE <= c[0] < nxt:
                     rsp.collision = c
-            t += RSP_CYCLE
+            t = nxt
             self.time = t
             rsp.step()
             rsp.collision = None

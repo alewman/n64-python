@@ -25,6 +25,11 @@ starts, so a script is written per emulator (the same presses, each at its own f
 docs/controllers-saves.md); it starts filled with 0xFF, as ares's detector fills a new
 game's (HYPOTHESIS: a new cartridge's contents).
 
+``--pif-boot`` boots through the player's PIF boot ROM (``N64.pif_boot``; ``N64_PIF_ROM``,
+``N64_PIF_DIR`` or ``MAME_ROMPATH``'s set, run, never read) instead of the functional boot:
+6105/7105 cartridges need it (boot.py: their IPL3 runs the RSP on what IPL2 leaves in IMEM,
+and Ocarina of Time checks the result).
+
 ``--state-at F,F`` writes a save state (savestate.py) at those fields, and ``--from-state
 FILE`` continues from one (the console, its save chips and its controller as the state
 holds them; ``--save`` is ignored), so a later scene is reached without the boot again;
@@ -119,6 +124,9 @@ def main() -> int:
     parser.add_argument("--state-at", default="",
                         help="fields at which to write DIR/state-NNNNN.n64state (savestate.py)")
     parser.add_argument("--from-state", type=Path, help="continue from a save state instead")
+    parser.add_argument("--pif-boot", action="store_true",
+                        help="boot through the player's PIF boot ROM (N64.pif_boot; found as"
+                             " pif_rom.find_pif_rom finds it), not the functional boot")  # fmt: skip
     args = parser.parse_args()
     from n64_python import savestate
 
@@ -134,7 +142,12 @@ def main() -> int:
             raise SystemExit("--from-state: no controller in port 1")
     else:
         machine = N64()
-        machine.boot(Cartridge(rom))
+        if args.pif_boot:
+            from n64_python.pif_rom import find_pif_rom
+
+            machine.pif_boot(Cartridge(rom), find_pif_rom(machine.row.region)[0])  # run only
+        else:
+            machine.boot(Cartridge(rom))
         fit_save(machine, args.save)
         pad = Controller()
         machine.plug(0, pad)

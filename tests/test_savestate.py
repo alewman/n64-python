@@ -259,7 +259,23 @@ def test_the_file_reads_back_as_written(saved):
 def test_refuses_another_magic_or_version(saved):
     _, data = saved
     refused(b"N64STATF" + data[8:], "not an N64STATE")
-    refused(build(chunks(data), version=2), "version 2")
+    refused(build(chunks(data), version=3), "version 3")
+    refused(build(chunks(data), version=0), "version 0")
+
+
+def test_a_version_1_state_converts(saved):
+    """Version 1 (to 2026-12-13) lacks the RSP's pipeline fields: ``convert_v1`` appends
+    them at rest; the converted state loads, and the RSP's registers are the state's."""
+    machine, data = saved
+    parts = chunks(data)
+    tail = len(ss.V2_RSP_PIPELINE_AT_REST)
+    v1 = build([(t, p[:-tail] if t == b"RSP " else p) for t, p in parts], version=1)
+    converted = ss.convert_v1(v1)
+    again = ss.restore(converted, machine.cartridge)
+    rsp, rsp2 = machine.board.sp.rsp, again.board.sp.rsp
+    assert (rsp2.r, rsp2.pc, rsp2.cycle, rsp2._load_at) == (rsp.r, rsp.pc, 0, -8)
+    assert ss.parse(v1)[b"RSP "] == ss.parse(converted)[b"RSP "]
+    refused(v1[:-1] + bytes([v1[-1] ^ 1]), "CRC")
 
 
 def test_refuses_unknown_missing_repeated_or_misplaced_chunks(saved):

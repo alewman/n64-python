@@ -67,6 +67,16 @@ The effects, each with its source:
    it is set for every CIC (it is what IPL2 leaves for all). MPAL: no PIF ROM was run
    (none in MAME's sets), the NTSC value is taken (HYPOTHESIS).
 
+**What the functional boot cannot give: IMEM as IPL1-IPL2 leave it** (DOC: Initial Program
+Load, IPL1 "moves the remaining bytes of the PIF ROM, that is IPL2, into the RSP's IMEM").
+Firmware bytes, so never placed here; IMEM stays zero. A 6105/7105 IPL3 starts the RSP on
+what IMEM holds (OBSERVED on this board's PIF boot and in ares v148, never read: the RSP's
+COP0 traffic and registers only), and the RSP leaves registers a game may check: Ocarina of
+Time's boot microcode does (decisions.md, "The 6105 boot check and the PI's DMA time"), and
+after a functional boot it fails the check and writes 8 bytes of DMEM over RDRAM about once
+in 128 graphics tasks. **6105/7105 cartridges are run with the PIF boot** (``N64.pif_boot``,
+validation/run_cart.py ``--pif-boot``).
+
 What is not done: RDRAM is left as at power-on (the chips disabled at ID 0, RI_SELECT 0),
 because the IPL3 initialises it (DOC: RDRAM > Initialization Sequence). MAME 0.285 shows
 RI_MODE 0x0E, RI_CONFIG 0x40, RI_SELECT 0x14 and RI_REFRESH 0x63634 at the IPL3's entry

@@ -125,6 +125,18 @@ CLASSIFIED = {
     "3,200 half-PClocks apart), so where it stops follows the boot's time",
 }
 
+#: Differences one case may have (case name: {"field@point": reason}).
+CASE_CLASSIFIED = {
+    "Legend of Zelda, The - Ocarina of Time (USA)": {
+        "rdram@entry": "the 6105 IPL3's RSP program, run on what IPL2 leaves in IMEM, ends "
+        "with an SP DMA of 24 rows of 8 bytes from IMEM 0x120 to RDRAM 0x2FB1F0 (skip "
+        "0xFE8: SP_WR_LEN 0xFE817000 at RSP PC 0x24C); the functional boot has no IPL2 in "
+        "IMEM, so its RSP runs zeros and writes nothing (OBSERVED: the same SP register "
+        "writes, at the same RSP PCs, in a traced ares v148 run; the board's PIF boot "
+        "made them from 2026-12-13, once the RSP's poll loop ran at its pipeline's speed)",
+    },
+}
+
 #: Cases whose IPL3 is libdragon's open IPL3 (Unlicense): it hashes C0_COUNT into the
 #: entropy it hands the program (its boot/ipl3.c and entropy.c: DOC), so the registers
 #: derived from it follow the boot's time.
@@ -283,6 +295,8 @@ def compare(result: dict) -> tuple[list[str], dict]:
             if f.get(field) == p.get(field):
                 continue
             reason = classified(field, point) if MUST[point] == "*" else None
+            if reason is None:
+                reason = CASE_CLASSIFIED.get(result["case"], {}).get(f"{field}@{point}")
             if reason is None and point == "entry" and result["case"] in LIBDRAGON and \
                     (field.startswith("gpr.") or field == "dmem.header"):
                 reason = LIBDRAGON_REASON  # its bootinfo at DMEM 0 holds the entropy too
