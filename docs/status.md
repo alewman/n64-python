@@ -1227,6 +1227,74 @@ of Time (USA)" --from-state $SCRATCH/board-oot-pif/state-04000.n64state --save s
 **n64-rust carries:** sp.py's sync by `next_issue` (once its RSP has the pipeline), pi.py's
 `_dma_block_cycles`, savestate version 2 with `convert_v1`, `--pif-boot` for 6105/7105.
 
+## Banjo-Kazooie's lag drift against ares: ares's cached load and store (2026-12-16; closed, no change)
+
+n64-rust-fast `a23aa96` saw Banjo-Kazooie's lag (ares's frame minus the board's field at the
+best picture match) grow from +66 at the file select to +95-97 in Banjo's house, over the
+script's shift of 55. The question: is a timing rule of this board wrong (a change here), or
+is it ares's? **It is ares's: ares charges 2 PClocks for a D-cache hit, the TEST ROM says 1;
+with ares's rule put into a scratch copy of the board, the drift is gone.** No board
+behaviour changes.
+
+**How it was measured** (scratch tools, not kept). n64-rust-fast `a23aa96` (cycle-identical
+to this tier by its ladder) and ares v148 (`0aafd85`, ISC, built in scratch from the
+ares-n64-detector recipe with print-only trace hooks; OBSERVED) each wrote an event trace for
+17,000 fields of the same run (`bk-board.jsonl` / `bk-ares.jsonl`, `--save eeprom4`): per
+field the time, the instructions and the CPU's time outside the game's idle loop
+(0x80240C58/C5C); every RSP task's start and BREAK; every PI DMA; every VI origin write. The
+lag is read from the PI DMAs that load scenes (lengths other than the audio stream's 0x1FF
+and 0x00F, 719 of 724 paired with ares's by length sequence): ares's time minus the board's,
+in fields.
+
+**The drift's shape (MEASURED, board against ares).** Not a steady slide: the gap jumps
+during each scene's load burst (7,696-7,752: +11 to +23 within 56 fields; 3,507-3,540: +8 to
++16) and partly resets when the script's presses start the next scene (+8 to +11 at 8,070
+and 10,104). Net: +35 through the pre-title logos (from +13, ares's PIF boot), +3 to +6 at
+the file select, +21 through Gruntilda's opening, +29-30 at 11,700-12,950, +37 from 13,900,
++46 at 15,700.
+
+**What costs the extra time.** By kind, ares against the board in the same windows:
+
+| part | board | ares | |
+| --- | --- | --- | --- |
+| CPU, time per instruction outside the idle loop (fields 0-16,500, windows of 500) | 2.6-4.0 PClocks | 2.9-4.6 | ares **+2 to +16 %** in every window, +11-15 % in most |
+| CPU, idle-loop share of the field | | | ares busy 5-8 points more of each field |
+| RSP graphics tasks (fields 5,000-6,000) | mean 2.57 M half-PClocks | 2.61 M | +1.4 % |
+| RSP audio tasks (fields 5,000-6,000) | 0.273 M | 0.298 M | +9 % (4.4 % against 4.8 % of the time) |
+| PI DMA time | 0.7 % | 0.7 % | the same |
+
+The CPU is the difference. ares's CPU (read, ISC: `ares/n64/cpu/dcache.cpp`, `cpu.hpp`,
+`memory.cpp`) charges every instruction 1 PClock, a D-cache hit 1 PClock more, an I-cache
+fill 48 and a D-cache fill or write-back 40, and models no interlocks but the multiplier's
+and divider's. The board's profile (fields 5,000-5,010 in n64-python from the fast tier's state, a
+scratch wrap of the core's methods: 1.95 M instructions outside the idle loop, 433 k cached loads, 227 k
+cached stores) puts its D-cache hits at no extra cost; ares's extra PClock on those 660 k
+accesses is 8.8 % of the board's busy time, most of the difference.
+
+**Which is right (TEST ROM, second source).** nemu64-test's Timing build
+(`reference/build/nemu64-test-9a8b9f7-timing.z64`; its expected values are its author's
+console's) run in ares (the detector's `--expansion-pak --isviewer-out`, 2,400
+frames): "Timing: Cached loads and store (with warm cache)" fails all 19 rows, **"Actual: 2,
+expected 1. Measured cycles"** for LB, LBU, LH, LHU, LW, LWU, LD, LWL, LWR, LDL, LDR, SB and
+the other stores; ares fails 924 of 1,604 values in all (the register-dependency rows: no
+interlocks; COP1 rows; MTC0 1 for 2), passes Load Miss with the VI off (41). This board passes
+all 18 timing rows, cached loads and stores among them, since 2026-12-08 (M6, fourth
+sitting). ares and the TEST ROM disagree; the board follows the TEST ROM.
+
+**The counterfactual (MEASURED, scratch only).** vr4300-rust-fast `b034cef` copied to scratch
+with 2 half-PClocks added to every cached load and store (ares's rule, hits and misses
+alike), the board rebuilt on it, the same 17,000 fields: CPU time outside the idle loop 30.14 G
+half-PClocks (board 27.87 G, ares 30.97 G), and the gap to ares **flat at -3 to -6 fields from
+the file select (1,460) to Banjo's house (16,000)**, where the unchanged board drifts from +6
+to +46. Before the first press (the logos) it still grows, +13 to +19 (unchanged board: +35):
+ares's other CPU differences (I-cache fill 48 against the board's 56, no interlocks, its
+COP1 times) or the RSP's audio tasks; not chased (no board decision rests on it).
+
+So the lag in `a23aa96`'s table measures ares's CPU being 10-15 % slow on cached data, not
+a board fault. When matching the board's pictures to ares over long scripted runs, expect
+the board ahead of ares by up to about 50 fields after ten minutes of CPU-bound scenes
+(loads, decompression); a fixed shift will not hold. **n64-rust carries:** nothing.
+
 ## Environment
 
 ```sh
