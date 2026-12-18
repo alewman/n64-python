@@ -703,6 +703,25 @@ def test_rgb_noise_dither_differs_per_channel():
     assert sum(len({r, g, b}) > 1 for r, g, b in noisy) > 64
 
 
+def test_dither_alpha_en_compares_with_a_random_threshold():
+    """DOC (Set Other Modes: dither_alpha_en, the alpha compare's threshold "0 blend color
+    register alpha, 1 random"); OBSERVED (ares, rdp_probe.py --family alphacmp, 2026-12-18):
+    a flat alpha A passes on about (A + 1) of 256 dots, whatever the blend alpha; without
+    it, all or none by the blend alpha."""
+    def passed(alpha, dither_alpha, blend_alpha=0xFF):
+        sc = _noise_scene(3)
+        sc.run([modes(NO_DITHER | 1 | (2 if dither_alpha else 0)), PRIM_ONLY,
+                cmd(0x39, 0xFFFFFF00 | blend_alpha), cmd(0x3A, 0xFFFFFF00 | alpha),
+                fill_rect(0, 0, 32, 8)])  # fmt: skip
+        return sum(p != 0 for row in sc.image() for p in row)
+
+    assert passed(0x40, False) == 0
+    assert passed(0x40, False, blend_alpha=0x40) == 256
+    assert all(abs(passed(a, True) - (a + 1)) < 40 for a in (0x20, 0x80, 0xE0))
+    assert passed(0x80, True, blend_alpha=0) < 200  # the blend alpha no longer decides
+    assert {pixel.noise_threshold(n) for n in range(4000, 12000)} == set(range(256))
+
+
 # -- the one-pixel lags (decision 4) ---------------------------------------------------------------
 
 

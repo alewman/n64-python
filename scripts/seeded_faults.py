@@ -547,6 +547,28 @@ FAULTS = [
         "            nxt = t + (rsp.next_issue() - rsp.cycle) * RSP_CYCLE\n",
         "            nxt = t + RSP_CYCLE\n",
     ),
+    # 81-82 (2026-12-18): the alpha compare's random threshold (dither_alpha_en; decisions.md
+    # "The alpha compare's random threshold")
+    (
+        "alpha compare: dither_alpha_en ignored (the blend alpha always)",
+        "rdp/pipeline.py",
+        "if dec.dither_alpha else dec.blend[3]",
+        "if False else dec.blend[3]",
+    ),
+    (
+        "alpha compare: the random threshold one register's bits only",
+        "rdp/pixel.py",
+        "        t = (t << 3) | ((sa >> k) & 1) << 2 | ((sb >> k) & 1) << 1 | ((sc >> k) & 1)\n",
+        "        t = (t << 3) | ((sa >> k) & 1) << 2 | ((sa >> k) & 1) << 1 | ((sa >> k) & 1)\n",
+    ),
+    # 83 (2026-12-18): dedither in AA modes 1 and 2 (decisions.md, "Dedither in AA modes 1
+    # and 2")
+    (
+        "dedither off in AA modes 1 and 2",
+        "vi.py",
+        "        dedither = ctrl & DEDITHER\n",
+        "        dedither = ctrl & DEDITHER and aa_mode in (AA_ALWAYS, REPLICATE)\n",
+    ),
 ]
 
 #: R3's faults (savestate.py), run with ``--savestate`` through their own gate

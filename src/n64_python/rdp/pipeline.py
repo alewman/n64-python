@@ -616,7 +616,9 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
                 a_cmp = clamp9(src.alpha_c0)
                 if ad is not None:
                     a_cmp = min(255, a_cmp + ad)
-        if a_cmp < dec.blend[3]:
+        # the threshold: the blend colour's alpha, or with dither_alpha_en a random 8-bit
+        # value (DOC; uniform OBSERVED, its bits HYPOTHESIS: pixel.noise_threshold)
+        if a_cmp < (pixel.noise_threshold(p.entry) if dec.dither_alpha else dec.blend[3]):
             return
     # B = memory coverage: the blender's 3-bit path, its weights shifted by the difference
     # of the pixel's and the memory's dz codes (OBSERVED (black box): every pair of codes)

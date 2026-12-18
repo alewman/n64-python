@@ -452,3 +452,16 @@ def test_dedither_compares_five_bit_values_in_32_bit_buffers():
     put32(m, 4, 1, (45, 45, 45))
     scan_setup(m, vi, 3 | (vi_mod.AA_ALWAYS << 8) | vi_mod.DEDITHER, x_scale=0x400)
     assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (48, 40, 32)
+
+
+def test_dedither_runs_in_aa_modes_1_and_2():
+    """OBSERVED (ares, vi_probe.py --ctrl 0x10103 / 0x10203, 2026-12-18): dedither runs in
+    AA_NEEDED and RESAMPLE as in the other modes (DOC's streaks not modelled: vi.py)."""
+    for mode in (vi_mod.AA_NEEDED, vi_mod.RESAMPLE):
+        m, vi = vi_on()
+        for y in range(3):
+            for x in range(8):
+                put32(m, x, y, (176, 47, 0))
+        put32(m, 4, 1, (45, 45, 45))
+        scan_setup(m, vi, 3 | (mode << 8) | vi_mod.DEDITHER, x_scale=0x400)
+        assert tuple(vi.line_pixels(8, 1 << 10)[12:15]) == (48, 40, 32)

@@ -425,10 +425,19 @@ class VI:
         """A frame-buffer row after the per-pixel filters: AA on partially covered pixels
         (AA modes 0 and 1), dedither on fully covered ones (CTRL bit 16), then divot (bit 4,
         AA modes 0 and 1). RESAMPLE "operates as if everything is covered" (DOC): no AA,
-        no divot; REPLICATE neither AA nor resampling (DOC), dedither allowed."""
+        no divot; REPLICATE neither AA nor resampling (DOC), dedither allowed.
+
+        Dedither in AA modes 1 (AA_NEEDED) and 2 (RESAMPLE): DOC says the filter needs
+        AA_ALWAYS or REPLICATE, "the image becomes corrupted by vertical streaks" otherwise
+        (a libdragon issue's photographs; no capture held). It runs here as in the other
+        modes, with the lines above and below: OBSERVED (ares v148, validation/vi_probe.py
+        --ctrl 0x10103 and 0x10203, 2026-12-18: 147,886 and 147,884 of 147,888 dots equal,
+        where leaving it off, as this board did until then, matched 44,441 and 28).
+        The streaks are not modelled (HYPOTHESIS: the extra lines these modes do not
+        fetch; a console capture would settle what the filter reads instead)."""
         colours, cvgs = self._fetch_row(origin, width, kind, row, span)
         aa = aa_mode in (AA_ALWAYS, AA_NEEDED)
-        dedither = ctrl & DEDITHER and aa_mode in (AA_ALWAYS, REPLICATE)
+        dedither = ctrl & DEDITHER
         if not aa and not dedither:
             return colours
         above = below = None

@@ -170,6 +170,15 @@ through the PIF boot, steps the RSP by rsp-python's pipeline, and charges the PI
 page and buffer, and the check passes ([docs/status.md](docs/status.md), "Ocarina of Time's
 boot check").
 
+**First play (2026-12-18):** continued from n64-rust-fast's states at field 15,000 (the
+board's own Ocarina of Time state at 4,000 byte-identical to that tier's), the board plays
+**Ocarina of Time (Link in his house) and Banjo-Kazooie (Spiral Mountain)**, its states at
+16,000 byte-identical to the Rust tier's. The RDP's alpha compare takes a random threshold
+with dither_alpha_en (uniform, as ares shows; its bits HYPOTHESIS), and dedither runs in
+every AA mode, as ares runs it. Mario Kart 64's shorter dark spells against ares are ares's
+2-PClock cached loads and stores (nemu64-test says 1): closed, no change
+([docs/status.md](docs/status.md), "First play through cross-tier states").
+
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).
 

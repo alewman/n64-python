@@ -131,6 +131,8 @@ def cases(seed: int, family: str):
     out = []
     for _ in range(COLS * ROWS):
         z_mode = rng.randrange(4)
+        if family == "zcorner":  # the classified corners: interpenetrating and decal only
+            z_mode = rng.choice((1, 3))
         cvg_dest = rng.randrange(4)
         modes = NO_DITHER | IMAGE_READ | Z_COMPARE | AA_EN | ALPHA_CVG_SEL
         modes |= blender(0, 0, 1, 1)  # SM64's AA opaque surface: IN * A + MEM * memory cvg
@@ -231,6 +233,67 @@ def display_list(case_list):
     return b"".join(struct.pack(">Q", w) for w in words), words
 
 
+#: other modes bits for the alpha-compare family (DOC: Set Other Modes)
+DITHER_ALPHA, ALPHA_COMPARE = 1 << 1, 1 << 0
+TWO_CYCLE = 1 << 52
+
+
+def alpha_cases(seed: int):
+    """The ``alphacmp`` family: one flat 16 x 16 rectangle a cell, the combiner's alpha the
+    primitive's (A, spread over 0-255 across the cells), alpha compare on, the blend
+    colour's alpha (B) random; the left half with dither_alpha_en, the right half without
+    (the control: pass when A >= B). ``alpha_dither``: Set Other Modes' alpha dither
+    select (3 off; 2 noise), ``cycle2`` 2-cycle mode."""
+    rng = random.Random(seed)
+    n = COLS * ROWS
+    out = []
+    for i in range(n):
+        out.append({"a": (i * 255) // (n - 1), "b": rng.randrange(256),
+                    "alpha_dither": 3 if rng.random() < 0.75 else rng.randrange(3),
+                    "cycle2": rng.random() < 0.25})
+    return out
+
+
+def alpha_list(case_list):
+    """The family's list over a black 32-bit image: a white rectangle a cell, written as it
+    is (blending off: no AA, no force_blend), so a dot is white where the compare passed."""
+    words = [cmd(0x2D, (WIDTH * 4) << 12 | (HEIGHT * 4)), cmd(0x3C, COMBINE_PRIM),
+             cmd(0x3F, (3 << 51) | (WIDTH - 1) << 32 | FB)]
+    for half in (0, HALF):
+        for i, case in enumerate(case_list):
+            cx, cy = 8 + half + (i % COLS) * CELL, (i // COLS) * CELL
+            modes = (3 << 38) | case["alpha_dither"] << 36 | ALPHA_COMPARE
+            if half == 0:
+                modes |= DITHER_ALPHA
+            if case["cycle2"]:
+                modes |= TWO_CYCLE
+            words += [cmd(0x27), cmd(0x2F, modes),
+                      cmd(0x39, 0xFFFFFF00 | case["b"]),
+                      cmd(0x3A, 0xFFFFFF00 | case["a"]),
+                      cmd(0x36, (cx + CELL) * 4 << 44 | (cy + CELL) * 4 << 32 | cx * 4 << 12 | cy * 4)]
+    words += [cmd(0x29)]
+    return b"".join(struct.pack(">Q", w) for w in words), words
+
+
+def alpha_report(case_list, a, b, row0):
+    """Per case, the dots that passed on each side (white: every channel above 128)."""
+    rows = []
+    tot = {"left": [0, 0], "right": [0, 0]}
+    for i, case in enumerate(case_list):
+        cx, cy = 8 + (i % COLS) * CELL, (i // COLS) * CELL - row0
+        if cy < 0 or cy + CELL > a.shape[0]:
+            continue
+        row = dict(case, case=i)
+        for side, off in (("left", 0), ("right", HALF)):
+            sl = (slice(cy, cy + CELL), slice(cx + off, cx + off + CELL))
+            row[f"ares_{side}"] = int((a[sl].min(2) > 128).sum())
+            row[f"ours_{side}"] = int((b[sl].min(2) > 128).sum())
+            tot[side][0] += row[f"ares_{side}"] == row[f"ours_{side}"]
+            tot[side][1] += 1
+        rows.append(row)
+    return rows, tot
+
+
 def program(dl_end: int) -> bytes:
     lui, ori, sw = vi_probe.lui, vi_probe.ori, vi_probe.sw
     words = [lui(T0, vi_probe.VI_BASE >> 16)]
@@ -276,14 +339,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--family", choices=("zcvg", "mixed"), default="zcvg")
+    parser.add_argument("--family", choices=("zcvg", "mixed", "zcorner", "alphacmp"),
+                        default="zcvg")
     parser.add_argument("--board-only", action="store_true", help="skip ares (reuse DIR/ares)")
     args = parser.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    case_list = cases(args.seed, args.family)
-    fb, zb = frame_images(case_list)
-    dl, words = display_list(case_list)
+    if args.family == "alphacmp":
+        case_list = alpha_cases(args.seed)
+        fb, zb = bytes(WIDTH * HEIGHT * 4), bytes(WIDTH * HEIGHT * 2)
+        dl, words = alpha_list(case_list)
+    else:
+        case_list = cases(args.seed, args.family)
+        fb, zb = frame_images(case_list)
+        dl, words = display_list(case_list)
     blob = program(DL + len(dl)) + fb + zb + dl
     if not args.board_only:
         nust64 = os.environ.get("NUST64")
@@ -308,6 +377,17 @@ def main() -> int:
             best = (same, dy, a, b)
     _same, dy, a, b = best
     row0 = max(-dy, 0)
+    if args.family == "alphacmp":
+        rows, tot = alpha_report(case_list, a, b, row0)
+        np.save(out / "ours.npy", b)
+        np.save(out / "theirs.npy", a)
+        (out / "report.json").write_text(json.dumps({"label": shots.label, "seed": args.seed,
+                                                     "dy": dy, "totals": tot, "cases": rows},
+                                                    indent=1) + "\n", encoding="utf-8")
+        print(f"seed {args.seed} alphacmp: cells with the same passing count, dither_alpha_en "
+              f"{tot['left'][0]} / {tot['left'][1]}, without {tot['right'][0]} / "
+              f"{tot['right'][1]}; {shots.label}")
+        return 0
     report = {"label": shots.label, "seed": args.seed, "family": args.family, "dy": dy,
               "cases": len(case_list), "cvg": [0, 0], "colour": [0, 0], "by_case": []}
     bad_cases = []

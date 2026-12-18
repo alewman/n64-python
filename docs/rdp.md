@@ -481,3 +481,51 @@ is judged by statistics and pictures, never dot for dot.
 
 The scratch numbers of the first replays (114.9 against 114.4, the scratch tool showing the
 frame through the VI registers of an earlier field) agree in kind.
+
+## The alpha compare's random threshold and the depth corners (2026-12-18)
+
+**dither_alpha_en.** `rdp_probe.py --family alphacmp` (new): one flat white 16 x 16
+rectangle a cell over a black 32-bit image, the combiner's alpha the primitive's (A, 0-255
+across the 266 cells), alpha compare on, a random blend alpha (B), a quarter of the cells
+in 2-cycle mode and a quarter with an alpha dither; the left half with dither_alpha_en, the
+right without. ares (OBSERVED): without it every cell passes whole or not at all as A >= B
+(265 / 266 and 266 / 266 cells as the board; the one other a noise-dithered cell, 142
+against 128 dots); with it **a cell passes on about A + 1 of its 256 dots**, whatever B,
+the cycle mode or the alpha dither: a uniform 8-bit random threshold. The board ignored the
+bit (the blend alpha always); it now draws the threshold from the noise registers
+(`pixel.noise_threshold`, bits HYPOTHESIS): the cells' spread about A + 1, rms, against
+ares's:
+
+| Seed | ares | board, one register's eight bits (tried first) | board, abc abc ab (kept) |
+| --- | --- | --- | --- |
+| 1 | 7.08 | 11.46 | 7.03 |
+| 2 | 6.95 | | 6.67 |
+
+Cells with the same count dot for dot are not expected (11 and 14 of 266). Cell 0, drawn at
+the RDP's first cycles, passes 34 of 256 at alpha 0 (ares 1): the registers' all-ones
+start (the phase's HYPOTHESIS, noise above). COPY mode's 8-bit compare keeps the blend alpha.
+
+**The depth corners, per pixel (no change).** `--family zcorner` (new) is `zcvg` with the
+z mode drawn from interpenetrating and decal only; seeds 11 and 12 give 232 and 225 of 266
+cases identical. A scratch hook on `_write_pixel` and `_depth_test` (not kept) logged every
+pixel's inputs on the board, and each was read against ares's colour and coverage
+(12,762 pixels the triangles reached):
+
+| Class (the board's reading) | Pixels | Board and ares part |
+| --- | --- | --- |
+| interpenetrating, in front, near, overflowing | 1,423 | 258: 159 written by ares and failed here, 3 the other way, 96 coverage values apart where both write |
+| decal, near, overflowing (in front and behind) | 4,388 | 46, each rejected by ares and written here |
+| decal, near, not overflowing | 629 | 12 (8 rejected by ares, 1 the other way, 3 coverage values) |
+| interpenetrating, near, not overflowing | 661 | 12 (5 behind rejected by ares; in front 6 written by ares, 1 coverage value) |
+| interpenetrating, behind, near, overflowing; every far class | 5,661 | 0 |
+
+For the interpenetrating corner, rules "write when cvg x (zmem - z) x K >= D" were fitted
+over D in {max(16, 2 << code, dz), max(2 << code, dz), max(1 << code, dz), 2 << code, dz,
+max(16, dz), (2 << code) + dz} and K from 1/64 to 16: the board's rule (D the first, K 1/8)
+matches 1,261 of 1,423; the best, max(2 << code, dz) without the floor of 16 at K 1/8,
+1,312. No rule of this family reaches all; ares writes some pixels at a scaled coverage of
+0.06 and rejects others at 1.2, so its decision is not a function of this ratio alone
+(ares's compressed depth, the stored dz's rounding, are candidates). The sixth sitting's
+ablation (dropping the floor loses cases over the whole zcvg set) still stands, so the
+rule stays and the corners stay classified. A console probe of interpenetrating and decal
+pixels at known depth differences is what would settle it.

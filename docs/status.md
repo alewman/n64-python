@@ -1295,6 +1295,75 @@ a board fault. When matching the board's pictures to ares over long scripted run
 the board ahead of ares by up to about 50 fields after ten minutes of CPU-bound scenes
 (loads, decompression); a fixed shift will not hold. **n64-rust carries:** nothing.
 
+## First play through cross-tier states; the alpha compare's random threshold; dedither in every AA mode; Mario Kart 64's dark spells explained (2026-12-18)
+
+**Ocarina of Time and Banjo-Kazooie in first play on this board (MEASURED, cross-tier).**
+n64-rust-fast had run both from power-on to field 17,000 on 2026-12-14 (`play`, the same
+scripts: `oot-board.jsonl` with `--pif-boot --save sram`, `bk-board.jsonl` with `--save
+eeprom4`; its pictures matched to ares's to first play: Link in his house from about field
+15,800, Banjo outside his house from about 15,900). Decision 7's way to a late scene in
+Python is a Rust tier's state, so the board continued from those states:
+
+| Check | Result |
+| --- | --- |
+| Ocarina of Time, the board's own state at field 4,000 (from power-on, 2026-12-13) against n64-rust-fast's | **byte-identical** (the whole N64STATE file) |
+| Ocarina of Time, the board from n64-rust-fast's state at 15,000 to 16,000 (`run_cart.py --from-state ... --fields 16000 --every 100 --state-at 16000`, PyPy, 2,047 s) | the state at 16,000 **byte-identical** to n64-rust-fast's; the 11 pictures (every 100 fields) identical; the instruction count at 15,900 the same (16,064,785,152); Link in his house under the script's control (field 16,000) |
+| Banjo-Kazooie, the same from 15,000 to 16,000 (3,270 s) | the state at 16,000 **byte-identical** to n64-rust-fast's; the 11 pictures identical; the instruction count at 15,900 the same (15,718,954,752); Banjo outside his house in Spiral Mountain |
+
+So the board plays both games' first scenes, cycle for cycle as the Rust tier that reached
+them from power-on (the Rust tier's ladder covers the test ROMs; these two files cover a
+game slice). The board's own states from power-on (2026-12-13) were taken before the 6105
+changes for Banjo-Kazooie, so its earlier field-6,000 state is not comparable.
+
+**The alpha compare's random threshold (fixed; OBSERVED for the distribution, HYPOTHESIS
+for the bits).** Open since M4b: dither_alpha_en was ignored. `rdp_probe.py --family
+alphacmp` (new) shows ares passing a flat alpha A on about A + 1 of 256 dots with it, in
+every mode: a uniform 8-bit threshold. `pixel.noise_threshold` draws it from the noise
+registers (decisions.md, "The alpha compare's random threshold"; rdp.md, same section).
+
+**Dedither runs in AA modes 1 and 2 (changed; OBSERVED).** `vi_probe.py --ctrl 0x10103` and
+`0x10203` (dedither with AA_NEEDED and RESAMPLE): ares dedithers as in the other modes; the
+board left the filter off there (DOC: those modes give "vertical streaks", which neither
+draws). Now 147,886 and 147,884 of 147,888 dots equal to ares's (were 44,441 and 28); the controls (0x10003, 0x10303, 0x0103, 0x0203) unchanged (decisions.md,
+"Dedither in AA modes 1 and 2").
+
+**Mario Kart 64's shorter dark spells: ares's cached load and store (closed, no change).**
+The spells between screens, measured on every field (pictures whose mean inside columns
+8-631 is below 3), the board from power-on (n64-rust-fast `a23aa96`, cycle-identical to this
+tier by its ladder, `--every 1`), the same board with ares's 2-PClock cached load and store
+(the 2026-12-16 counterfactual build in scratch), and ares v148:
+
+| Spell | board | board with ares's cache rule | ares |
+| --- | --- | --- | --- |
+| title to game select | 38 | 44 | 47 |
+| game select to player select | 39 | 44 | 44 |
+| player to map select | 44 | 50 | 52 |
+| map select to the race | 135 | 142 | 141 |
+
+ares's rule accounts for 6-7 of the 6-9 fields; the rest (0-3) is within the other CPU
+differences named in the Banjo-Kazooie section. The board follows nemu64-test's timing rows
+(TEST ROM: a cached hit costs 1), so nothing changes; the "difference recorded, not settled"
+of "Cartridges into play" is settled as a detector's.
+
+**The depth corners (no change).** `rdp_probe.py --family zcorner` (new: interpenetrating
+and decal only) with a per-pixel log: 258 of 1,423 interpenetrating in-front near
+overflowing pixels and 46 of 4,388 decal near overflowing pixels part from ares; no rule of
+the fitted family matches them all (rdp.md, "The alpha compare's random threshold and the
+depth corners"). Still classified.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| unit tests | `pytest` on CPython | **238 / 238** (2 new: the random threshold, dedither in modes 1 and 2) |
+| seeded faults 81-83 | `scripts/seeded_faults.py --python .venv-pypy/bin/python --first 81` (EMU_TOOLS_GPL set) | **3 / 3** caught (dither_alpha_en ignored; the threshold from one register; dedither off in modes 1 and 2); 1-80 not re-run (their lines unchanged) |
+| rdp_probe `zcvg` 1-2, `mixed` 3-4 | as in the sixth sitting | **481** and **498** (unchanged) |
+| rdp_probe `alphacmp` 1-2 | `rdp_probe.py --family alphacmp --seed S` | without dither_alpha_en 265 / 266 and 266 / 266 cells as ares; with it the cells' spread about A + 1 rms 7.03 / 6.67 (ares 7.08 / 6.95) |
+| vi_probe | `vi_probe.py --ctrl C` | 0x10003 147,886, 0x10103 147,886, 0x10203 147,884, 0x10303 147,884 of 147,888 dots |
+| krom VI/Input, RDP; Dillon | `run_krom_vi.py`, `run_krom_rdp.py`, `run_dillon.py` (`--python .venv-pypy/bin/python --jobs 1`) | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 against MAME's picture; RDP **3 / 3**; Dillon **26 / 26** (all unchanged) |
+
+**n64-rust carries:** `pixel.noise_threshold` and the alpha compare's threshold in
+`_write_pixel`; vi.py's `dedither = ctrl & DEDITHER`; the two tests; nothing for Mario Kart
+64 or the depth corners.
+
 ## Environment
 
 ```sh
@@ -1361,10 +1430,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (the noise dithers, now modelled), Mario Kart 64's logo pace (a misreading: in step).
 - The RDP's noise (2026-12-10): the generator's phase against the RDP's work, which bits
   the dithers take, NOISE's sign: HYPOTHESIS (decisions.md); the alpha compare's random
-  threshold (dither_alpha_en) still unmodelled.
+  threshold (dither_alpha_en) modelled 2026-12-18 (uniform OBSERVED, its bits HYPOTHESIS;
+  COPY mode's 8-bit compare still takes the blend alpha).
 - The VI's AA filter (done 2026-12-09): re-fitted to ares by black-box probes, CoverageTest
   identical to ares; OBSERVED, no console picture held. Open: gamma dither with gamma off,
-  dedither in AA modes 1 and 2 (DOC's streaks unmodelled), the x < 0 neighbours.
+  DOC's streaks with dedither in AA modes 1 and 2 (the filter now runs there as ares runs
+  it, 2026-12-18; neither draws the streaks), the x < 0 neighbours.
 - M6 (2026-12-08, fourth sitting): the Timing build passes 26 / 26 with vr4300-python rung 5
   and the board's fitted RDRAM read time; open: the VI's share is a fitted constant, not a
   model of its fetches; RCP register, RDRAM write and PI direct costs stay HYPOTHESIS; DMA
@@ -1378,6 +1449,19 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**The next sitting's first step (from 2026-12-18):** Super Mario 64, Star Fox 64 and F-Zero
+X further on: run them in n64-rust-fast to their next scenes (Super Mario 64 into Bob-omb
+Battlefield, Star Fox 64 through Corneria, F-Zero X into a race: scripts to write, ares
+first), then continue the board from those states as this sitting did for Ocarina of Time
+and Banjo-Kazooie, matching each picture to ares; the long cartridge timing reads against
+ares need ares's cache rule in mind (Banjo-Kazooie's and Mario Kart 64's sections). Then the
+M6 judges without a source yet (DMA durations, the RSP's and RDP's cycle counts: a probe
+ROM of our own through ares only tells ares's model), and the classified depth corners if a
+console probe appears. Done 2026-12-18: Ocarina of Time and Banjo-Kazooie in first play
+(through cross-tier states), Mario Kart 64's dark spells (ares's cache rule), the alpha
+compare's random threshold, dedither in AA modes 1 and 2, the depth corners measured per
+pixel (section "First play through cross-tier states").
 
 **The gamma curve (2026-12-13, second sitting): settled against ares** (section "The gamma
 curve at the dark end"). n64-rust carries vi.py's `_gamma_table` (16,384 entries,

@@ -159,6 +159,26 @@ def noise_input(cycle: int) -> int:
     return (noise_bits(cycle) << 6) | 0x20
 
 
+def noise_threshold(cycle: int) -> int:
+    """The alpha compare's random threshold with dither_alpha_en (DOC: Set Other Modes,
+    "0 blend color register alpha, 1 random"): an 8-bit value, uniform. OBSERVED (ares
+    v148, ``validation/rdp_probe.py --family alphacmp``): a flat alpha A passes on (A + 1)
+    of 256 dots in every cell, 1- and 2-cycle, whatever the alpha dither, so the threshold
+    is uniform over 0-255 and compared as ``alpha >= threshold``. HYPOTHESIS: that it is
+    the noise bits a, b, c of the pixel's cycle and the two after (abc abc ab, from the
+    registers' contents: s[cycle], s[cycle + 1], s[cycle + 2]); no capture or detector
+    shares our bits. One register's eight bits alone were tried first: a pixel's threshold
+    is then its neighbour's shifted by one bit, and the counts of a flat cell spread
+    1.6 times wider than ares's (rdp_probe.py seed 1)."""
+    t = 0
+    for reg in _NOISE:
+        reg.bit(cycle)
+    sa, sb, sc = (reg.state for reg in _NOISE)
+    for k in range(3):
+        t = (t << 3) | ((sa >> k) & 1) << 2 | ((sb >> k) & 1) << 1 | ((sc >> k) & 1)
+    return t >> 1
+
+
 def noise_dither(cycle: int) -> tuple[int, int, int]:
     """The noise dither's three values, red, green, blue (DOC: "the random sample is
     different per color channel"): abc, bca and cab (HYPOTHESIS: three registers give three
