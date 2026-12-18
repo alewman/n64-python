@@ -1458,12 +1458,13 @@ released at 4,600. The board's script `sm64-move-board.jsonl`: the castle script
 records less 80 fields, the lag measured at the message (board 3,600-3,900 against ares's
 every frame: 80-81). The board from power-on (PyPy, about 2.4-4.7 s a field on a loaded
 machine), and, to place the presses and save time, n64-rust-fast `4a3a863` from power-on to
-3,900 (194 s); the board's movement stretch continued from that tier's state at 3,800.
+3,900 (194 s); the board's movement stretch continued from that tier's state at 3,800,
+which the board's own run from power-on then matched byte for byte.
 
 | Check | Result |
 | --- | --- |
 | the board from power-on against n64-rust-fast, field 1,000 picture | identical |
-| the board from power-on, its state at 3,800 against n64-rust-fast's | (below, when the run arrives) |
+| the board from power-on (`run_cart.py "Super Mario 64 (USA)" --fields 3900 --save eeprom4 --input validation/inputs/sm64-castle-board.jsonl --state-at 3500,3700,3800,3900`, 9,300 s to 3,800, then stopped), its states at 3,500 and 3,800 against n64-rust-fast's | **byte-identical** both: the movement stretch below is the board's own run from power-on |
 | the board 3,800-4,670 (`run_cart.py --from-state ... --fields 4670 --every 10 --input validation/inputs/sm64-move-board.jsonl`, 3,088 s) against ares's every frame 3,550-4,750 (`cart_compare.py --offset 80 --window 12-15`) | **every picture the same scene, in step**: Lakitu's message 2,190-2,470 dots of 151,680 more than 4 apart (mean 1.9-2.0); the presses closing it and the jump; Mario running to the castle, turning right, jumping, running down the hill and sliding to the moat's edge 1,700-2,900 apart (mean 1.1-2.2, largest 40 x 24 block difference 0.8-9.6 levels); the lag 80-81 throughout |
 
 So the stick's bytes reach the game as ares's pad gives them, and with positive Y the game
