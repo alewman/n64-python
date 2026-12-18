@@ -173,8 +173,10 @@ boot check").
 **First play (2026-12-18):** continued from n64-rust-fast's states at field 15,000 (the
 board's own Ocarina of Time state at 4,000 byte-identical to that tier's), the board plays
 **Ocarina of Time (Link in his house) and Banjo-Kazooie (Spiral Mountain)**, its states at
-16,000 byte-identical to the Rust tier's. The RDP's alpha compare takes a random threshold
-with dither_alpha_en (uniform, as ares shows; its bits HYPOTHESIS), and dedither runs in
+16,000 byte-identical to the Rust tier's; and **F-Zero X reaches a race from power-on**
+(Mute City, every menu as ares draws it). The RDP's alpha compare takes a random threshold
+with dither_alpha_en (uniform, as ares shows; its bits HYPOTHESIS; F-Zero X's dissolve
+between pages now drawn as ares draws it), and dedither runs in
 every AA mode, as ares runs it. Mario Kart 64's shorter dark spells against ares are ares's
 2-PClock cached loads and stores (nemu64-test says 1): closed, no change
 ([docs/status.md](docs/status.md), "First play through cross-tier states").

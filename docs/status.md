@@ -1359,6 +1359,48 @@ depth corners"). Still classified.
 | rdp_probe `alphacmp` 1-2 | `rdp_probe.py --family alphacmp --seed S` | without dither_alpha_en 265 / 266 and 266 / 266 cells as ares; with it the cells' spread about A + 1 rms 7.03 / 6.67 (ares 7.08 / 6.95) |
 | vi_probe | `vi_probe.py --ctrl C` | 0x10003 147,886, 0x10103 147,886, 0x10203 147,884, 0x10303 147,884 of 147,888 dots |
 | krom VI/Input, RDP; Dillon | `run_krom_vi.py`, `run_krom_rdp.py`, `run_dillon.py` (`--python .venv-pypy/bin/python --jobs 1`) | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 against MAME's picture; RDP **3 / 3**; Dillon **26 / 26** (all unchanged) |
+| nemu64-test base build | `run_nemu64.py` | **1032 / 1040**, "Failed 8 of 4637" (unchanged: FCR0 and endian_re); `rdp` 6 / 6 |
+
+**F-Zero X (USA) into a race (from power-on, on the board).** A script found in ares
+(`validation/inputs/fzx-race-ares.jsonl`: Start through the title, then A every 60 frames:
+GP Race, Novice, the Jack Cup, the Blue Falcon, OK; the board's script is ares's less 48
+frames, the frames ares counts before its first picture) takes ares to Mute City's start
+from about frame 1,500, the countdown and the race. The board ran it from power-on
+(`run_cart.py "F-Zero X (USA)" --fields 2000 --every 10 --save sram --input
+validation/inputs/fzx-race-board.jsonl --state-at 1000,1400,2000`, PyPy, 5,501 s on a
+loaded machine, 2,033,296,640 instructions), and n64-rust-fast `a23aa96` (`play`, the same
+arguments, 114 s): the same instruction count at every field logged; the state at 1,000
+byte-identical; at 1,400 and 2,000 only the RDP chunk's count of pixels written differs (the
+dissolve below, the rule the Rust tier has not carried yet); 198 of 200 pictures identical,
+the race at field 2,000 among them (Blue Falcon at 514 km/h, lap 1). Every 100th picture of the
+run matched to ares's (`cart_compare.py --offset 48 --window 25`): the title, mode, class,
+course and machine screens and the machine's page identical (0-4,843 dots more than 4
+apart, mean 0.0-0.2); the race's opening, countdown and first seconds the same scenes, 5,000
+to 57,000 dots apart (the opponents' places and the camera a few frames apart; the lag
+grows from 0-8 at the menus to 22-25 at the race, as on the other games), mean 5-8 outside
+the race's intro (26-38 there: a fly-by camera at another phase).
+
+**F-Zero X's dissolve uses dither_alpha_en (a game judge of the new rule, OBSERVED).** From
+field 1,155 the game draws 66,304 pixels a field through the alpha compare's random
+threshold (a scratch count on the board): the machine page's exit. The board now dissolves
+the page into black dot by dot (field 1,170: mean level 24.3), as ares does at its frames
+1,160-1,166 (the same noisy dissolve); n64-rust-fast `a23aa96`, without the rule, shows the
+page whole until it cuts to black (mean 42.3). This is the one place the board's run and the
+Rust tier's part: their pictures differ at fields 1,160 and 1,170 only (190 of 192
+identical), their states at 1,400 only in the RDP's count of pixels written (bisected:
+n64-python from the Rust tier's states at 1,000, 1,100, 1,200, ..., 1,350 matches the next
+state everywhere but 1,100 to 1,200), and the state at 1,000 is byte-identical.
+
+**Difference recorded, not settled: F-Zero X's machine-page transition.** From the machine
+select (board fields 996-1036) the board draws the next page in blocks over the old one for
+about 40 fields; ares shows a black field and then the page whole, fading in over about 15
+frames. The game redraws its whole list every field on the board (a fill, 145 texture
+rectangles, 200-odd triangles: a scratch trace), so the blocks are the game's own drawing
+while its next page's data arrive. With ares's cache rule in the board (the counterfactual
+build) the board shows black first and then builds the page in blocks: the transition is
+timing-sensitive, and the board's CPU being 10-15 % quicker than ares's on cached data moves
+it. Which the console shows is not known (HYPOTHESIS: the game's loading racing its
+drawing); no rule of the board changes.
 
 **n64-rust carries:** `pixel.noise_threshold` and the alpha compare's threshold in
 `_write_pixel`; vi.py's `dedither = ctrl & DEDITHER`; the two tests; nothing for Mario Kart
@@ -1450,16 +1492,18 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**The next sitting's first step (from 2026-12-18):** Super Mario 64, Star Fox 64 and F-Zero
-X further on: run them in n64-rust-fast to their next scenes (Super Mario 64 into Bob-omb
-Battlefield, Star Fox 64 through Corneria, F-Zero X into a race: scripts to write, ares
-first), then continue the board from those states as this sitting did for Ocarina of Time
-and Banjo-Kazooie, matching each picture to ares; the long cartridge timing reads against
+**The next sitting's first step (from 2026-12-18):** n64-rust carries this sitting's two
+rules (then F-Zero X's states should agree whole again: a check of the carry). Super Mario
+64 and Star Fox 64 further on: run them in n64-rust-fast to their next scenes (Super Mario
+64 into Bob-omb Battlefield, Star Fox 64 through Corneria: scripts to write, ares first),
+then continue the board from those states as this sitting did for Ocarina of Time and
+Banjo-Kazooie, matching each picture to ares; F-Zero X's transition into the machine page
+(timing-sensitive, section below); the long cartridge timing reads against
 ares need ares's cache rule in mind (Banjo-Kazooie's and Mario Kart 64's sections). Then the
 M6 judges without a source yet (DMA durations, the RSP's and RDP's cycle counts: a probe
 ROM of our own through ares only tells ares's model), and the classified depth corners if a
 console probe appears. Done 2026-12-18: Ocarina of Time and Banjo-Kazooie in first play
-(through cross-tier states), Mario Kart 64's dark spells (ares's cache rule), the alpha
+(through cross-tier states), F-Zero X into a race from power-on, Mario Kart 64's dark spells (ares's cache rule), the alpha
 compare's random threshold, dedither in AA modes 1 and 2, the depth corners measured per
 pixel (section "First play through cross-tier states").
 
