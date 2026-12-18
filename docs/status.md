@@ -1406,6 +1406,96 @@ drawing); no rule of the board changes.
 `_write_pixel`; vi.py's `dedither = ctrl & DEDITHER`; the two tests; nothing for Mario Kart
 64 or the depth corners.
 
+## The stick in controller scripts; Super Mario 64 and Star Fox 64 on the move (2026-12-19)
+
+Cores unchanged (vr4300-python `0a07110`, rsp-python `3feb211`); no `src/` change. PyPy
+7.3.23, `nice taskset -c 0-19,21-31`, at most 2 heavy jobs, a loaded machine. Detector: ares
+v148 through emu-tools `tools/ares` 0.3.0 (`9eaa0ae`), OBSERVED.
+
+**The stick (goal 1).** A script record takes `"stick": [x, y]`: the two bytes of the
+controller's 0x01 reply as signed numbers (DOC: n64brew Joybus Protocol, "Standard
+Controller"), held until the next record; a record without it centres the stick
+(`run_cart.py`'s `pad_state` and `apply`, shared by `run_libdragon.py`; controllers-saves.md,
+"The stick in scripts"). ares's Gamepad does not take bytes: it maps a host axis through its
+own dead zone, ramp and octagonal gate, so emu-tools `tools/ares` 0.3.0 (new: the driver's
+axis values per record, `input_names` in its stats) gives ares, per byte, an axis value
+measured to produce it, and refuses pairs ares cannot report. Measured through libdragon's
+n64_controller_test, whose first page prints the bytes (OBSERVED, ares's pad, not a
+controller's):
+
+| Probe | Result |
+| --- | --- |
+| axis values 2,048-29,184 in steps of 32, each sign, each axis (1,912 settings) | every byte 0-85 reached on each axis, in disjoint ranges about 304 wide (dead zone to about 2,560; 85 from about 28,000 on); -x mirrors x; the Y axis reads negated |
+| 571 byte pairs through run.py (every byte on each axis, a 13 x 13 grid, 60 random) | **494 / 494 inside the gate `max(69|x| + 16|y|, 16|x| + 69|y|) <= 5865` as asked; 77 / 77 outside pulled inward** (the gate fitted to them) |
+| `run_libdragon.py --case n64_controller_test_stick,n64_controller_test --ares` | the new case's **10 / 10 screens identical to ares's dot for dot** (151,680 / 151,680; each axis's ends, the gate's corners, (1, -1), mixed), the board's screen printing the script's bytes for all ten; the button case still **7 / 7** identical |
+| unit test `test_script_stick_reaches_the_reply` | the 0x01 reply carries the bytes; a record without the stick centres it; 128 refused |
+| seeded faults (by hand, scratch copies): x and y swapped in `pad_state`; `apply` ignoring the stick; run.py's Y not negated; run.py's table half a step low | **4 / 4 caught**: the first two by the unit test, the last two by n64_controller_test's printed bytes (1 / 5 and 2 / 7 as asked) |
+
+**Star Fox 64 (USA): steering through Corneria (goal 3; through a cross-tier state).** The
+2026-12-13 run reached Corneria under control from power-on on the board; this sitting adds
+the stick. Decision 7's way: n64-rust-fast `4a3a863` (`play`, unchanged, run as a tool)
+from power-on to field 6,700 on the 2026-12-13 script (318 s), then the board from its
+state at 6,600 with `validation/inputs/sf64-steer-board.jsonl` (new: that script to 6,700,
+then ares's steering script `sf64-steer-ares.jsonl` less 63 fields, the lag measured at
+6,600-6,700). Ares's run of the same script: banking left and right, a climb, a dive, a
+diagonal, a hard left, A every 30 frames.
+
+| Check | Result |
+| --- | --- |
+| the board's state at 6,700 (continued from the Rust tier's 6,600, the same presses) against n64-rust-fast's own 6,700 | **byte-identical** |
+| the board's pictures 6,700-7,440 (every 10; PyPy, about 3 s a field) against ares's every frame (`cart_compare.py --offset 63 --window 8`) | to 6,940: 8,700-10,800 dots more than 4 apart (the gamma dither), mean 0.6-1.0, lag 63-64, but 6,780-6,820 (16,000-19,500, a shot's explosion); from 6,960, once the stick has moved the camera: the same flight (the Arwing's bank and pose, the enemies, Peppy's "Slippy, get back here!" at the same moment) with 33,000-88,000 dots apart, mean 4-9: the sea's fine texture at another phase and shots placed apart, the lag 60-65 |
+
+The run stopped at 7,440, after the script's last stick change (7,437). The parting is the
+pattern of the earlier races (a few fields of lag drift moving the camera); no rule is
+suspected from it.
+
+**Super Mario 64 (USA): into the castle grounds and moving (goal 2).** ares's script
+`validation/inputs/sm64-move-ares.jsonl` (new): the 2026-12-10 castle script, then A three
+times through Lakitu's message after Mario lands (ares frames 3,950-4,114; the second press
+makes him jump), the stick up for 150 frames (Mario runs toward the castle), (60, 40) for
+100 (a right turn), a jump with the stick up, (-50, 50) (left and down the hill to the moat),
+released at 4,600. The board's script `sm64-move-board.jsonl`: the castle script, then those
+records less 80 fields, the lag measured at the message (board 3,600-3,900 against ares's
+every frame: 80-81). The board from power-on (PyPy, about 2.4-4.7 s a field on a loaded
+machine), and, to place the presses and save time, n64-rust-fast `4a3a863` from power-on to
+3,900 (194 s); the board's movement stretch continued from that tier's state at 3,800.
+
+| Check | Result |
+| --- | --- |
+| the board from power-on against n64-rust-fast, field 1,000 picture | identical |
+| the board from power-on, its state at 3,800 against n64-rust-fast's | (below, when the run arrives) |
+| the board 3,800-4,670 (`run_cart.py --from-state ... --fields 4670 --every 10 --input validation/inputs/sm64-move-board.jsonl`, 3,088 s) against ares's every frame 3,550-4,750 (`cart_compare.py --offset 80 --window 12-15`) | **every picture the same scene, in step**: Lakitu's message 2,190-2,470 dots of 151,680 more than 4 apart (mean 1.9-2.0); the presses closing it and the jump; Mario running to the castle, turning right, jumping, running down the hill and sliding to the moat's edge 1,700-2,900 apart (mean 1.1-2.2, largest 40 x 24 block difference 0.8-9.6 levels); the lag 80-81 throughout |
+
+So the stick's bytes reach the game as ares's pad gives them, and with positive Y the game
+runs Mario away from the camera (OBSERVED: the games' reading of the sign). The 1,700-2,500
+dots apart are the gamma dither and edges, as in the castle run of 2026-12-10.
+
+**F-Zero X's machine-page transition: narrowed by a directed probe, not settled (open
+item).** A scratch hook on the board from the 2026-12-18 state at field 990 (n64-rust-fast's,
+byte-identical to the board's at 1,000) logged per field the PI DMAs with their RDRAM
+destinations, the RSP's tasks, the RDP's commands per colour image, every Set Texture Image
+address, the VI's origin and the CPU's instructions:
+
+- the game triple-buffers (three colour images in turn, the VI showing each) and draws the
+  whole page every field (350-480 RDP commands, 99 texture images, until 1,038; 35 from
+  1,039, the page complete);
+- **it never textures from a colour image** (no Set Texture Image inside any of the three),
+  so the blocks are not a copy of the old screen;
+- at 990-991 the PI fills the page's texture area (0x3C8D10-0x3D1DA0: 37 DMAs of up to 1 KiB,
+  then 15 of 92-244 bytes into the texture images at 0x3C7E10-0x3C9690); from 992 to 1,038 the only DMAs are **720-byte
+  chunks, 0-3 a field, into a staging area at 0x03B000-0x041000**, not into a texture image,
+  with the PI busy under 5 % of each field, while the CPU runs 1.24-1.28 M instructions every
+  field. So the page's textures are written by the CPU from those chunks, over about 40
+  fields, while the RDP draws what is there: the blocks.
+
+The transition is paced by the CPU's work, not the PI's or the RDP's. That fits the
+counterfactual of 2026-12-18 (ares's 2-PClock cached loads and stores in the board change
+it). The board's CPU timing follows nemu64-test's Timing build (26 / 26, TEST ROM: a cached
+hit costs 1) and krom's CPUTIMINGNTSC (within 0.1-1.7 % of the author's console), so the
+board's drawing is the better-evidenced prediction; still HYPOTHESIS for the console until a
+capture of this screen. No rule changes. (MAME was not run as a third detector: its CPU
+timing is not cycle-level, so it could not decide a question of CPU speed.)
+
 ## Environment
 
 ```sh
@@ -1415,10 +1505,11 @@ python3 -I "$EMU_TOOLS_GPL/tools/n64-pi-dma-test/fetch.py"   # the PI DMA dumps 
 # or DILLON_N64_TESTS / KROM_N64
 ```
 
-The cores (unchanged in the fifth sitting): vr4300-python pinned at `5baa663` (its rung 5: the pipeline's time, and its
-decision 61, an uncached read with a miss's stall; 2026-12-08, M6);
-rsp-python pinned at `8c574c033a56a9948d306d1c3af3480334710287` (rungs 1-5: the scalar unit
-and the whole vector unit; M2d).
+The cores (pyproject.toml; checked 2026-12-19): vr4300-python pinned at `0a07110` (its rung
+5, the pipeline's time, and decision 62, a write to Count swallowing two increments;
+repinned 2026-12-13, "Repin: Count after a write"); rsp-python pinned at `3feb211` (rungs 1-5,
+the scalar unit and the whole vector unit, and rung 6's first part, the pipeline's time;
+2026-12-13, third sitting).
 krom's RSPTest is read from this repository's `reference/src/krom-n64` (vr4300-python's copy
 has none), or `KROM_N64`.
 
@@ -1437,11 +1528,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 - **nemu64-test (era3-28, done)**: M1 closed; the classified rows left since vr4300 rung 4
   (2026-12-08: the write decay and the caches pass): FCR0 (vr4300 decision 30), Status.RE
   (vr4300 decision 37). The sub-word write corner
-  (C3) is decided: the core passes the whole bus word. Not in the ROM's base build, so not
-  run: `timing`/`rsp_timing` (M6's `timing` feature build), the stress tests (one cargo
-  feature each, e.g. `stresstests_div`'s `vrcp32_stress_test`), the experimental
-  `filled_triangle` RDP tests. Each needs its own build of the pinned source (decision 10's
-  recipe with `--features ...`), hashed and kept beside the base ROM.
+  (C3) is decided: the core passes the whole bus word. The feature builds `timing` (26 / 26
+  since 2026-12-08's fourth sitting), `cycle` and `experimental_rdp` (1 / 12, classified:
+  validation.md "nemu64-test feature builds") are built and run. Left: the stress tests (one
+  cargo feature each, e.g. `stresstests_div`'s `vrcp32_stress_test`), about 1 h 20 min each
+  on a console, which at the board's ~1 M instructions a second is weeks: a job for the Rust
+  tiers (the expectations run on rsp-python as unit tests on a sample; checked 2026-12-19).
 - `reference/src/rsp-ruination` (no licence): moved aside unopened on 2026-12-04 (M2b) to
   `/data/backup/n64-python-reference-unlicensed-2026-12-04/rsp-ruination`, its pin dropped;
   rsp-python rung 4 reads it only through emu-tools-gpl `tools/rsp-ruination` (era3-44).
@@ -1491,6 +1583,25 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**The next sitting's first step (from 2026-12-19):** n64-rust carries the stick (below) and
+the 2026-12-18 rules; then its `play` can take the stick scripts, and Super Mario 64 and
+Star Fox 64 can go further on that tier (Bob-omb Battlefield: the castle's door, the
+painting; Corneria's boss) with the board continuing from its states as here. F-Zero X's
+transition waits for a console capture of that screen (or a CPU-timing probe of our own run
+on a console); the open items' other corners still have no evidence source (checked
+2026-12-19: the single-step MFC0/MTC0 bug is DOC but a pipeline writeback matter for
+rsp-python, not the board; IBIST and the RSP DMA queue's timing have no document or test
+ROM held; the nemu64-test stress tests are weeks on this tier). Done 2026-12-19: the stick
+in scripts (ares tool 0.3.0), Super Mario 64 moving in the castle grounds, Star Fox 64
+steering through Corneria, F-Zero X's transition narrowed to the CPU's pace (section "The
+stick in controller scripts").
+
+**n64-rust carries (2026-12-19):** run_cart.py's `pad_state`/`apply` (the `"stick"` field)
+in its `cart` and `play` binaries' script readers, run_libdragon.py's
+`n64_controller_test_stick` case and `STICK_POSITIONS`, and test_m5.py's
+`test_script_stick_reaches_the_reply`; no `src/` change. The 2026-12-18 carries (the random
+alpha threshold, dedither in AA modes 1 and 2) are still owed.
 
 **The next sitting's first step (from 2026-12-18):** n64-rust carries this sitting's two
 rules (then F-Zero X's states should agree whole again: a check of the carry). Super Mario

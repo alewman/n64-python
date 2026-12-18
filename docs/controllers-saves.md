@@ -33,8 +33,9 @@ bytes the controller sends in its 0x01 reply, as signed numbers (DOC: n64brew Jo
 Protocol, "Standard Controller": two's complement X then Y, -128..127); without it the stick
 is centred. The board's `Controller` sends them as given. Which way is positive is the games'
 reading, not the board's: n64brew does not say; ares's Gamepad reports positive Y for its
-host axis pushed up (OBSERVED, the probe below), and n64_controller_test plots positive Y
-upward.
+host axis pushed up (OBSERVED, the probe below), n64_controller_test plots positive Y
+upward, and Super Mario 64 runs Mario away from the camera for positive Y (OBSERVED on the
+board and ares alike, status.md "The stick in controller scripts").
 
 ares's detector (emu-tools `tools/ares` 0.3.0) takes the same bytes. ares's Gamepad turns a
 host axis into them through its own dead zone, ramp and octagonal gate (corners (85, 0) and

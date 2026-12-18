@@ -8,7 +8,7 @@ A readable, pure-Python **Nintendo 64** board, to be built: the RCP (the RDP and
 SI, AI, VI and RI interfaces), RDRAM, the PIF and the CIC, controllers, paks and save types,
 composing two pinned cores: [vr4300-python](../vr4300-python) (the CPU) and
 [rsp-python](../rsp-python) (the RSP, rungs 1-5: the scalar unit and the whole vector
-unit; rung 6, its pipeline, to come).
+unit; rung 6's first part, the pipeline's time, since 2026-12-13).
 
 **Status (2026-12-04): M1.** The bus responder (the memory map, its freezes and open bus),
 RDRAM with its 9th bit and the registers an IPL3 initialises, the PI (direct I/O and DMA),
@@ -180,6 +180,16 @@ between pages now drawn as ares draws it), and dedither runs in
 every AA mode, as ares runs it. Mario Kart 64's shorter dark spells against ares are ares's
 2-PClock cached loads and stores (nemu64-test says 1): closed, no change
 ([docs/status.md](docs/status.md), "First play through cross-tier states").
+
+**On the move (2026-12-19):** controller scripts take the stick (`"stick": [x, y]`, the
+controller's two bytes; ares's detector, emu-tools `tools/ares` 0.3.0, reaches the same
+bytes, and n64_controller_test's ten stick screens are ares's dot for dot). **Super Mario 64
+runs, turns and jumps in the castle grounds** in step with ares (every picture the same
+scene, 1,700-2,900 of 151,680 dots apart), and **Star Fox 64 steers through Corneria** (the
+board continuing from n64-rust-fast's state, byte-identical where both ran). F-Zero X's
+machine-page transition is paced by the CPU's unpacking of the page (a directed probe), so
+it turns on CPU timing; not settled ([docs/status.md](docs/status.md), "The stick in
+controller scripts").
 
 **What a Python N64 can be:** the specification and a test runner, not a player
 ([docs/domains-and-speed.md](docs/domains-and-speed.md)).

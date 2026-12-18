@@ -1,0 +1,143 @@
+{"frame": 1440, "port": 1, "buttons": ["start"]}
+{"frame": 1446, "port": 1, "buttons": []}
+{"frame": 1560, "port": 1, "buttons": ["a"]}
+{"frame": 1566, "port": 1, "buttons": []}
+{"frame": 1680, "port": 1, "buttons": ["a"]}
+{"frame": 1686, "port": 1, "buttons": []}
+{"frame": 1840, "port": 1, "buttons": ["start"]}
+{"frame": 1846, "port": 1, "buttons": []}
+{"frame": 2040, "port": 1, "buttons": ["a"]}
+{"frame": 2046, "port": 1, "buttons": []}
+{"frame": 5940, "port": 1, "buttons": ["a"]}
+{"frame": 5946, "port": 1, "buttons": []}
+{"frame": 5970, "port": 1, "buttons": ["a"]}
+{"frame": 5976, "port": 1, "buttons": []}
+{"frame": 6000, "port": 1, "buttons": ["a"]}
+{"frame": 6006, "port": 1, "buttons": []}
+{"frame": 6030, "port": 1, "buttons": ["a"]}
+{"frame": 6036, "port": 1, "buttons": []}
+{"frame": 6060, "port": 1, "buttons": ["a"]}
+{"frame": 6066, "port": 1, "buttons": []}
+{"frame": 6090, "port": 1, "buttons": ["a"]}
+{"frame": 6096, "port": 1, "buttons": []}
+{"frame": 6120, "port": 1, "buttons": ["a"]}
+{"frame": 6126, "port": 1, "buttons": []}
+{"frame": 6150, "port": 1, "buttons": ["a"]}
+{"frame": 6156, "port": 1, "buttons": []}
+{"frame": 6180, "port": 1, "buttons": ["a"]}
+{"frame": 6186, "port": 1, "buttons": []}
+{"frame": 6210, "port": 1, "buttons": ["a"]}
+{"frame": 6216, "port": 1, "buttons": []}
+{"frame": 6240, "port": 1, "buttons": ["a"]}
+{"frame": 6246, "port": 1, "buttons": []}
+{"frame": 6270, "port": 1, "buttons": ["a"]}
+{"frame": 6276, "port": 1, "buttons": []}
+{"frame": 6300, "port": 1, "buttons": ["a"]}
+{"frame": 6306, "port": 1, "buttons": []}
+{"frame": 6330, "port": 1, "buttons": ["a"]}
+{"frame": 6336, "port": 1, "buttons": []}
+{"frame": 6360, "port": 1, "buttons": ["a"]}
+{"frame": 6366, "port": 1, "buttons": []}
+{"frame": 6390, "port": 1, "buttons": ["a"]}
+{"frame": 6396, "port": 1, "buttons": []}
+{"frame": 6420, "port": 1, "buttons": ["a"]}
+{"frame": 6426, "port": 1, "buttons": []}
+{"frame": 6450, "port": 1, "buttons": ["a"]}
+{"frame": 6456, "port": 1, "buttons": []}
+{"frame": 6480, "port": 1, "buttons": ["a"]}
+{"frame": 6486, "port": 1, "buttons": []}
+{"frame": 6510, "port": 1, "buttons": ["a"]}
+{"frame": 6516, "port": 1, "buttons": []}
+{"frame": 6540, "port": 1, "buttons": ["a"]}
+{"frame": 6546, "port": 1, "buttons": []}
+{"frame": 6570, "port": 1, "buttons": ["a"]}
+{"frame": 6576, "port": 1, "buttons": []}
+{"frame": 6600, "port": 1, "buttons": ["a"]}
+{"frame": 6606, "port": 1, "buttons": []}
+{"frame": 6630, "port": 1, "buttons": ["a"]}
+{"frame": 6636, "port": 1, "buttons": []}
+{"frame": 6660, "port": 1, "buttons": ["a"]}
+{"frame": 6666, "port": 1, "buttons": []}
+{"frame": 6690, "port": 1, "buttons": ["a"]}
+{"frame": 6696, "port": 1, "buttons": []}
+{"frame": 6717, "port": 1, "buttons": ["a"]}
+{"frame": 6723, "port": 1, "buttons": []}
+{"frame": 6737, "port": 1, "buttons": [], "stick": [-60, 0]}
+{"frame": 6747, "port": 1, "buttons": ["a"], "stick": [-60, 0]}
+{"frame": 6753, "port": 1, "buttons": [], "stick": [-60, 0]}
+{"frame": 6777, "port": 1, "buttons": ["a"], "stick": [-60, 0]}
+{"frame": 6783, "port": 1, "buttons": [], "stick": [-60, 0]}
+{"frame": 6807, "port": 1, "buttons": ["a"], "stick": [-60, 0]}
+{"frame": 6813, "port": 1, "buttons": [], "stick": [-60, 0]}
+{"frame": 6837, "port": 1, "buttons": ["a"], "stick": [60, -30]}
+{"frame": 6843, "port": 1, "buttons": [], "stick": [60, -30]}
+{"frame": 6867, "port": 1, "buttons": ["a"], "stick": [60, -30]}
+{"frame": 6873, "port": 1, "buttons": [], "stick": [60, -30]}
+{"frame": 6897, "port": 1, "buttons": ["a"], "stick": [60, -30]}
+{"frame": 6903, "port": 1, "buttons": [], "stick": [60, -30]}
+{"frame": 6927, "port": 1, "buttons": ["a"], "stick": [60, -30]}
+{"frame": 6933, "port": 1, "buttons": [], "stick": [60, -30]}
+{"frame": 6937, "port": 1, "buttons": [], "stick": [0, 60]}
+{"frame": 6957, "port": 1, "buttons": ["a"], "stick": [0, 60]}
+{"frame": 6963, "port": 1, "buttons": [], "stick": [0, 60]}
+{"frame": 6987, "port": 1, "buttons": ["a"], "stick": [0, 60]}
+{"frame": 6993, "port": 1, "buttons": [], "stick": [0, 60]}
+{"frame": 7017, "port": 1, "buttons": ["a"], "stick": [0, -60]}
+{"frame": 7023, "port": 1, "buttons": [], "stick": [0, -60]}
+{"frame": 7047, "port": 1, "buttons": ["a"], "stick": [0, -60]}
+{"frame": 7053, "port": 1, "buttons": [], "stick": [0, -60]}
+{"frame": 7077, "port": 1, "buttons": ["a"], "stick": [0, -60]}
+{"frame": 7083, "port": 1, "buttons": [], "stick": [0, -60]}
+{"frame": 7097, "port": 1, "buttons": [], "stick": [45, 45]}
+{"frame": 7107, "port": 1, "buttons": ["a"], "stick": [45, 45]}
+{"frame": 7113, "port": 1, "buttons": [], "stick": [45, 45]}
+{"frame": 7137, "port": 1, "buttons": ["a"], "stick": [45, 45]}
+{"frame": 7143, "port": 1, "buttons": [], "stick": [45, 45]}
+{"frame": 7167, "port": 1, "buttons": ["a"], "stick": [45, 45]}
+{"frame": 7173, "port": 1, "buttons": [], "stick": [45, 45]}
+{"frame": 7197, "port": 1, "buttons": ["a"], "stick": [-69, -20]}
+{"frame": 7203, "port": 1, "buttons": [], "stick": [-69, -20]}
+{"frame": 7227, "port": 1, "buttons": ["a"], "stick": [-69, -20]}
+{"frame": 7233, "port": 1, "buttons": [], "stick": [-69, -20]}
+{"frame": 7257, "port": 1, "buttons": ["a"], "stick": [-69, -20]}
+{"frame": 7263, "port": 1, "buttons": [], "stick": [-69, -20]}
+{"frame": 7287, "port": 1, "buttons": ["a"], "stick": [-69, -20]}
+{"frame": 7293, "port": 1, "buttons": [], "stick": [-69, -20]}
+{"frame": 7297, "port": 1, "buttons": []}
+{"frame": 7317, "port": 1, "buttons": ["a"]}
+{"frame": 7323, "port": 1, "buttons": []}
+{"frame": 7347, "port": 1, "buttons": ["a"]}
+{"frame": 7353, "port": 1, "buttons": []}
+{"frame": 7357, "port": 1, "buttons": [], "stick": [30, -69]}
+{"frame": 7377, "port": 1, "buttons": ["a"], "stick": [30, -69]}
+{"frame": 7383, "port": 1, "buttons": [], "stick": [30, -69]}
+{"frame": 7407, "port": 1, "buttons": ["a"], "stick": [30, -69]}
+{"frame": 7413, "port": 1, "buttons": [], "stick": [30, -69]}
+{"frame": 7437, "port": 1, "buttons": ["a"]}
+{"frame": 7443, "port": 1, "buttons": []}
+{"frame": 7467, "port": 1, "buttons": ["a"]}
+{"frame": 7473, "port": 1, "buttons": []}
+{"frame": 7497, "port": 1, "buttons": ["a"]}
+{"frame": 7503, "port": 1, "buttons": []}
+{"frame": 7527, "port": 1, "buttons": ["a"]}
+{"frame": 7533, "port": 1, "buttons": []}
+{"frame": 7557, "port": 1, "buttons": ["a"]}
+{"frame": 7563, "port": 1, "buttons": []}
+{"frame": 7587, "port": 1, "buttons": ["a"]}
+{"frame": 7593, "port": 1, "buttons": []}
+{"frame": 7617, "port": 1, "buttons": ["a"]}
+{"frame": 7623, "port": 1, "buttons": []}
+{"frame": 7647, "port": 1, "buttons": ["a"]}
+{"frame": 7653, "port": 1, "buttons": []}
+{"frame": 7677, "port": 1, "buttons": ["a"]}
+{"frame": 7683, "port": 1, "buttons": []}
+{"frame": 7707, "port": 1, "buttons": ["a"]}
+{"frame": 7713, "port": 1, "buttons": []}
+{"frame": 7737, "port": 1, "buttons": ["a"]}
+{"frame": 7743, "port": 1, "buttons": []}
+{"frame": 7767, "port": 1, "buttons": ["a"]}
+{"frame": 7773, "port": 1, "buttons": []}
+{"frame": 7797, "port": 1, "buttons": ["a"]}
+{"frame": 7803, "port": 1, "buttons": []}
+{"frame": 7827, "port": 1, "buttons": ["a"]}
+{"frame": 7833, "port": 1, "buttons": []}
