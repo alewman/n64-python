@@ -26,6 +26,29 @@ stick as signed 8-bit X and Y (optical quadrature encoders counted relative to p
 **The button bit order is only in an image on the wiki** (U11): the board's Phase 1 takes it
 from a test ROM (mimi, n64_controller_test: MIT) or from libdragon's `joybus.h` (Unlicense).
 
+### The stick in scripts (2026-12-19)
+
+A controller script's record takes `"stick": [x, y]` (run_cart.py, run_libdragon.py): the two
+bytes the controller sends in its 0x01 reply, as signed numbers (DOC: n64brew Joybus
+Protocol, "Standard Controller": two's complement X then Y, -128..127); without it the stick
+is centred. The board's `Controller` sends them as given. Which way is positive is the games'
+reading, not the board's: n64brew does not say; ares's Gamepad reports positive Y for its
+host axis pushed up (OBSERVED, the probe below), and n64_controller_test plots positive Y
+upward.
+
+ares's detector (emu-tools `tools/ares` 0.3.0) takes the same bytes. ares's Gamepad turns a
+host axis into them through its own dead zone, ramp and octagonal gate (corners (85, 0) and
+(69, 69)), so the tool gives ares, per byte, an axis value measured to produce it and
+refuses pairs outside the gate (its README, "Input": 494 / 494 pairs inside read back as
+asked by n64_controller_test, 77 / 77 outside did not). So scripts for both stay within
+that gate. A real stick's reach and gate vary by unit and wear (n64brew: "may not reach the
+full range"); the board does not limit them (the script's bytes are the controller's).
+
+Judge: `run_libdragon.py --case n64_controller_test_stick --ares`: ten positions (each axis's
+ends, the gate's diagonal corners, small and mixed values) held on n64_controller_test's
+first page, which prints the bytes: the board's ten screens identical to ares's dot for dot
+(151,680 / 151,680 each), and the printed numbers the script's.
+
 ## Paks (on the controller's 32-pin port)
 
 - **Controller Pak**: 32 KiB battery SRAM (0x0000-0x7FFF; OEM paks ignore writes above and read

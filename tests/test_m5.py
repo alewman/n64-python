@@ -86,6 +86,30 @@ def test_controller_info_and_state_through_the_frame():
     assert ram[3:7] == bytes((0x80, 0x02, 5, 0xFD))
 
 
+def test_script_stick_reaches_the_reply(tmp_path):
+    """run_cart's controller scripts: ``"stick": [x, y]`` holds the two signed bytes of the
+    0x01 reply (DOC: Joybus Protocol, "Standard Controller"); a record without it centres
+    the stick; a value beyond a byte is refused."""
+    import pytest
+
+    sys.path.insert(0, str(ROOT / "validation"))
+    from run_cart import apply, read_script
+
+    script = tmp_path / "s.jsonl"
+    script.write_text('{"frame": 9, "port": 1, "buttons": []}\n'
+                      '{"frame": 2, "port": 1, "buttons": ["a"], "stick": [-85, 69]}\n')  # fmt: skip
+    records = read_script(script)
+    assert [f for f, _ in records] == [2, 9]
+    pad = Controller()
+    apply(pad, records[0][1])
+    assert pad.transact(b"\x01", 4) == bytes((0x80, 0x00, 0xAB, 0x45))
+    apply(pad, records[1][1])
+    assert pad.transact(b"\x01", 4) == bytes(4)
+    script.write_text('{"frame": 2, "port": 1, "buttons": [], "stick": [128, 0]}\n')
+    with pytest.raises(SystemExit):
+        read_script(script)
+
+
 def test_empty_port_sets_no_device_and_unknown_command_times_out():
     m = machine()
     m.plug(1, Controller())

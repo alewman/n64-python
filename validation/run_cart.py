@@ -16,10 +16,15 @@ sitting").
 
 ``--input`` is a controller script in the family's tool contract's JSON Lines, the form the
 ares detector takes (emu-tools ``tools/ares/README.md``, "Input"): ``{"frame": F, "port": 1,
-"buttons": ["start"]}`` holds exactly those buttons from the moment F fields have been drawn
-(``vi.frames``, every VI field, blanked or not) until the next record; ``[]`` releases them.
-Port 1 only, the stick centred. The board and ares count their fields from different
-starts, so a script is written per emulator (the same presses, each at its own frames).
+"buttons": ["start"], "stick": [0, 80]}`` holds exactly those buttons and that stick from the
+moment F fields have been drawn (``vi.frames``, every VI field, blanked or not) until the next
+record; ``[]`` releases them and a record without ``"stick"`` centres the stick. The stick is
+the two bytes the controller reports (Joybus 0x01, signed, X then Y; positive X right and
+positive Y up as games read them, OBSERVED: docs/controllers-saves.md, "The stick in
+scripts"); ares's detector takes the same bytes (emu-tools ``tools/ares`` 0.3.0) and reaches
+those within its pad's gate exactly. Port 1 only. The board and ares count their fields from
+different starts, so a script is written per emulator (the same presses, each at its own
+frames).
 
 ``--save`` names the cartridge's save chip (host metadata: the cartridge does not say,
 docs/controllers-saves.md); it starts filled with 0xFF, as ares's detector fills a new
@@ -71,12 +76,26 @@ def read_rom(name: str) -> bytes:
         return archive.read(member)
 
 
-def read_script(path: Path | None) -> list[tuple[int, int]]:
-    """The script's records as (frame, joybus button mask), in frame order."""
-    if path is None:
-        return []
+def pad_state(record: dict) -> tuple[int, int, int]:
+    """One record's (joybus button mask, stick x, stick y). ``"stick": [x, y]`` gives the
+    two stick bytes as the controller sends them in its 0x01 reply, as signed numbers
+    (DOC: n64brew Joybus Protocol, "Standard Controller": two's complement, -128..127, X
+    then Y); without it the stick is centred."""
     from n64_python.joybus import BUTTONS
 
+    mask = 0
+    for name in record.get("buttons", []):
+        mask |= BUTTONS[CONTRACT_BUTTONS[name]]
+    x, y = record.get("stick", (0, 0))
+    if not all(isinstance(v, int) and -128 <= v <= 127 for v in (x, y)):
+        raise SystemExit(f"stick {record['stick']!r}: two integers -128..127")
+    return mask, x, y
+
+
+def read_script(path: Path | None) -> list[tuple[int, tuple[int, int, int]]]:
+    """The script's records as (frame, (button mask, stick x, stick y)), in frame order."""
+    if path is None:
+        return []
     records = []
     for line in path.read_text().splitlines():
         if not line.strip():
@@ -84,11 +103,13 @@ def read_script(path: Path | None) -> list[tuple[int, int]]:
         record = json.loads(line)
         if record.get("port", 1) != 1:
             raise SystemExit(f"{path}: port 1 only")
-        mask = 0
-        for name in record["buttons"]:
-            mask |= BUTTONS[CONTRACT_BUTTONS[name]]
-        records.append((int(record["frame"]), mask))
+        records.append((int(record["frame"]), pad_state(record)))
     return sorted(records, key=lambda r: r[0])
+
+
+def apply(pad, state: tuple[int, int, int]) -> None:
+    """Hold a record's buttons and stick on the controller from now on."""
+    pad.buttons, pad.x, pad.y = state
 
 
 def fit_save(machine, kind: str | None) -> None:
@@ -156,7 +177,7 @@ def main() -> int:
     start, seen = time.time(), -1
     while vi.frames < args.fields:
         while script and script[0][0] <= vi.frames:
-            pad.buttons = script.pop(0)[1]
+            apply(pad, script.pop(0)[1])
         why = machine.run(2_000_000, until=lambda m: vi.frames > seen, every=256)
         if why == "frozen":
             print(f"FROZEN {machine.frozen} at {machine.cpu.pc & 0xFFFFFFFF:08X}")

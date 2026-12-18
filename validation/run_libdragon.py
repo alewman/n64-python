@@ -4,7 +4,8 @@
 whole board: libdragon's own test suite, and two controller testers, each judged per sub-test.
 
     python3 validation/run_libdragon.py --python .venv-pypy/bin/python --out DIR \\
-        [--case testrom_emu,testrom,n64_controller_test,n64_controller_test_pak,mimi]
+        [--case testrom_emu,testrom,n64_controller_test,n64_controller_test_pak,
+                n64_controller_test_stick,mimi]
         [--ares] [--jobs 2] [--judge-only]
 
 The ROMs are that tool's outputs, read in place from ``$EMU_TOOLS_GPL/tools/n64-testroms/
@@ -16,7 +17,7 @@ build), so no Nintendo code is in them. Built from (licences checked 2026-12-12,
 | --- | --- | --- |
 | ``testrom_emu`` | libdragon's test suite (``tests/``, e356bf3, Unlicense), its emulator build: the 5 tests its authors flag as too strict for emulators are skipped | its own verdicts: one ``**** Starting test: NAME`` line per test on the ISViewer, then ``SKIP``, ``ASSERTION FAILED`` (with its message) or nothing (a pass), then ``Passed: N out of M`` |
 | ``testrom`` | the same suite's console build: those 5 run, and every test with a benchmark fails if its time is more than 5 % (10 % for I/O) from the authors' console's | as above, plus ``TIMING FAIL`` |
-| ``n64_controller_test`` | Ryzee119/n64_controller_test (5cba2c2, MIT) on libdragon d310a6b | its three pages for a scripted pad (port 1, no pak), with page 2's pak read, random packet, write and read again: the screen against ares's for the same script, and its text read by eye; case ``n64_controller_test_pak`` runs it with a Controller Pak (board only) |
+| ``n64_controller_test`` | Ryzee119/n64_controller_test (5cba2c2, MIT) on libdragon d310a6b | its three pages for a scripted pad (port 1, no pak), with page 2's pak read, random packet, write and read again: the screen against ares's for the same script, and its text read by eye; case ``n64_controller_test_pak`` runs it with a Controller Pak (board only); case ``n64_controller_test_stick`` holds ten stick positions on page 1, which prints the stick's two bytes (ares 0.3.0's stick) |
 | ``mimi`` | wermipls/mimi (7dcf057, MIT) on libdragon 82cdc20 | its menu, live range, oscilloscope, help, about and a 1-sample range test for a scripted pad (stick centred): as above |
 
 The ISViewer is the test host's device (``n64_python.isviewer``), fitted as for nemu64-test.
@@ -24,8 +25,8 @@ The controller testers' scripts are below (``SCRIPTS``): the contract's JSON Lin
 ``docs/contract.md``), port 1, button presses held a few fields; the board and ares each count
 fields from their own start, so each picture of the board is matched to the nearest of ares's
 pictures over the fields before it (``detectors.match_picture``). With ``--ares`` the runner
-also runs the ares detector (emu-tools ``tools/ares`` 0.2.0, which writes the ISViewer text
-since 0.2.0) on the same ROM and script, and prints its verdicts beside the board's. Every
+also runs the ares detector (emu-tools ``tools/ares`` 0.3.0: the ISViewer text since 0.2.0,
+the stick since 0.3.0) on the same ROM and script, and prints its verdicts beside the board's. Every
 ares value is OBSERVED (tier 5); the suite's verdicts are its authors' expectations from
 their consoles (TEST ROM, verdicts not captured by us); a tester's screen is the program's
 own report of what it read.
@@ -92,6 +93,11 @@ CONTROLLER_PICTURES = {
     490: "page 3 (Transfer Pak)",
 }
 
+#: stick bytes (x, y) for n64_controller_test_stick: the extremes ares's pad reaches on each
+#: axis, its gate's diagonal corners, small values, mixed signs
+STICK_POSITIONS = ((85, 0), (-85, 0), (0, 85), (0, -85), (69, 69), (-69, -69), (1, -1),
+                   (-37, 52), (60, -20), (12, 3))  # fmt: skip
+
 # case -> (ROM, fields, the script's records, {picture field: sub-test}, the pak in port 1)
 SCRIPTS: dict[str, tuple[str, int, list[dict], dict[int, str], str | None]] = {
     "n64_controller_test": ("n64_controller_test", 510, CONTROLLER_RECORDS,
@@ -101,6 +107,15 @@ SCRIPTS: dict[str, tuple[str, int, list[dict], dict[int, str], str | None]] = {
     # own text: READ OK, WRITE OK and the packet read back as written.
     "n64_controller_test_pak": ("n64_controller_test", 510, CONTROLLER_RECORDS,
                                 CONTROLLER_PICTURES, "controller"),  # fmt: skip
+    # The stick (2026-12-19): page 1 prints the two stick bytes as numbers and plots the
+    # point. Each position held 20 fields; every one inside ares's pad's gate (emu-tools
+    # tools/ares README, "Input"), so ares reports the same bytes and the screens must agree.
+    "n64_controller_test_stick": ("n64_controller_test", 300,
+                                  [{"frame": 100 + 20 * k, "port": 1, "buttons": [],
+                                    "stick": list(s)} for k, s in enumerate(STICK_POSITIONS)],
+                                  {119 + 20 * k: f"page 1, stick {s[0]}/{s[1]}"
+                                   for k, s in enumerate(STICK_POSITIONS)},
+                                  None),  # fmt: skip
     # The menu takes a newly pressed button; mimi's live and oscilloscope screens leave on
     # Start; help and about on A, B or Start; help's pages turn on Right.
     "mimi": (
@@ -175,14 +190,12 @@ def child(name: str, out: Path) -> int:
     from n64_python import Cartridge, N64
     from n64_python.framebuffer import write_png
     from n64_python.isviewer import ISViewer
-    from n64_python.joybus import BUTTONS, Controller, ControllerPak
+    from n64_python.joybus import Controller, ControllerPak
 
-    from run_cart import CONTRACT_BUTTONS
+    from run_cart import apply, pad_state
 
     rom, fields, records, pictures, pak = case_of(name)
-    script = sorted(
-        (r["frame"], sum(BUTTONS[CONTRACT_BUTTONS[b]] for b in r["buttons"])) for r in records
-    )
+    script = sorted(((r["frame"], pad_state(r)) for r in records), key=lambda r: r[0])
     out.mkdir(parents=True, exist_ok=True)
     machine = N64()
     machine.boot(Cartridge(rom_path(rom).read_bytes()))
@@ -195,7 +208,7 @@ def child(name: str, out: Path) -> int:
     start, seen, ended = time.time(), -1, "fields"
     while vi.frames < fields:
         while script and script[0][0] <= vi.frames:
-            pad.buttons = script.pop(0)[1]
+            apply(pad, script.pop(0)[1])
         why = machine.run(2_000_000, until=lambda m: vi.frames > seen, every=256)
         machine.board.pi.update(machine.now())  # retire the ISViewer's last posted write
         if why == "frozen":
