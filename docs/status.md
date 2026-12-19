@@ -1497,6 +1497,57 @@ board's drawing is the better-evidenced prediction; still HYPOTHESIS for the con
 capture of this screen. No rule changes. (MAME was not run as a third detector: its CPU
 timing is not cycle-level, so it could not decide a question of CPU speed.)
 
+## Fifteen more cartridges against ares; GoldenEye 007's frame rate is the RDP's time (2026-12-19, second sitting)
+
+Cores unchanged; no `src/` change. Detector ares v148 through emu-tools `tools/ares` 0.3.0,
+OBSERVED. Scratch: `/data/emu/scratch-n64-sitting-2026-12-20` (`survey.sh`, `pair.py`,
+`ge_profile.py`, `ge_instant_rdp.py`).
+
+**A survey for the most visible fault (none found in rendering).** Fifteen NTSC cartridges
+not run before, from power-on with no input (the attract modes) to field 2,400:
+n64-rust-fast `4a3a863`'s `play` as a tool (`--pif-boot --every 100`; cycle-identical to this
+board by its ladder but for the 2026-12-18 rules, the random alpha threshold and dedither in AA
+modes 1 and 2, which it has not carried), against ares's frames in a window after each
+(`cart_compare.py --offset 90 --window 70 --step 100`, every sheet read by eye):
+
+| Cartridge (save) | Result |
+| --- | --- |
+| Paper Mario (flash), Kirby 64 (eeprom4), Yoshi's Story (eeprom16), 1080 Snowboarding (sram), Pokemon Snap (flash), Mario Party (eeprom4), Diddy Kong Racing (eeprom4) | every picture the same scene in step; 0-3,300 dots of 151,680 more than 4 apart (the right border and the gamma dither), largest block difference 0-4 levels but where an animation is caught a frame apart |
+| Blast Corps, Mario Tennis (eeprom4/16), Pilotwings 64 (eeprom4), Star Wars: Rogue Squadron (eeprom4) | the same scenes in step; larger counts only where a camera or a fly-by moves between the matched frames (Pilotwings's moving title, 41-79 levels on the board's last 3 columns: the classified right border); Rogue Squadron's whites identical in colour, the gamma dither apart |
+| Wave Race 64 (eeprom4), Conker's Bad Fur Day (eeprom16) | the same scenes; the attract races and Conker's opening drift a few frames (the riders' and the chainsaw's places), as the other games' long runs do |
+| Super Smash Bros. (sram) | the same scenes; the opening's fighters chosen differently (board Pikachu and Kirby where ares has Fox and Yoshi): the game's random choice, whose seed no source of ours settles (not pursued) |
+| GoldenEye 007 (eeprom4) | in step to the gun barrel (lag 66); from the blood's fall the board's opening runs at **half speed**: the red rises over 150 fields on the board against 75 frames in ares, the title comes 85 fields later. Below |
+
+**GoldenEye 007: the board draws the blood at 30 frames a second, ares at 60 (explained, no
+change).** Every field of both (the board from n64-rust-fast's state at 1,600, byte-identical
+by that tier's ladder; ares every frame 1,300-3,200): until field ~1,560 both show a new
+picture every field or every two alike; during the blood the board shows a new game step
+every 4 fields, ares every 2. A scratch profile on the board (`ge_profile.py`, PyPy, from the
+state at 1,640: per field the RSP's tasks by OSTask type, start to BREAK, the RDP's table
+cycles, the DP interrupt's time):
+
+| Fields 1,640-1,648, per two fields | Board |
+| --- | --- |
+| audio task | starts 0.02 of a field in, 372,000 half-PClocks |
+| graphics task | starts 0.15 in, **2,420,000 half-PClocks** (0.77 of a field; at field 1,000 it is 482,000 and the game draws every field) |
+| the RDP | 424,000 RCP cycles a frame; **the DP interrupt comes 436,000 half-PClocks (145,000 RCP cycles) after the graphics task's BREAK**, in the next field |
+| the CPU | idle (the idle thread's loop) 50-97 % of each field |
+
+So the frame ends after the field's retrace only because of the RDP's work still queued
+when the RSP finishes (about a full-screen 2-cycle rectangle's worth: 320 x 240 x 2 = 153,600
+cycles), and the game halves its rate. The counterfactual (`ge_instant_rdp.py --instant`:
+SYNC_FULL's interrupt at the command's own cycle) gives a new picture every 2 fields, ares's
+pattern (20 of 39 field pairs, ares 29 of 59). ares raises the DP interrupt when its command
+loop reaches SYNC_FULL, the RDP taking no time (OBSERVED: `ares/n64/rdp/render.cpp`
+`syncFull`, ISC, read for this fact; NOTICE.md). The board's RDP time is DOC's 1 and 2 cycles
+a pixel with no memory stalls (rdp/timing.py, a lower bound of the console's: DOC), so the
+board's 30 frames a second is the better-evidenced prediction; still HYPOTHESIS for the console
+until a capture of this scene (or of a frame's DP interrupt time). No rule changes. Every long
+cartridge timing read against ares now has two named differences on ares's side: its cached
+load and store (Banjo-Kazooie's and Mario Kart 64's sections) and its instant RDP.
+
+No n64-rust carries from this section.
+
 ## Environment
 
 ```sh
@@ -1584,6 +1635,13 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**From 2026-12-19's second sitting:** the first step below stands (it waits on n64-rust's
+carries, DeepSeek's). Done: fifteen more cartridges' attract modes against ares, no rendering
+fault found; GoldenEye 007's half-speed opening explained by the RDP's time against ares's
+instant RDP (section "Fifteen more cartridges"). Open from it: a console capture of
+GoldenEye's blood or of a DP interrupt's time would judge the RDP time table (rdp/timing.py)
+against hardware; Super Smash Bros.'s random opening is unexplained.
 
 **The next sitting's first step (from 2026-12-19):** n64-rust carries the stick (below) and
 the 2026-12-18 rules; then its `play` can take the stick scripts, and Super Mario 64 and

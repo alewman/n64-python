@@ -17,6 +17,9 @@ fit's (decisions.md, "The 6105 boot check and the PI's DMA time"); nothing trans
 ares's RDP and RSP sources (`ares/n64/rdp/io.cpp`, `rdp.cpp`; `ares/n64/rsp/rsp.hpp`) were
 read for facts the same day (DPC_CLOCK free-running; a taken branch's bubble and a one-cycle
 store-after-load stall), recorded in rsp-python's decisions as OBSERVED.
+`ares/n64/rdp/render.cpp` (`syncFull`) was read for one fact on 2026-12-19: ares raises the DP
+interrupt when SYNC_FULL is reached, its RDP taking no time (docs/status.md, GoldenEye 007's
+frame rate); nothing transcribed.
 
     Copyright (c) 2004-2025 ares team, Near et al
 
