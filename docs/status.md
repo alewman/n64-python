@@ -1563,7 +1563,7 @@ ares shows Fox (then Yoshi).
 | Check | Result |
 | --- | --- |
 | ares with `--seed 1` and `--seed 2` (its random sources: COP0 Random, SP_PC reads while the RSP runs, a pak's ID), frame 720 | Fox both times, as with seed 0: not ares's randomness |
-| the board itself from power-on (`run_cart.py "Super Smash Bros. (USA)" --fields 720 --save sram --pif-boot`, PyPy) | Pikachu; field 500 identical dot for dot to n64-rust-fast `4a3a863`'s, the state at 600 byte-identical to that tier's (so the survey's tool run stands for the board here) |
+| the board itself from power-on (`run_cart.py "Super Smash Bros. (USA)" --fields 720 --save sram --pif-boot`, PyPy) | Pikachu; field 500 identical dot for dot to n64-rust-fast `4a3a863`'s, the states at 600 and 700 byte-identical to that tier's (so the survey's tool run stands for the board here) |
 | the 2026-12-16 counterfactual build (n64-rust-fast on vr4300-rust-fast with ares's 2 extra half-PClocks on every cached load and store, nothing else changed), field 700 | **Yoshi**: a third pick, from a change of CPU time alone |
 | the game's general random generator (an LCG at RDRAM 0x3B940, found by decoding the game's code in scratch), states every 20 fields to 500 in n64-rust-fast and the counterfactual | still its initial value at field 500 in both: the opening does not draw from it |
 | a second LCG at 0x3D324 (the same constants; the sound code's, by its place) | the same value at the same field in both builds but for one or two steps at some fields: about 58 steps every 20 fields, so it steps by the machine's clock, not by the game's progress |
@@ -1579,6 +1579,25 @@ or a warm reset may differ anyway). No rule changes; recorded as a timing split 
 as GoldenEye 007's RDP time and the cached load and store are.
 
 **n64-rust carries:** nothing from this section.
+
+**Super Smash Bros. (USA): into a 1P fight (a new game in play, through a cross-tier
+state).** ares's script (scratch `fight.py`, kept as `validation/inputs/ssb-1p-ares.jsonl`):
+Start through the opening and the title, A on 1P Mode and 1P Game, the stick (20, 70) for 20
+frames (the hand to Yoshi), A, Start; then from the fight's "GO!" four rounds of walking
+right, A, a jump (C-up), walking back, B, a forward A. The board's script
+(`ssb-1p-board.jsonl`) is the same less 65 fields (the menus less 58; the lag measured below).
+Decision 7's way: n64-rust-fast `4a3a863` from power-on to field 1,020 (the character
+select; buttons only, its `play` does not take the stick yet), then the board from that
+state.
+
+| Check | Result |
+| --- | --- |
+| the board 1,020-2,000 (`run_cart.py --from-state ... --input ...`, PyPy, about 3 s a field) against ares's every frame (`cart_compare.py`) | the character select in step at lag 58 (the hand and Yoshi chosen as in ares; 11,000-12,000 dots apart where the menu's blinking arrows and Yoshi's idle pose are caught at another phase, largest block 17 levels); Yoshi vs Link and the stage's opening camera **at lag 65** from 1,600, 0-258 dots of 151,680 more than 4 apart |
+| the board from its own state at 2,000 to 2,780 with the presses moved to lag 65 | **157 / 157 pictures (every 5th field, 2,000-2,780, about 13 s of play: "GO!", Yoshi's walks, hits and jumps, Link's sword, an egg, the damage to 12 % and 17 %, the clock to 4:49) the same at lag 65-66: 5-404 dots of 151,680 more than 4 apart (mean 113), largest block difference 3.5 levels**; the run 3,672 s |
+
+The lag grows by 7 fields during the stage's load (CPU-bound decompression), ares the slower,
+as its cached load and store predict (Banjo-Kazooie's section); after it the board and ares
+draw the same fight, so the computer player's choices agree once the presses do.
 
 ## Environment
 
@@ -1667,6 +1686,16 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**From 2026-12-20:** the first step below still waits on n64-rust's carries (2026-12-18's two
+rules, 2026-12-19's stick; its pin is `6db96d9`). Done: Super Smash Bros.'s opening pick
+explained (the machine's time; a timing split with ares, no rule), Super Smash Bros. in a 1P
+fight in step with ares (section "Super Smash Bros.'s opening pick"). Open from it: the
+source the pick reads (a clock-driven value or a Count read) is not pinned. Also measured
+in scratch and not kept as a finding: with ares's cache rule (the counterfactual build)
+Wave Race 64's attract race parts from ares as much as without it, and Conker's opening
+holds a steady lag either way (85 against 101 fields), so those two attract runs' partings
+are not the cache rule alone; not chased.
 
 **From 2026-12-19's second sitting:** the first step below stands (it waits on n64-rust's
 carries, DeepSeek's). Done: fifteen more cartridges' attract modes against ares, no rendering
