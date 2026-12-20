@@ -1548,6 +1548,38 @@ load and store (Banjo-Kazooie's and Mario Kart 64's sections) and its instant RD
 
 No n64-rust carries from this section.
 
+## Super Smash Bros.'s opening pick follows the machine's time; Super Smash Bros. into a fight (2026-12-20)
+
+Cores unchanged; no `src/` change. Detector ares v148 through emu-tools `tools/ares` 0.3.0,
+OBSERVED. n64-rust's carries of 2026-12-18 and 2026-12-19 are still owed (its last pin is
+`6db96d9`), so the last sitting's first step waits; this sitting took the survey's open
+difference and a new game into play. Scratch: `/data/emu/scratch-n64-2026-12-20` (`seed.py`,
+`steps.py`, `fight.py`; game code decoded there only, not kept).
+
+**Super Smash Bros.: the opening's fighters (explained: timing, not a rule).** The survey's
+open item: from power-on with no input the board's opening shows Pikachu (then Kirby) where
+ares shows Fox (then Yoshi).
+
+| Check | Result |
+| --- | --- |
+| ares with `--seed 1` and `--seed 2` (its random sources: COP0 Random, SP_PC reads while the RSP runs, a pak's ID), frame 720 | Fox both times, as with seed 0: not ares's randomness |
+| the board itself from power-on (`run_cart.py "Super Smash Bros. (USA)" --fields 720 --save sram --pif-boot`, PyPy) | Pikachu; field 500 identical dot for dot to n64-rust-fast `4a3a863`'s, the state at 600 byte-identical to that tier's (so the survey's tool run stands for the board here) |
+| the 2026-12-16 counterfactual build (n64-rust-fast on vr4300-rust-fast with ares's 2 extra half-PClocks on every cached load and store, nothing else changed), field 700 | **Yoshi**: a third pick, from a change of CPU time alone |
+| the game's general random generator (an LCG at RDRAM 0x3B940, found by decoding the game's code in scratch), states every 20 fields to 500 in n64-rust-fast and the counterfactual | still its initial value at field 500 in both: the opening does not draw from it |
+| a second LCG at 0x3D324 (the same constants; the sound code's, by its place) | the same value at the same field in both builds but for one or two steps at some fields: about 58 steps every 20 fields, so it steps by the machine's clock, not by the game's progress |
+
+So the pick is made from the machine's time (which value of a clock-driven source the game
+reads when the scene starts, or a Count read: which one is not pinned), and any change of
+CPU or RCP speed can move it: the counterfactual's Yoshi shows a 10 % change of cached-access
+time is enough. ares's CPU is the slower one on cached data (Banjo-Kazooie's section) and
+has no interlocks; the board's CPU timing follows nemu64-test's Timing build and krom's
+CPUTIMINGNTSC, so its Pikachu is the better-evidenced prediction, still HYPOTHESIS for a
+console (whose pick a capture of this opening from power-on would show; a second console
+or a warm reset may differ anyway). No rule changes; recorded as a timing split with ares,
+as GoldenEye 007's RDP time and the cached load and store are.
+
+**n64-rust carries:** nothing from this section.
+
 ## Environment
 
 ```sh
