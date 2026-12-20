@@ -1500,8 +1500,7 @@ timing is not cycle-level, so it could not decide a question of CPU speed.)
 ## Fifteen more cartridges against ares; GoldenEye 007's frame rate is the RDP's time (2026-12-19, second sitting)
 
 Cores unchanged; no `src/` change. Detector ares v148 through emu-tools `tools/ares` 0.3.0,
-OBSERVED. Scratch: `/data/emu/scratch-n64-sitting-2026-12-20` (`survey.sh`, `pair.py`,
-`ge_profile.py`, `ge_instant_rdp.py`).
+OBSERVED. The survey and profile scripts were scratch tools and are not kept here.
 
 **A survey for the most visible fault (none found in rendering).** Fifteen NTSC cartridges
 not run before, from power-on with no input (the attract modes) to field 2,400:
