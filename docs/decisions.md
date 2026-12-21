@@ -325,9 +325,15 @@ Ocarina of Time's boot microcode (the one the OS loads before every task) checks
 registers left from the IPL3's RSP program (r4, r5, r6, r11 at IMEM 0x044-0x07C; game code
 decoded in scratch only, not kept). It sets SIG7 when they pass and clears it when they fail;
 with SIG7 clear it later runs the DMEM-to-RDRAM DMA of c12's value (the scribble). The
-IPL3's RSP program polls the semaphore in a four-instruction loop counting down r5 from about
-2^21 while the CPU's 1 MiB PI DMA (cart 0x10001000 to RDRAM) runs; the game accepts r5 >> 12
-in 0x4C-0x4F. That is a check of the PI DMA's time against the RSP loop's speed. Values
+IPL3's RSP program polls the semaphore in a loop of four instructions counting down r5 from
+about 2^21 while the CPU's 1 MiB PI DMA (cart 0x10001000 to RDRAM) runs; the game accepts
+r5 >> 12 in 0x4C-0x4F. That description is OBSERVED from traces, never from the IPL3's
+instructions (which are not read): the poll is the RSP's read of COP0 c7 repeated at one PC in
+ares's and the board's COP0 traces; the loop's length is the board's PC histogram of a
+PIF-boot run (PCs and counts, no decoding: IMEM 0x1E8-0x1F4 run equally often, 1,778,582
+times each, the only hot PCs; re-run 2026-12-21; with one instruction a cycle the run's steps
+were 4.00 a poll); r5's start is its traced value at the semaphore's release plus the number
+of passes (0x4DC6A + 1,778,582 = 2^21). That is a check of the PI DMA's time against the RSP loop's speed. Values
 OBSERVED in ares v148 (traced, registers only): r4 0x03A04820, r5 0x4DC87, r6 0x25290004,
 r11 0x3D8. The board after this sitting: r5 0x4DC6A, r6 0x25290004, SIG7 set at field 22.
 
