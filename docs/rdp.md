@@ -300,7 +300,7 @@ replace these.
 
 Aubrey's decision "C": facts stay, code that followed parallel-rdp's arithmetic step by step
 is rewritten. `raster.py`, `texture.py`, `pixel.py` and `pipeline.py` were moved aside
-unread (`/data/backup/n64-rdp-m4b-aside-2026-12-07/`) and written again from n64brew, the
+unread (to a backup folder outside the repository) and written again from n64brew, the
 tests and this document's behaviour descriptions, with every rule n64brew does not give
 measured from parallel-rdp run as a black box (docs/provenance.md lists the probes). The
 public interface is unchanged; `core.py`, `interface.py`, `timing.py` and the tests are as

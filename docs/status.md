@@ -284,7 +284,7 @@ the 1-cycle LOD_FRACTION, the 9th bits' lane order.
 
 Aubrey's decision "C" (2026-12-07): `rdp/raster.py`, `texture.py`, `pixel.py` and
 `pipeline.py`, written in era3-47 with parallel-rdp's source open, were moved aside unread
-(`/data/backup/n64-rdp-m4b-aside-2026-12-07/`) and written again from n64brew, the tests and
+(to a backup folder outside the repository) and written again from n64brew, the tests and
 black-box probes of parallel-rdp (docs/provenance.md, "Clean-room rewrite of M4b"; docs/rdp.md
 for the rules found). Measured on branch `rdp-clean` (2026-12-07), PyPy 7.3.23, `nice taskset
 -c 0-19,21-31`, at most 4 jobs, shared machine. Cores unchanged: vr4300-python `492d6b9`,
@@ -1637,7 +1637,7 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   on a console, which at the board's ~1 M instructions a second is weeks: a job for the Rust
   tiers (the expectations run on rsp-python as unit tests on a sample; checked 2026-12-19).
 - `reference/src/rsp-ruination` (no licence): moved aside unopened on 2026-12-04 (M2b) to
-  `/data/backup/n64-python-reference-unlicensed-2026-12-04/rsp-ruination`, its pin dropped;
+  a backup folder outside the repository, its pin dropped;
   rsp-python rung 4 reads it only through emu-tools-gpl `tools/rsp-ruination` (era3-44).
 - M2a's open corners: SP DMA timing, DMA_BUSY/DMA_FULL and the double-buffered queue (M6
   with nemu64-test `timing`); CPU/RSP collisions in DMEM/IMEM (M2b); single step's bugs;

@@ -97,7 +97,7 @@ angrylion-rdp-plus, whose licence is non-commercial).
 
 **Protocol kept.** In a worktree on branch `rdp-clean`, `raster.py`, `texture.py`,
 `pixel.py` and `pipeline.py` were `git mv`ed to `aside/` without being opened and the folder
-moved out to `/data/backup/n64-rdp-m4b-aside-2026-12-07/` (`mv`), still unread (commit
+moved out to a backup folder outside the repository (`mv`), still unread (commit
 `2c1da2f`). The writer did not open, grep, diff or `git show` those files at any commit, nor
 parallel-rdp's source, nor angrylion, ares, cen64, MAME's RDP, mupen64plus plugins,
 gopher64, simple64 or Dillon's n64. The `seeded_faults.py` entries for M4b (which quoted
@@ -112,7 +112,7 @@ lines of its parallel-rdp section (file names, no code), and this file's M4a par
 | the rest of n64-python: `rdp/core.py`, `rdp/interface.py`, `rdp/timing.py`, the tests (`tests/test_m4b.py` kept unchanged as the expectations), docs/rdp.md's behaviour descriptions, decisions.md, `validation/detect_parallel_rdp*.py`, `scripts/parallel_rdp/prdp_run.cpp` (our driver) | MIT (ours) | the public interface the new modules had to keep; the behaviours to reproduce | clean |
 | parallel-rdp-standalone `388d70f`, built in scratch by `scripts/parallel_rdp/build.sh` and run as a black box (command words and RDRAM in, RDRAM out) | MIT | probes: every rule n64brew does not give was measured from its outputs and written in this repository's own arithmetic, tagged OBSERVED (black box) (list below) | clean (outputs only) |
 
-**The black-box probes** (scratch scripts in `/data/emu/scratch-n64-rdp-clean-2026-12-07/tools`,
+**The black-box probes** (scratch scripts outside the repository, 2026-12-07,
 not committed): coverage of one-subline triangles swept across a pixel (the checkerboard's
 sample positions, the 15-bit X), random triangles with random slopes and scissors (the
 walker: X >> 1 and slope >> 3 a quarter line, 27-bit wrap, subpixel scissor), AA-off
@@ -170,7 +170,7 @@ the patent's or marked HYPOTHESIS where it is a choice.
 | Source | Licence | How it was used | Verdict |
 | --- | --- | --- | --- |
 | n64brew "Reality Display Processor/Commands" (Set Key GB/R, Fill Triangle's notes, Set Other Modes), "/Pipeline" (Copy, Fill, Synchronization), "/Hazards" (pinned revisions) | CC BY-SA 4.0 | facts: the key formula and fields, COPY's 64-bit steps, the FILL triangle deadlock, SYNC_FULL; cited DOC in `rdp/` | clean |
-| parallel-rdp-standalone `388d70f`, the binary built in era3-55's scratch folder, run through our driver | MIT | black-box probes only (scratch scripts in `/data/emu/scratch-n64-m4c-2026-12-08/tools`, not committed): COPY triangles' steps, lanes, alignment and right-major walk; the FILL/COPY span's quarter-line rule and the scissor; chroma key (no effect found); written in this repository's arithmetic, tagged OBSERVED (black box) | clean (outputs only) |
+| parallel-rdp-standalone `388d70f`, the binary built in era3-55's scratch folder, run through our driver | MIT | black-box probes only (scratch scripts outside the repository, 2026-12-08, not committed): COPY triangles' steps, lanes, alignment and right-major walk; the FILL/COPY span's quarter-line rule and the scissor; chroma key (no effect found); written in this repository's arithmetic, tagged OBSERVED (black box) | clean (outputs only) |
 | nemu64-test `src/tests/rdp/{mod.rs,filled_triangle.rs}`, `src/rdp/rdp.rs`, `rdp_assembler.rs` (set_blendcolor), `src/graphics/color.rs` (ARGB8888), `src/tests/rsp_timing/mod.rs`, `src/tests/cop0/compare.rs`, `src/tests/testlist.rs`, `src/tests/mod.rs`, `Cargo.toml` (9a8b9f7) | MIT | what the tests assert and how they wait; the features' levels; the colour model behind the filled-triangle expectations | clean |
 | krom's `Sound/*` .asm files (7085543) | Unlicense | the AI setup and which file is the AI's buffer (`run_krom_sound.py`) | clean |
 | emu-tools `tools/ares/README.md` (audio.wav is the DAC's samples, 1:1) | MIT (ours) | how to read ares's sound | clean |
@@ -278,7 +278,7 @@ docs/sources.md "set aside (author's wishes)").
 ## Repository hygiene
 
 - `reference/` is git-ignored; `reference/src/n64_pi_dma_test` (unlicensed) moved aside to
-  `/data/backup/n64-python-reference-unlicensed-2026-12-04/` and its pin removed
+  a backup folder outside the repository and its pin removed
   (LICENCE-ISSUES row 43); `reference/src/rsp-ruination` (unlicensed, rsp-python rung 4's
   detector) moved aside unopened to the same folder (`.../rsp-ruination`) by M2b (era3-42,
   2026-12-04; `mv`, never opened before or while moving) and its pin dropped
