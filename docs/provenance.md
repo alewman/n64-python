@@ -269,11 +269,59 @@ copied here. ares ran as a program (emu-tools `tools/ares` 0.2.0): its pictures 
 text were read; for the tool's ISViewer option ares's ISC `cartridge/isviewer.cpp` and its
 tracer headers were read in emu-tools (code OK with notice), nothing of them in this repository.
 
+## Cartridges into play (2026-12-13 to 2026-12-20)
+
+Gathered from docs/status.md's sittings of these dates (2026-12-21, the public-readiness
+pass); each sitting's own section has the detail.
+
+| Source | Licence | How it was used | Verdict |
+| --- | --- | --- | --- |
+| n64brew VI_H_VIDEO, Video DAC, Video Interface (gamma), Set Other Modes, Joybus Protocol (pinned revisions) | CC BY-SA 4.0 | facts, cited DOC: the left blank, the gamma's square root and 7-bit DAC, the random alpha threshold's existence, the stick bytes | clean |
+| ares `ares/n64/rdp/io.cpp`, `rdp.cpp`; `ares/n64/rsp/rsp.hpp`; `ares/n64/pi/dma.cpp` (v148 `0aafd85`, 2026-12-13) | ISC | facts only, tagged OBSERVED: DPC_CLOCK's counting; a taken branch's bubble and a store-after-load stall (recorded in rsp-python); 28 RCP cycles per 128-byte PI buffer, one witness of pi.py's FITTED value; NOTICE.md | clean (notice kept) |
+| ares `ares/n64/cpu/dcache.cpp`, `cpu.hpp`, `memory.cpp` (2026-12-16) | ISC | facts only: what ares charges a cached load and store, to explain a timing split; no `src/` change | clean |
+| ares `ares/n64/rdp/render.cpp` `syncFull` (2026-12-19) | ISC | one fact: ares raises the DP interrupt at SYNC_FULL with no RDP time; no `src/` change; NOTICE.md | clean (notice kept) |
+| nust64 0.4.1 | MIT | run as a tool (installed in scratch with `cargo install --locked`) to build our probe ROMs | clean |
+
+ares v148 (emu-tools `tools/ares` 0.2.0-0.3.0) otherwise ran as a program:
+their pictures, ISViewer text and register traces were read (a patched ares in scratch for
+the RSP's COP0 traffic, registers only). The cartridges were the player's own, read in place
+from `NO_INTRO_DIR`, and n64-rust-fast's `play` was used as a tool for long runs (its
+states byte-identical to this board's by its ladder). Game code was decoded in scratch only,
+never committed: Ocarina of Time's boot microcode (its check of the RSP registers the 6105
+IPL3's RSP program leaves) and Super Smash Bros.'s two random generators. Controller
+scripts in `validation/inputs/` are our own button and stick presses, no game data.
+**What the writer brings:** the gamma rule and the alpha threshold's bits were fitted to
+black-box probes (`validation/vi_probe.py`, `validation/rdp_probe.py`) and are tagged
+OBSERVED or HYPOTHESIS; the timing explanations (GoldenEye 007, Super Smash Bros., the
+cached load and store) are measurements and counterfactual runs, no rule taken from ares.
+
+## The public-readiness check (2026-12-21)
+
+- pcengine-python's `scripts/provenance_check.py` run over this tree against
+  `reference/src` (1,019 files: ares's N64 parts, parallel-rdp, cen64 without `rdp/`,
+  libdragon, krom, nemu64-test, n64-systemtest, n64memtest, mimi, n64_controller_test,
+  SaveTest-N64, tex_sampling_rom, all permissive): 209 file pairs with hits, every one read.
+  Most are NOTICE.md's licence texts. The rest are facts with their sources named: the
+  CIC seeds and IPL2 checksums in `cic.py` (DOC: n64brew PIF-NUS's table, which ares's
+  `cic.cpp` also holds), COP0 register names in `validation/run_pif_boot.py`, RDRAM
+  register values in `rdram.py` (libdragon's open IPL3, credited), the DPC register names
+  in `validation/run_krom_rdp.py` (krom's, Unlicense), the RDP commands' names, lengths and
+  bit-field positions in tests, `scripts/parallel_rdp/prdp_run.cpp` and rdp.md (DOC: n64brew),
+  RGBA5551 packing in `framebuffer.py` and a test, and game titles in the census (No-Intro's
+  names, which ares's game database also holds). No transcription found.
+- A scan of the tracked tree: no machine paths or e-mail addresses (the git history keeps a
+  few scratch-folder paths in docs from before 2a4f039, removed from the tree since); no
+  firmware or cartridge bytes (the PIF tests use n64brew's scramble examples and a counting
+  pattern; `tests/detectors/census-nointro-n64.txt` holds No-Intro names, sizes, CRC-32s of
+  IPL3 regions, header game codes and the BIOS files' SHA-1s, no bytes); SPDX headers on
+  every source file (JSON, JSONL and the generated census are data, without comments).
+
 ## Author respect
 
-No fact, constant, rule or verdict in M1, M2a, M2b, M3, M4a, M4b or M5 comes through a set-aside lineage (furrtek and his
-lineage: none of the N64 sources here derive from his work; checked against emulator-lineage
-docs/sources.md "set aside (author's wishes)").
+No fact, constant, rule or verdict in this repository (M1 to M6, R3, R4 and the cartridge
+sittings to 2026-12-20) comes through a set-aside lineage (furrtek and his lineage: none of
+the N64 sources here derive from his work; checked again 2026-12-21 against
+emulator-lineage docs/sources.md "set aside (author's wishes)").
 
 ## Repository hygiene
 
@@ -287,5 +335,5 @@ docs/sources.md "set aside (author's wishes)").
   through `$EMU_TOOLS_GPL`; this repository reads only that tool's documented outputs.
 - `reference/build/nemu64-test-9a8b9f7.z64` (MIT, built here; libdragon's IPL3, Unlicense) is
   ignored, never committed.
-- `provenance_check.py` (pcengine-python) was not run in M1: the repository stays local until
-  M2 (decision 12); run it before any publishing.
+- `provenance_check.py` (pcengine-python) was not run in M1 (the repository was local then);
+  it was run before publishing, 2026-12-21 ("The public-readiness check" above).

@@ -6,15 +6,15 @@ build-backend = "hatchling.build"
 [project]
 name = "n64-python"
 version = "0.1.0.dev0"
-description = "Readable, pure-Python Nintendo 64 board: bus, RDRAM, PI, MI, functional boot (M1), the SP interface and the RSP (M2), the RDP (M4a: FILL, COPY, loads; M4b: 1- and 2-cycle mode)"
+description = "Readable, pure-Python Nintendo 64 board: the RCP (SP interface, RDP, MI, PI, SI, AI, VI, RI), RDRAM, the PIF and CIC, controllers, paks and saves, on the vr4300-python and rsp-python cores"
 readme = "README.md"
 # The floor is the newest Python PyPy supports (3.11); raise it when PyPy does.
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "alewman" }]
-# vr4300-python and rsp-python are local (no remotes yet): each is pinned by commit in
-# [tool.n64-python] below and installed from its sibling checkout with git+file by
-# scripts/setup_env.py, so no machine path is written here.
+# vr4300-python and rsp-python (github.com/alewman) are not on PyPI: each is pinned by
+# commit in [tool.n64-python] below and installed from its sibling checkout (cloned beside
+# this one) with git+file by scripts/setup_env.py, so no machine path is written here.
 dependencies = ["vr4300-python", "rsp-python"]
 
 [project.optional-dependencies]
