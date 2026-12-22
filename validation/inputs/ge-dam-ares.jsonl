@@ -1,0 +1,44 @@
+{"frame": 1000, "port": 1, "buttons": ["start"]}
+{"frame": 1006, "port": 1, "buttons": []}
+{"frame": 1100, "port": 1, "buttons": ["start"]}
+{"frame": 1106, "port": 1, "buttons": []}
+{"frame": 1200, "port": 1, "buttons": ["start"]}
+{"frame": 1206, "port": 1, "buttons": []}
+{"frame": 1300, "port": 1, "buttons": ["start"]}
+{"frame": 1306, "port": 1, "buttons": []}
+{"frame": 1400, "port": 1, "buttons": ["start"]}
+{"frame": 1406, "port": 1, "buttons": []}
+{"frame": 1500, "port": 1, "buttons": ["start"]}
+{"frame": 1506, "port": 1, "buttons": []}
+{"frame": 1600, "port": 1, "buttons": ["start"]}
+{"frame": 1606, "port": 1, "buttons": []}
+{"frame": 1700, "port": 1, "buttons": ["a"]}
+{"frame": 1706, "port": 1, "buttons": []}
+{"frame": 1760, "port": 1, "buttons": ["a"]}
+{"frame": 1766, "port": 1, "buttons": []}
+{"frame": 1820, "port": 1, "buttons": ["a"]}
+{"frame": 1826, "port": 1, "buttons": []}
+{"frame": 1880, "port": 1, "buttons": ["a"]}
+{"frame": 1886, "port": 1, "buttons": []}
+{"frame": 1940, "port": 1, "buttons": ["a"]}
+{"frame": 1946, "port": 1, "buttons": []}
+{"frame": 2000, "port": 1, "buttons": ["a"]}
+{"frame": 2006, "port": 1, "buttons": []}
+{"frame": 3600, "port": 1, "buttons": [], "stick": [0, 85]}
+{"frame": 3730, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3730, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3734, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3770, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3774, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3810, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3814, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3850, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3854, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3890, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3894, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3930, "port": 1, "buttons": ["z"], "stick": [0, 40]}
+{"frame": 3934, "port": 1, "buttons": [], "stick": [0, 40]}
+{"frame": 3950, "port": 1, "buttons": [], "stick": [-40, 60]}
+{"frame": 4050, "port": 1, "buttons": [], "stick": [0, 85]}
+{"frame": 4180, "port": 1, "buttons": [], "stick": [40, 60]}
+{"frame": 4280, "port": 1, "buttons": []}

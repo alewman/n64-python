@@ -31,13 +31,15 @@ and RDP's cycle counts.
 
 In play, each picture matched to ares's on the same controller script:
 
-- **Super Mario 64** runs, turns and jumps in the castle grounds;
-- **Mario Kart 64** reaches a race (Luigi Raceway); **F-Zero X** reaches a race (Mute
-  City) from power-on;
-- **Star Fox 64** steers through Corneria;
-- **The Legend of Zelda: Ocarina of Time** (Link in his house) and **Banjo-Kazooie**
-  (Spiral Mountain), continued from n64-rust-fast's save states, byte-identical where both
-  tiers ran;
+- **Super Mario 64** crosses the castle grounds and the bridge, through Lakitu's message
+  and the front door into the lobby;
+- **Mario Kart 64** races Luigi Raceway's first hairpin to an item box; **F-Zero X**
+  reaches a race (Mute City) from power-on;
+- **Star Fox 64** steers through Corneria's sea and city;
+- **The Legend of Zelda: Ocarina of Time** (out of Link's house into Kokiri Forest, Saria's
+  greeting), **Banjo-Kazooie** (Spiral Mountain into Banjo's house) and **GoldenEye 007**
+  (the Dam, walking and firing), continued from n64-rust-fast's save states, byte-identical
+  where both tiers ran;
 - **Super Smash Bros.** in a 1P fight: 157 / 157 pictures the same at a steady lag;
 - fifteen more cartridges' attract modes (Paper Mario, Kirby 64, Wave Race 64, Conker's Bad
   Fur Day and others): the same scenes in step, no rendering fault found.

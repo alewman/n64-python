@@ -1598,6 +1598,66 @@ The lag grows by 7 fields during the stage's load (CPU-bound decompression), are
 as its cached load and store predict (Banjo-Kazooie's section); after it the board and ares
 draw the same fight, so the computer player's choices agree once the presses do.
 
+## Six cartridges into play under the stick; Navi's colour is the game's, not the RDP's (2026-12-23)
+
+Cores unchanged; no `src/` change. Long plays on n64-rust-fast `1f6e14f` (branch
+`carry-n64-alpha`: 2026-12-18's two rules and 2026-12-19's stick carried; its proof covers
+this tree, whose `src/` and `validation/` differ from the carried `38a6cbe` only in
+`ssb-1p-*.jsonl`), run as a tool; the board continued from its states (decision 7). PyPy
+7.3.23, `nice taskset -c 0-19,21-31`. Detector: ares v148 through emu-tools `tools/ares`
+0.3.0, OBSERVED. Each script pair is in `validation/inputs/` (new: `sm64-lobby`,
+`sf64-city`, `mk64-turn`, `oot-kokiri`, `ge-dam`, `bk-house`, `-ares` and `-board`); each
+board script is ares's less the lag measured at its scene, re-measured after loads.
+
+| Cartridge, scene | Board against ares (`cart_compare.py`) | The tiers |
+| --- | --- | --- |
+| Super Mario 64: across the bridge, Lakitu's message (6 presses), the front door, Bowser's "no one's home", the lobby past Toad (board 4,000-6,150) | every picture the same scene: 1,700-2,900 dots of 151,680 more than 4 apart, blocks max 0.7-8 levels; Lakitu's message 6,600-9,800 (his and the camera's phase, the same text); lag 80-81, 85-86 at the castle's load (the board quicker), 79-80 after | the board from n64-rust-fast's state at 5,400 to 5,800 (2,267 s): **state byte-identical, 40 / 40 pictures identical** |
+| Star Fox 64: Corneria's sea, cliffs and city, the boost and brake lessons, A every 30 frames (to board 11,300) | the same flight, the comms at the same moments, both crash in the city at board 11,000-11,150; lag 60-70; first parting the hit counter (the board's 2nd hit at about 8,600, ares's at 8,950; 5 against 2 at the end): shots land apart as the lag drifts | n64-rust-fast from power-on: states at 6,700 and 7,400 **byte-identical** to the board's own of 2026-12-19 |
+| Mario Kart 64: Luigi Raceway's start, the first hairpin, an item box (board 1,700-3,800) | in step to the race's start (1,700-1,900 dots); from it the CPU racers' order and the item part (the board a mushroom, ares triple red shells); lag 179 at the race (the clock) | the board from n64-rust-fast's state at 3,000 to 3,200 (1,754 s): **state byte-identical, 21 / 21 pictures identical** |
+| Ocarina of Time: out of Link's house, "Kokiri Forest", down the porch, Saria's "Yahoo! Hi" (board 16,000-17,400) | in step: 711-4,100 dots apart; Saria's close-up 9,700-13,300 (Navi's colour, below); lag 95-96, 103-106 after the forest's load (the board quicker), 94-96 after the presses | the board from n64-rust-fast's state at 17,000 to 17,100: **21 / 21 pictures identical** (535 s) |
+| GoldenEye 007: menus, 00 Agent, the Dam: walking, firing, up the ramp (board 3,200-4,150) | 3,400-3,790 the same view (37,000-63,000 dots, mean 4-7; a muzzle flash 61 levels), lag 175-180; from 3,820 (the ramp) parting, 92,000-111,000 dots: the guards' hits land at other times (the damage arc in one and not the other) | n64-rust-fast only |
+| Banjo-Kazooie: Spiral Mountain into Banjo's house, the camera turned (board 16,000-16,700) | the same scenes, the house's load and its iris in step: 1,300-69,000 dots of 124,605, lag 54-68 (the board quicker through the load); from 16,660 the camera's turn parts (ares later) | n64-rust-fast only |
+
+The partings are the pattern of the earlier races (decision 7's timing split): at the same
+presses the game's random and time-driven elements follow the machine's time.
+
+- **Mario Kart 64's order and item (OBSERVED, a timing split, no rule).** The counterfactual
+  build (ares's 2-PClock cached load and store in the board, 2026-12-16) shortens the race's
+  lag to 111, gives Mario ares's spin-out pose and 3 of ares's 4 CPU standings, and stays
+  1,800-9,200 dots from ares to 2,700: the race's random elements follow the CPU's time, as
+  Super Smash Bros.'s pick did.
+- **GoldenEye's Dam intro shot (OBSERVED, a timing split).** The board's "Byelomorye Dam"
+  intro shows a gate tower with guards, ares a wide shot over the water, the counterfactual
+  a third angle of the dam: the intro camera is picked by the machine's time. The level's
+  load takes about 300 fields on the board against about 400 frames in ares.
+- **Navi's glow in Saria's close-up: not a rendering fault (OBSERVED).** At board 17,100 /
+  ares 17,202 the board's glow is yellow-white (the glow's bright dots, mean 239.5, 239.5,
+  234.6) and ares's pinkish (241.8, 235.8, 239.8). `rdp_replay.py record` from
+  n64-rust-fast's state at 17,094 (10 fields) and `replay` of the frame shown at 17,100
+  through ares's RDP: **ares draws the board's command list white too** (the glow 236.9,
+  237.0, 234.9 against the board's 236.5, 236.7, 234.6; 149,000 of 151,680 dots within 4;
+  the rest at the picture's two edge columns, the VI's blanking of 2026-12-13). So ares's
+  pink is in the commands its own run sent: the game's state, not either RDP. The
+  counterfactual build is white there too, and the two runs' glow colours agree at
+  16,800-16,900 and part from 16,950: HYPOTHESIS, Navi's colour cycle runs on a timer whose
+  phase follows the lag. Neither emulator's RDP is implicated; no rule.
+- **F-Zero X (ares only, not kept).** The 2026-12-19 race script with the stick held right
+  from ares 2,030 hits the wall and retires at 2,475; the steering wants finer timing than
+  this sitting gave it. Wave Race 64 not started.
+- A horizontal offset of 0-2 dots between the board's and ares's GoldenEye pictures (by
+  region, `cart_compare` best dx -1) is not a VI finding: its VI registers are Super Mario
+  64's (X_SCALE 0x200, WIDTH 320, H_VIDEO 0x06C-0x2EC), which align at dx 0; it varies
+  with the camera's motion at GoldenEye's lower frame rate.
+
+| Gate (this tree; no `src/` change) | Command | Result |
+| --- | --- | --- |
+| unit tests | `.venv/bin/python -m pytest -q tests` | **237 passed, 2 skipped** |
+| Dillon | `run_dillon.py --python .venv-pypy/bin/python` | **26 / 26** |
+| krom VI/Input, RDP | `run_krom_vi.py`, `run_krom_rdp.py` (`--python .venv-pypy/bin/python`) | **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840; RDP **3 / 3** (unchanged) |
+
+No rule changed, so no seeded fault is new and n64-rust has nothing to carry from this
+sitting beyond the scripts (plain data).
+
 ## Environment
 
 ```sh
@@ -1685,6 +1745,17 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
   (decisions.md, "Chip-level choices made in M1").
 
 ## Next
+
+**From 2026-12-23:** done: Super Mario 64 into the castle's lobby, Star Fox 64 through
+Corneria's city, Mario Kart 64 round the first hairpin, Ocarina of Time in Kokiri Forest with
+Saria, GoldenEye 007 on the Dam, Banjo-Kazooie into Banjo's house, each against ares
+(section "Six cartridges into play"); no rendering fault, no rule. **The next first step:**
+Super Mario 64 from the lobby to Bob-omb Battlefield (the lobby's camera-relative stick
+failed four tries: script the turn toward the painting's door from n64-rust-fast's state at
+5,800 by trial on that tier, then ares), Star Fox 64 to Corneria's boss (fly the city with
+the stick centred more, from the state at 10,000), F-Zero X steered through a lap (short
+stick taps, not a held turn), Wave Race 64 into a race. Open from it: what times Navi's
+colour (a timer's phase is HYPOTHESIS).
 
 **From 2026-12-20:** the first step below still waits on n64-rust's carries (2026-12-18's two
 rules, 2026-12-19's stick; its pin is `6db96d9`). Done: Super Smash Bros.'s opening pick
