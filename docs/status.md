@@ -1598,7 +1598,7 @@ The lag grows by 7 fields during the stage's load (CPU-bound decompression), are
 as its cached load and store predict (Banjo-Kazooie's section); after it the board and ares
 draw the same fight, so the computer player's choices agree once the presses do.
 
-## Six cartridges into play under the stick; Navi's colour is the game's, not the RDP's (2026-12-23)
+## Six cartridges into play under the stick; Navi's colour is the game's, not the RDP's (2026-12-22)
 
 Cores unchanged; no `src/` change. Long plays on n64-rust-fast `1f6e14f` (branch
 `carry-n64-alpha`: 2026-12-18's two rules and 2026-12-19's stick carried; its proof covers
@@ -1746,7 +1746,7 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
-**From 2026-12-23:** done: Super Mario 64 into the castle's lobby, Star Fox 64 through
+**From 2026-12-22:** done: Super Mario 64 into the castle's lobby, Star Fox 64 through
 Corneria's city, Mario Kart 64 round the first hairpin, Ocarina of Time in Kokiri Forest with
 Saria, GoldenEye 007 on the Dam, Banjo-Kazooie into Banjo's house, each against ares
 (section "Six cartridges into play"); no rendering fault, no rule. **The next first step:**

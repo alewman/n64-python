@@ -295,6 +295,12 @@ black-box probes (`validation/vi_probe.py`, `validation/rdp_probe.py`) and are t
 OBSERVED or HYPOTHESIS; the timing explanations (GoldenEye 007, Super Smash Bros., the
 cached load and store) are measurements and counterfactual runs, no rule taken from ares.
 
+**The sitting of 2026-12-22** (six cartridges into play under the stick; docs/status.md):
+no new outside source and no `src/` change. ares v148 ran as a program through emu-tools
+`tools/ares` 0.3.0 (pictures compared, OBSERVED), n64-rust-fast as a tool for the long runs;
+the controller scripts added to `validation/inputs/` are our own presses. Nothing in it comes
+through a set-aside lineage (noted by the documents audit of 2026-12-22).
+
 ## The public-readiness check (2026-12-21)
 
 - pcengine-python's `scripts/provenance_check.py` run over this tree against
