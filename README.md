@@ -5,274 +5,146 @@
 > fixes start in n64-python and flow down by merges ·
 > [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
 
-A readable, pure-Python **Nintendo 64** board, and the family's specification of one: the
-RCP (the SP interface, the RDP, and the MI, PI, SI, AI, VI and RI interfaces), RDRAM, the
-PIF and the CIC, controllers, paks and save types, composing two pinned cores:
-[vr4300-python](https://github.com/alewman/vr4300-python) (the CPU, with its caches and its
-pipeline's time) and [rsp-python](https://github.com/alewman/rsp-python) (the RSP: the
-scalar unit, the whole vector unit and the pipeline's time). The Rust tiers are built:
-[n64-rust](https://github.com/alewman/n64-rust) transcribes this board line by line,
-identical at every CPU instruction (it carries `6db96d9`, 2026-12-13; the 2026-12-18 and
-2026-12-19 changes are still owed), and
-[n64-rust-fast](https://github.com/alewman/n64-rust-fast) is its speed tier, every cycle
-unchanged.
+The Nintendo 64 is Nintendo's home console of 1996: a 64-bit NEC VR4300 processor beside
+Silicon Graphics' "Reality Co-Processor", one chip holding a programmable vector processor
+(the RSP), a rasteriser (the RDP) and the interfaces to video, sound, cartridge and
+controllers. This repository is that whole machine in plain Python, built on two separate
+cores, [vr4300-python](https://github.com/alewman/vr4300-python) (the CPU) and
+[rsp-python](https://github.com/alewman/rsp-python) (the RSP). It is where this family of
+emulators defines how an N64 behaves, so it is written to be read and checked. Full speed is
+not its goal: one sixtieth of a second of the console takes about 3 seconds under PyPy.
 
-**Status (2026-12-20): milestones M1 to M6, R3 (save states) and R4 (the PIF boot) are
-built, and commercial cartridges play in step with ares.** The board boots from the
-cartridge's own IPL3 after a functional IPL1-IPL2, or from the player's own PIF boot ROM
-with the CIC exchange modelled (8 / 8 handovers agree with MAME's). Its test-ROM judges
-([docs/status.md](docs/status.md)): Dillon's n64-tests **26 / 26**; nemu64-test's base build,
-every failure classified, and its Timing build **26 / 26**; krom's CPU, RSP, RDP, VI,
-FrameBuffer, Input and Sound programs against their pictures and buffers; rasky's PI DMA
-hardware dumps **24,512 / 24,512**; libdragon's test suite **101 / 107** (the one failure is
-the test's own at that pin), mimi **8 / 8** and n64_controller_test **7 / 7**; SaveTest-N64
-**5 / 5** save types. M6 is open where no judge is held yet: DMA durations and the RSP's
-and RDP's cycle counts.
+**Choose this repository** to read how a part of the N64 behaves and on what evidence, to run
+the public N64 test programs, or to make a reference picture of a short stretch of a game.
+Do not choose it to play: the Rust versions transcribed from it (n64-rust, n64-rust-fast) are
+meant for that, and are not public yet. For the processor or the RSP alone, use its core.
 
-In play, each picture matched to ares's on the same controller script:
+## What works, and what does not
 
-- **Super Mario 64** crosses the castle grounds and the bridge, through Lakitu's message
-  and the front door into the lobby;
-- **Mario Kart 64** races Luigi Raceway's first hairpin to an item box; **F-Zero X**
-  reaches a race (Mute City) from power-on;
-- **Star Fox 64** steers through Corneria's sea and city;
-- **The Legend of Zelda: Ocarina of Time** (out of Link's house into Kokiri Forest, Saria's
-  greeting), **Banjo-Kazooie** (Spiral Mountain into Banjo's house) and **GoldenEye 007**
-  (the Dam, walking and firing), continued from n64-rust-fast's save states, byte-identical
-  where both tiers ran;
-- **Super Smash Bros.** in a 1P fight: 157 / 157 pictures the same at a steady lag;
-- fifteen more cartridges' attract modes (Paper Mario, Kirby 64, Wave Race 64, Conker's Bad
-  Fur Day and others): the same scenes in step, no rendering fault found.
+**Works.** The board boots a cartridge through the cartridge's own boot code (IPL3), after a
+stand-in for the console's boot ROM or the reader's own copy of that ROM (run, never read).
+The CPU has its caches and pipeline timing, the RSP is whole, the RDP draws in all four of
+its modes, video scans out with its filters and audio gives a sample stream. Controllers,
+paks, the save chips and save states are modelled. Under scripted input this board has run
+Super Mario 64, Mario Kart 64, Star Fox 64 and F-Zero X from power-on into play, and has
+continued the first three, Ocarina of Time, Banjo-Kazooie and Super Smash Bros. from save
+states for up to 1,000 fields at a time.
 
-Where the board and ares part, the reason is named: ares's RDP takes no time (GoldenEye
-007's opening runs at half speed on the board, whose RDP time is DOC's lower bound), and
-ares charges cached loads and stores a PClock more than nemu64-test's Timing build says
-(Super Smash Bros.'s opening pick and some long timing reads follow from it).
+**Not here.** Speed, and what needs it: playing, live sound, a sweep of the game library.
+Late scenes are reached by loading a save state written by the Rust version, and some
+(GoldenEye 007, fifteen attract modes) were run by that version alone. Only the NTSC
+console is tested (the PAL stand-in boot is known to leave one register unlike the real boot
+ROM). Not built: the Transfer Pak, voice unit, mouse, keyboard, 64DD, iQue Player, Aleck64,
+and the 6105 lockout chip's run-time challenge. Version 0.1.0.dev0, not on PyPI, no CI yet.
 
-**Evidence.** Every behaviour carries its evidence tag (MEASURED, DIE, TEST ROM, DOC,
-OBSERVED, FITTED, HYPOTHESIS; [docs/decisions.md](docs/decisions.md)). The test ROMs whose
-verdicts come from consoles are this board's hardware judges; ares, MAME and parallel-rdp
-are detectors run as programs, so agreeing with them is OBSERVED, and "in step with ares" is
-not "matches the hardware". No capture of a console's VI output, DMA times or RDP times is
-held, so the VI's filters and the RDP's time are fitted or documented, not measured.
+**Not known.** Nobody in this project has measured a console. The test programs' expected
+answers are their authors', some of whom state they ran them on consoles; that is the
+strongest evidence held. No capture of a console's video output, of how long a DMA or the
+RDP takes, or of the RSP's cycle counts is held: the video filters were fitted to another
+emulator (ares), the RDP's pixel arithmetic was measured from a renderer (parallel-rdp) run
+as a black box, and the RDP's time is a documented lower bound. Where the board and ares
+part in a game, the causes found were timing, and nothing held says which of the two is right.
 
-**What a Python N64 can be:** the specification and a test runner, not a player (about 3 s
-a field under PyPy; [docs/domains-and-speed.md](docs/domains-and-speed.md)).
+## A short example
 
-Start with [docs/start-here.md](docs/start-here.md), then
-[docs/handoff-brief.md](docs/handoff-brief.md).
+Python 3.11 or newer (CPython, or PyPy, which is two to three times quicker here). The cores
+are installed from checkouts beside this one, each at the commit `pyproject.toml` names.
 
-```sh
-python3 scripts/setup_env.py                           # .venv, .venv-pypy with both cores at their pins
-python3 validation/run_dillon.py --python .venv-pypy/bin/python   # M1 judges (docs/status.md)
-PYPY_GC_NURSERY=1M nice taskset -c 0-19,21-31 .venv-pypy/bin/python validation/run_nemu64.py   # nemu64-test, all groups
-python3 validation/run_krom_rsp.py --python .venv-pypy/bin/python # M2a-M2d judges
-python3 validation/run_krom_rdp.py --python .venv-pypy/bin/python # M4a-M4c judges
-python3 validation/run_krom_sound.py --python .venv-pypy/bin/python --out DIR  # M3 AI judge
-python3 validation/run_krom_vi.py --python .venv-pypy/bin/python  # M3 and M5 krom judges
-python3 validation/run_savetest.py --python .venv-pypy/bin/python --out DIR  # M5 SaveTest-N64
-MAME_ROMPATH=... NO_INTRO_DIR=... python3 validation/run_pif_boot.py --python .venv-pypy/bin/python --mame  # R4 PIF boot
-python -I scripts/fetch_references.py                  # test ROMs, comparators -> reference/src/
-python -I scripts/fetch_wiki.py                        # pinned n64brew revisions -> reference/wiki/
-NO_INTRO_DIR=... python -I scripts/census_nointro.py   # -> tests/detectors/census-nointro-n64.txt
+```console
+git clone https://github.com/alewman/vr4300-python && git clone https://github.com/alewman/rsp-python
+git clone https://github.com/alewman/n64-python
+cd n64-python
+python3 scripts/setup_env.py     # makes .venv, and .venv-pypy if PyPy 3.11 is installed
+(cd ../vr4300-python && python3 -I scripts/fetch_references.py --no-repos)   # test ROMs
 ```
 
-Nothing fetched is committed. Nintendo's PIF ROM, CIC and IPL3 code are never committed,
-copied or read; most fetched test ROMs carry Nintendo's 6102 IPL3 in their headers: run only.
-Cartridges are the player's own, found through `NO_INTRO_DIR`.
+No game, boot ROM or test ROM is in this repository. That fetch brings Dillon's n64-tests,
+26 programs that each check one CPU instruction and leave -1 in register r30 on a pass:
 
-Licence: MIT (LICENSE). Every source file carries an SPDX header. Notices for the permissive
-sources whose facts are cited: [NOTICE.md](NOTICE.md); what was read and how:
-[docs/provenance.md](docs/provenance.md).
+```python
+import sys
+from pathlib import Path
 
-## History
+from n64_python import N64, Cartridge
 
-Each milestone as it was reached; the counts are those of the day, kept as measured.
+cart = Cartridge(Path(sys.argv[1]).read_bytes())  # a big-endian .z64 image you supply
+machine = N64()  # an NTSC console with 4 MiB of memory
+machine.boot(cart)  # stands in for the console's boot ROM; the cartridge's own IPL3 runs next
+entry = cart.header.entry & 0xFFFFFFFF
+assert machine.run(40_000_000, until=lambda m: m.cpu.pc & 0xFFFFFFFF == entry) == "until"
+machine.run(50_000_000, until=lambda m: m.cpu.gpr[30] == 0)  # the test clears r30,
+assert machine.run(50_000_000, until=lambda m: m.cpu.gpr[30] != 0) == "until"  # then sets it
+assert machine.cpu.gpr[30] == 2**64 - 1  # -1: every case passed
+print(machine.instructions, "instructions")
+```
 
-**M1 (2026-12-04):** the bus responder (the memory map, its freezes and open bus),
-RDRAM with its 9th bit and the registers an IPL3 initialises, the PI (direct I/O and DMA),
-the MI, a functional IPL1-IPL2 after which the cartridge's own IPL3 runs on
-vr4300-python (pinned `03e5131`), and a frame-buffer reader. Measured at
-`7e54535` ([docs/status.md](docs/status.md)): Dillon's n64-tests **26 / 26**; krom's
-CPUTest/CPU **44 / 45** (44 / 44 match their pictures' verdict text; the timing program
-waits for the CPU's caches); rasky's PI DMA hardware dumps **24,512 / 24,512** records
-identical; seeded faults 5 / 5. **M1 passed on 2026-12-07** (era3-28): nemu64-test's whole
-base build runs on the board (`validation/run_nemu64.py`, about 5 minutes): its M1 groups
-cart_memory 21 / 22, rdram 10 / 10, mi 5 / 5, startup 2 / 2, and 983 / 1040 tests in all,
-every failure classified (the caches and Status.RE not yet in the core, one timing row, one
-FCR0 row where two tier-3 sources disagree); vr4300-python pinned `492d6b9`.
+Saved as `example.py` and given `../vr4300-python/reference/test-roms/dillon-n64-tests/addiu.z64`,
+it prints `24296692 instructions` after 30 to 40 s under PyPy or about 100 s under CPython
+(a shared Linux machine, 2026-12-22). `validation/run_cart.py` runs a cartridge of your own
+by its No-Intro name (`NO_INTRO_DIR`) and saves pictures; its command is at its top.
 
-**M2a (2026-12-04):** the SP interface completed (SP_STATUS, the semaphore, SP DMA with its
-latched addresses, rows and skips, single step, the SP interrupt) and
-rsp-python pinned at `9794500` (its scalar unit), stepped one instruction
-per RCP cycle in the board's timeline. Measured at `d8cb90d`: krom's RSPTest/CPU **14 / 14**,
-RSPTest/MEM/IMEM and both DMAAlignment-SP programs pass (all 17 match their pictures'
-verdict text); M1's judges unchanged; seeded faults 13 / 13. Decisions:
-[docs/decisions.md](docs/decisions.md).
+## How it is tested, and what each test proves
 
-**M2b (2026-12-04):** rsp-python pinned at `4d69e27` (its rung 2: the COP2 moves and every
-vector load and store), the RSP's DMEM accesses through the board, and the CPU/RSP
-collision rule in SP memory (DOC for what happens, HYPOTHESIS for when). Measured at
-`2ea6983`: krom's RSPTest/CP2/LOADSTORE **3 / 3** pixel-identical (LTV, LWV,
-TransposeMatrix), M2a's 17 and M1's judges unchanged; seeded faults 18 / 18.
+Each row names where the expected answers came from. Counts are each test's latest recorded
+run; [docs/status.md](docs/status.md) has the command, commit and date of every one.
 
-**M2c (2026-12-04):** rsp-python pinned at `9759b15` (its rung 3: the multiplies, the
-48-bit accumulator, the clamps, VRNDP/VRNDN, VMACQ, VSAR). krom's RSPTest/CP2 VMULF, VMACF,
-VMUDL, VMUDN, VMADL, VMADN and VSAR **7 / 7** pixel-identical; the 20 earlier krom RSP
-programs and M1's judges unchanged ([docs/status.md](docs/status.md)).
+| Test | Its answers came from | Passing shows | It cannot show |
+| --- | --- | --- | --- |
+| Dillon's n64-tests: 26 of 26 | their author; self-checking | each tested instruction computes the expected values after a real boot | timing, anything outside the CPU |
+| nemu64-test: 1,032 of 1,040 tests in its base build, 26 of 26 in its timing build | its author, who runs it on consoles | registers, memory, RSP, caches, exceptions and 1,604 timing values agree with the expectations; the 8 failures are one register where two sources disagree and reverse-endian mode, which the CPU core does not model | the RDP beyond 6 tests; DMA durations |
+| krom's test programs (CPU, RSP, RDP, video, input, sound) | the author's expected screens beside each program | the same verdict text or picture; 7 of 55 RSP programs and 3 others are classified, each with its reason | whether those screens are console captures: the files do not say |
+| rasky's PI DMA dumps: 24,512 of 24,512 records | memory dumps their author took from consoles | cartridge-to-memory DMA moves exactly those bytes for every alignment and length | DMA in the other direction |
+| libdragon's suite 101 of 107 (5 skipped, 1 the test's own fault), mimi, n64_controller_test, SaveTest-N64 | their authors' expectations; pictures checked against ares | controllers, paks, save-chip detection and the SDK's own tests behave as expected | console timing (94 of 107 in the console build) |
+| Boot check: 8 of 8 | the reader's boot ROM run on the board, and MAME's registers | the stand-in boot hands over the same state as the real boot ROM for five lockout-chip types | the boot ROM's own timing |
+| Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run without reading their source | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
+| 239 unit tests; 125 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
 
-**M2d (2026-12-07):** rsp-python pinned at `8c574c0` (its rungs 4-5: adds, compares,
-clips, merge, logic, VMOV, the undocumented rows, the reciprocal unit): the vector unit is
-complete. All 38 of krom's RSPTest/CP2 programs run: **31 PASS, 7 classified** (six where
-krom's RESERVED check data and nemu64-test disagree about an undocumented row's
-accumulator, one picture laid out apart), 0 unexplained; the 27 earlier krom RSP programs
-unchanged. M2's exit still needs rsp-python rung 6 and nemu64-test `rsp_timing`.
+The unit tests were rerun for this page (`e4f69ee`, 2026-12-22, CPython 3.14: 239 passed with
+Dillon's ROMs fetched; 237 passed and 2 skipped without). The other rows are recorded runs of
+2026-12-09 to 2026-12-22; nothing under `src/` or `tests/` has changed since `38a6cbe`
+(2026-12-18). [docs/validation.md](docs/validation.md) says what the other runners need.
 
-**M4a (2026-12-07):** the RDP begins, as a board package (`n64_python.rdp`): the DPC
-interface (command DMA from RDRAM and over the XBUS from DMEM, the pending transfer, the
-status bits and counters, SYNC_FULL raising the DP interrupt), every command's length, the
-state, TMEM with LOAD_BLOCK, LOAD_TILE and LOAD_TLUT, FILL rectangles and COPY texture
-rectangles (plain, flipped, with a TLUT). The RDP does its work inside the register write
-that starts it (no time yet: HYPOTHESIS). Measured at `0cd1d43`: krom's RDPTest/CPU and
-RDPTest/RSP **2 / 2** (their checks pass; every picture row identical but the three counter
-lines, which the pictures show as 0); parallel-rdp as a detector **1007 / 1012** cases
-identical; earlier judges unchanged ([docs/rdp.md](docs/rdp.md), "M4a as built").
+```console
+.venv/bin/python -m pytest -q tests                                # seconds
+python3 validation/run_dillon.py --python .venv-pypy/bin/python    # about 1 minute on 6 CPUs
+```
 
-**M4b (2026-12-07):** 1- and 2-cycle mode: triangles (the edge walker, 8-sample coverage,
-shade, S/T/W and Z interpolated, the perspective divide), rectangles as left-major
-triangles, texture sampling (every format, the TLUT, clamp/mirror/mask, the 3-point filter,
-the mid-texel average, the YUV step, the LOD), the combiner, the alpha fixups and compare,
-dither, the blender, coverage and Z. Decision 4's model: spans evaluated in the RDP's order
-with the hazards' one-pixel lags (RH#001-003, the 2-cycle bugs) as a table, and n64brew's
-unsynced-attribute corruption table applied to the pixels still in the pipeline. krom's
-RSPTest/XBUS **PASS** (its picture's distinct lines), nemu64-test's `filled_triangle`
-triangles and scissor sweeps pass as unit tests, parallel-rdp as a detector identical on
-**499 / 500** random cases outside the lags (every lag difference attributed); the
-arithmetic is OBSERVED from parallel-rdp, so it is fidelity to a detector, not hardware
-accuracy ([docs/rdp.md](docs/rdp.md), "M4b as built"). **Rewritten clean-room on
-2026-12-07** (era3-55, Aubrey's decision "C"): the four M4b modules were moved aside unread
-and written again from n64brew and black-box probes of parallel-rdp (never its source);
-krom 3 / 3, nemu64-test `rdp` 6 / 6, unit tests 122 / 122, M4b's seeded faults 10 / 10; the
-detector now agrees on 291 / 300 `plain` cases (was 300), `aa` 84 / 100, `extra` 83 / 100,
-every difference classified ([docs/status.md](docs/status.md)).
+## Where it sits in the family
 
-**M3 and M5 (2026-12-08):** the VI (the line counter with fields, V_INTR's rules and its
-odd-field erratum, line-by-line scan-out with the scale registers, the AA filter and divot
-from SGI's patent US 5,742,277, dedither and gamma as HYPOTHESIS, the documented errata) and
-the AI (the double buffer, the interrupt at a buffer's start, the delayed carry, the sample
-stream); the SI and the PIF's joybus frame, the controller, Controller Pak, Rumble Pak,
-EEPROM 4K/16K, RTC, SRAM and FlashRAM. krom's InterruptVI, ExceptionVIIntrDisabled, both
-VI scrolling programs, the four FrameBuffer programs and two of three Input programs pass
-(the third's picture records the author's input); SaveTest-N64 detects each fitted save type
-(5 / 5); krom's CoverageTest picture is MAME's (a detector): 2,079 of 75,840 pixels differ.
-No picture of a console's VI output is held, so the filters' arithmetic is not judged on
-hardware ([docs/validation.md](docs/validation.md), "M3 and M5 results").
+This is one of a family of emulators that keeps three versions of each part. The Python one
+(this) is the specification, where hardware behaviour is defined and corrected; the Rust one
+(n64-rust) transcribes it line by line and must match it at every CPU instruction; the fast
+one (n64-rust-fast) makes that faster without changing a cycle. A bug found in a Rust version
+is reported here, fixed here, and carried down by merges. This board is built on separate
+cores, each with its own versions, and depends on each at a fixed commit (`pyproject.toml`):
+vr4300-python `0a07110` and rsp-python `3feb211`. n64-rust follows this repository at
+`38a6cbe`, which holds every rule in the code as of 2026-12-22; where both ran a scene from
+the same save state, their states afterwards were byte-identical.
 
-**M4c and the owed judges (2026-12-08):** COPY-mode triangles, the FILL/COPY triangle span,
-the right-major FILL triangle's hang, chroma key (DOC's formula; no detector models it) and
-the RDP's time as SYNC_FULL's interrupt and DPC_STATUS show it; parallel-rdp agrees on
-297 / 300 COPY and 297 / 300 FILL triangle cases. krom's Sound programs: the AI's stream
-equals each PCM program's own buffer and ares's DAC samples; krom's CoverageTest: ares and
-MAME agree and the board's AA filter differs (a lead).
+## More to read
 
-**M6 (2026-12-08):** with vr4300-python's rungs 4 (the caches) and 5 (the pipeline's time)
-and the board's RDRAM read time fitted to nemu64-test's timing rows, nemu64-test's Timing
-build passes 26 / 26 (1604 values); DMA durations and the RSP's and RDP's cycle counts are
-still owed ([docs/status.md](docs/status.md), "M6").
+- [docs/start-here.md](docs/start-here.md): the machine, its clocks, and what to read next.
+- [docs/status.md](docs/status.md) (every check, count, commit and date),
+  [docs/validation.md](docs/validation.md) (what each check can decide) and
+  [docs/decisions.md](docs/decisions.md) (each choice with its evidence tag).
+- [docs/domains-and-speed.md](docs/domains-and-speed.md): why Python is this slow here.
+- [docs/README.md](docs/README.md) lists every document; [docs/history.md](docs/history.md)
+  and [docs/handoff-brief.md](docs/handoff-brief.md) are history (milestones, the first brief).
 
-**M6, fifth sitting (2026-12-09):** RCP register reads take 10 SClocks, fitted to krom's
-CPUTIMINGNTSC and CP1TIMINGNTSC (their counts now 0.1-1.7 % from the author's console, were
-up to 51 %); the VI's AA filter and dedither re-fitted to ares by black-box probes (krom's
-CoverageTest now identical to ares dot for dot); the PI's DMA interrupt on the board's
-timeline, after which **Super Mario 64 (USA) boots to its title screen** on the board
-([docs/status.md](docs/status.md), "M6, fifth sitting").
+## Licence and credits
 
-**R3, save states (2026-12-10):** the format both tiers write and read, owned here
-([docs/savestate.md](docs/savestate.md)): a census per part (every attribute state or
-declared not state, checked by a test), the `N64STATE` container (chunks, a version, a
-CRC-32), and a reader that refuses anything unknown. A state saved mid-run and loaded into
-a freshly wired console with blank devices continues identically on Dillon's 26, krom's
-RDP and RSP programs, SaveTest-N64 with each save type, and Super Mario 64 (USA) and Star
-Fox 64 (USA), including states taken while the RSP runs and an RDP SYNC_FULL is due
-([docs/status.md](docs/status.md), "R3").
+MIT; see [LICENSE](LICENSE). Every source file carries an SPDX header. Nothing fetched is
+committed. Nintendo's PIF ROM, CIC and IPL3 code are never committed, copied or read; most
+fetched test ROMs carry Nintendo's 6102 IPL3 in their headers: run only. Cartridges are the
+player's own, found through `NO_INTRO_DIR`; the boot ROM, if used, through `MAME_ROMPATH`.
 
-**M6, seventh sitting (2026-12-10): the RDP's noise.** Star Fox 64 (USA)'s lens flare lost
-its halo on the board: replaying the game's own RDP frame (`validation/rdp_replay.py`, new:
-the board's RDRAM and command words through ares and through the board's RDP) showed ares
-drawing the halo from the board's list, and bisecting it found the RGB and alpha noise
-dithers unmodelled. The noise source is now three LFSRs (DOC: n64brew and the console study
-it links), feeding NOISE and both noise dithers (their phase and bit use HYPOTHESIS): the
-replayed frame's mean level is 104.0 against ares's 103.5 (was 92.8), and the running game
-draws the halo as ares does ([docs/rdp.md](docs/rdp.md), "Noise").
-
-**R4, the PIF boot (2026-12-12):** `N64.pif_boot(cart, pif_rom)` runs the player's PIF boot
-ROM (found through `MAME_ROMPATH`, run and never read) from the VR4300's reset vector, with
-the PIF's power-on exchange with the cartridge's CIC (`cic.py`: seeds and IPL2 checksums from
-n64brew), lockout and checksum commands modelled; the functional boot stays the default.
-`validation/run_pif_boot.py` judges one by the other at the IPL3's first instruction and at
-the game's, and against MAME's handover: **8 / 8** cases (Dillon's, krom's, nemu64-test's
-libdragon IPL3, and Super Mario 64, Star Fox 64, Banjo-Kazooie, Ocarina of Time and F-Zero X:
-CICs 6101, 6102, 6103, 6105, 6106). The real IPL2 passes the PIF's compare against the
-documented checksum for each CIC. Found: IPL2 loads DMEM from 0x40 only (boot.py fixed, C15),
-and a 6105 IPL3 needs the `ra` IPL2 leaves, which the functional boot now sets as observed
-on the PIF boot (Aubrey's ruling, 2026-12-12: 6105 cartridges boot both ways);
-the 6105 run-mode challenge stays unanswered (U10) ([docs/status.md](docs/status.md), "R4").
-
-**The libdragon test ROMs (2026-12-12):** built from source in emu-tools-gpl
-`tools/n64-testroms` (open IPL3, SHA-1s repeatable) and run by `validation/run_libdragon.py`:
-libdragon's test suite **101 / 107** (emulator build; the one failure is the test's own at
-that pin, as on ares) and **94 / 107** (console build: timing rows and one Count-phase
-finding reported to vr4300-python); mimi **8 / 8** and n64_controller_test **7 / 7** screens
-as ares draws them, and its Controller Pak read/write as written
-([docs/status.md](docs/status.md), "The libdragon test ROMs").
-
-**Cartridges into play (2026-12-13):** with controller scripts, **Mario Kart 64 (USA)
-reaches a race** (Luigi Raceway, Mario driving) with every picture as ares draws it on the
-same presses but the borders (OBSERVED: 1,700-1,900 of 151,680 dots more than 4 apart, 1,659
-of them the 7 columns ares leaves black at the right), and **Star Fox 64 (USA) reaches
-Corneria under the player's control** after 7,150 fields, its pictures as ares's within the
-gamma dither (bright scenes' 40 x 24 blocks within 2 levels). The near-black noisy
-backgrounds, 1.4 levels darker on the board at first, led to the gamma curve's rule:
-**the VI's gamma takes 14 bits** (each channel over 6 bits of dither noise, the 7-bit root
-shown doubled), settled against ares by a ramp probe; the menu's dark rows now average
-10.40 levels against ares's 10.38 ([docs/status.md](docs/status.md), "The gamma curve at
-the dark end").
-Banjo-Kazooie and Ocarina of Time were scripted in ares only (their openings run past
-what the sitting allowed). Found on the way: the VI leaves the
-first 8 screen pixels after H_START black (DOC's "several", ares's 8: fixed in vi.py), and
-the boot's extra 52-95 fields were ares counting frames while the VI is off (explained);
-the board's dark transitions between Mario Kart 64's screens run 6-9 fields shorter than
-ares's (recorded, no judge) ([docs/status.md](docs/status.md), "Cartridges into play").
-Ocarina of Time's crash was its boot check of the 6105 IPL3's RSP registers, a timing check
-of the PI's 1 MiB DMA against an RSP poll loop: the board now boots 6105/7105 cartridges
-through the PIF boot, steps the RSP by rsp-python's pipeline, and charges the PI's DMA per
-page and buffer, and the check passes ([docs/status.md](docs/status.md), "Ocarina of Time's
-boot check").
-
-**First play (2026-12-18):** continued from n64-rust-fast's states at field 15,000 (the
-board's own Ocarina of Time state at 4,000 byte-identical to that tier's), the board plays
-**Ocarina of Time (Link in his house) and Banjo-Kazooie (Spiral Mountain)**, its states at
-16,000 byte-identical to the Rust tier's; and **F-Zero X reaches a race from power-on**
-(Mute City, every menu as ares draws it). The RDP's alpha compare takes a random threshold
-with dither_alpha_en (uniform, as ares shows; its bits HYPOTHESIS; F-Zero X's dissolve
-between pages now drawn as ares draws it), and dedither runs in
-every AA mode, as ares runs it. Mario Kart 64's shorter dark spells against ares are ares's
-2-PClock cached loads and stores (nemu64-test says 1): closed, no change
-([docs/status.md](docs/status.md), "First play through cross-tier states").
-
-**On the move (2026-12-19):** controller scripts take the stick (`"stick": [x, y]`, the
-controller's two bytes; ares's detector, emu-tools `tools/ares` 0.3.0, reaches the same
-bytes, and n64_controller_test's ten stick screens are ares's dot for dot). **Super Mario 64
-runs, turns and jumps in the castle grounds** in step with ares (every picture the same
-scene, 1,700-2,900 of 151,680 dots apart), and **Star Fox 64 steers through Corneria** (the
-board continuing from n64-rust-fast's state, byte-identical where both ran). F-Zero X's
-machine-page transition is paced by the CPU's unpacking of the page (a directed probe), so
-it turns on CPU timing; not settled ([docs/status.md](docs/status.md), "The stick in
-controller scripts").
-
-**Super Smash Bros. (2026-12-20):** into a 1P fight through a cross-tier state, 157 / 157
-pictures the same as ares's at lag 65-66; the opening's random pick of fighters follows the
-machine's time (a timing split with ares, no rule changed); fifteen more cartridges'
-attract modes surveyed the day before, and GoldenEye 007's half-speed opening explained by
-the RDP's time ([docs/status.md](docs/status.md), "Fifteen more cartridges" and "Super
-Smash Bros.'s opening pick").
+The behaviour comes from the n64brew wiki (CC BY-SA 4.0, facts only, pinned revisions), with
+facts from ares (ISC, the ares team, Near et al), libdragon (Unlicense; its open IPL3 by
+Giovanni Bajo), parallel-rdp (MIT, Themaister, Hans-Kristian Arntzen) and SGI's patent
+US 5,742,277, each cited where it is used; [NOTICE.md](NOTICE.md) keeps their notices. The
+checks are Dillon's n64-tests (no licence stated: run only), nemu64-test (MIT, lemmy-64),
+krom's N64 tests (Unlicense, Peter Lemon), rasky's n64_pi_dma_test (no licence stated: its
+dumps read as data), libdragon's tests, mimi (MIT, wermipls), n64_controller_test (MIT,
+Ryzee119) and SaveTest-N64 (Unlicense, meeq). ares, MAME (a closed box: its source is never
+opened) and parallel-rdp are run as programs for comparison. The RDP's pipeline modules were
+rewritten clean-room on 2026-12-07; [docs/provenance.md](docs/provenance.md) has the record.
