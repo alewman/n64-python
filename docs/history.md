@@ -4,7 +4,8 @@
 > **History.** This text was the "History" section of README.md until 2026-12-22, moved here
 > whole and kept as it was written. The current state is in [status.md](status.md) and the
 > [README](../README.md); where they differ, they are right. Only the link targets were
-> changed (they now start from this folder).
+> changed (they now start from this folder), and on 2026-12-23 given names and session names
+> were replaced by "the author" or dropped.
 
 Each milestone as it was reached; the counts are those of the day, kept as measured.
 
@@ -69,7 +70,7 @@ triangles and scissor sweeps pass as unit tests, parallel-rdp as a detector iden
 **499 / 500** random cases outside the lags (every lag difference attributed); the
 arithmetic is OBSERVED from parallel-rdp, so it is fidelity to a detector, not hardware
 accuracy ([docs/rdp.md](rdp.md), "M4b as built"). **Rewritten clean-room on
-2026-12-07** (era3-55, Aubrey's decision "C"): the four M4b modules were moved aside unread
+2026-12-07** (era3-55, the author's decision "C"): the four M4b modules were moved aside unread
 and written again from n64brew and black-box probes of parallel-rdp (never its source);
 krom 3 / 3, nemu64-test `rdp` 6 / 6, unit tests 122 / 122, M4b's seeded faults 10 / 10; the
 detector now agrees on 291 / 300 `plain` cases (was 300), `aa` 84 / 100, `extra` 83 / 100,
@@ -134,7 +135,7 @@ libdragon IPL3, and Super Mario 64, Star Fox 64, Banjo-Kazooie, Ocarina of Time 
 CICs 6101, 6102, 6103, 6105, 6106). The real IPL2 passes the PIF's compare against the
 documented checksum for each CIC. Found: IPL2 loads DMEM from 0x40 only (boot.py fixed, C15),
 and a 6105 IPL3 needs the `ra` IPL2 leaves, which the functional boot now sets as observed
-on the PIF boot (Aubrey's ruling, 2026-12-12: 6105 cartridges boot both ways);
+on the PIF boot (the author's ruling, 2026-12-12: 6105 cartridges boot both ways);
 the 6105 run-mode challenge stays unanswered (U10) ([docs/status.md](status.md), "R4").
 
 **The libdragon test ROMs (2026-12-12):** built from source in emu-tools-gpl
@@ -260,7 +261,7 @@ holds a steady lag either way (85 against 101 fields), so those two attract runs
 are not the cache rule alone; not chased.
 
 **From 2026-12-19's second sitting:** the first step below stands (it waits on n64-rust's
-carries, DeepSeek's). Done: fifteen more cartridges' attract modes against ares, no rendering
+carries). Done: fifteen more cartridges' attract modes against ares, no rendering
 fault found; GoldenEye 007's half-speed opening explained by the RDP's time against ares's
 instant RDP (section "Fifteen more cartridges"). Open from it: a console capture of
 GoldenEye's blood or of a DP interrupt's time would judge the RDP time table (rdp/timing.py)
@@ -385,7 +386,7 @@ interlock exists). Done 2026-12-08: vr4300-python rung 4 upstream and repinned (
 differs in 1.3 % of dots: black-box probes of CoverageTest-style buffers through both,
 written in our arithmetic), then M6's DMA durations and the RSP pipeline (rsp-python rung 6).
 mimi and n64_controller_test stay owed: they need a MIPS GCC (GPL, a build tool: belongs in
-emu-tools-gpl) and libdragon (Unlicense); listed for the coordinator, not installed.
+emu-tools-gpl) and libdragon (Unlicense); listed for the tools repository, not installed.
 
 Earlier step (done 2026-12-08): M4c, then the owed M3/M5 judges (the sound comparison,
 ares's CoverageTest picture).

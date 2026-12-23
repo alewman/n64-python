@@ -41,7 +41,7 @@ and the 6105 lockout chip's run-time challenge. Version 0.1.0.dev0, not on PyPI,
 answers are their authors', some of whom state they ran them on consoles; that is the
 strongest evidence held. No capture of a console's video output, of how long a DMA or the
 RDP takes, or of the RSP's cycle counts is held: the video filters were fitted to another
-emulator (ares), the RDP's pixel arithmetic was measured from a renderer (parallel-rdp) run
+emulator (ares), the RDP's pixel arithmetic was observed from a renderer (parallel-rdp) run
 as a black box, and the RDP's time is a documented lower bound. Where the board and ares
 part in a game, the causes found were timing, and nothing held says which of the two is right.
 
@@ -54,7 +54,7 @@ are installed from checkouts beside this one, each at the commit `pyproject.toml
 git clone https://github.com/alewman/vr4300-python && git clone https://github.com/alewman/rsp-python
 git clone https://github.com/alewman/n64-python
 cd n64-python
-python3 scripts/setup_env.py     # makes .venv, and .venv-pypy if PyPy 3.11 is installed
+python3 scripts/setup_env.py     # makes .venv, and .venv-pypy if ~/.local/bin/pypy3.11 exists
 (cd ../vr4300-python && python3 -I scripts/fetch_references.py --no-repos)   # test ROMs
 ```
 
@@ -78,7 +78,8 @@ assert machine.cpu.gpr[30] == 2**64 - 1  # -1: every case passed
 print(machine.instructions, "instructions")
 ```
 
-Saved as `example.py` and given `../vr4300-python/reference/test-roms/dillon-n64-tests/addiu.z64`,
+Saved as `example.py` and run as
+`.venv/bin/python example.py ../vr4300-python/reference/test-roms/dillon-n64-tests/addiu.z64`,
 it prints `24296692 instructions` after 30 to 40 s under PyPy or about 100 s under CPython
 (a shared Linux machine, 2026-12-22). `validation/run_cart.py` runs a cartridge of your own
 by its No-Intro name (`NO_INTRO_DIR`) and saves pictures; its command is at its top.
@@ -96,7 +97,7 @@ run; [docs/status.md](docs/status.md) has the command, commit and date of every 
 | rasky's PI DMA dumps: 24,512 of 24,512 records | memory dumps their author took from consoles | cartridge-to-memory DMA moves exactly those bytes for every alignment and length | DMA in the other direction |
 | libdragon's suite 101 of 107 (5 skipped, 1 the test's own fault), mimi, n64_controller_test, SaveTest-N64 | their authors' expectations; pictures checked against ares | controllers, paks, save-chip detection and the SDK's own tests behave as expected | console timing (94 of 107 in the console build) |
 | Boot check: 8 of 8 | the reader's boot ROM run on the board, and MAME's registers | the stand-in boot hands over the same state as the real boot ROM for five lockout-chip types | the boot ROM's own timing |
-| Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run without reading their source | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
+| Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run as programs (MAME as a closed box; some ares and parallel-rdp source files were read for single facts, listed in NOTICE.md) | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
 | 239 unit tests; 125 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
 
 The unit tests were rerun for this page (`e4f69ee`, 2026-12-22, CPython 3.14: 239 passed with

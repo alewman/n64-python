@@ -76,10 +76,8 @@ on its main line since `cd815e3`, 2026-12-22), so the 2026-12-18 rules and the 2
 stick, which sections below call "still owed", are carried; nothing in `src/` is waiting to
 travel.
 
-**Branches.** `main` is the line. Every other local branch (`era3-28`, `krom-cp0`,
-`krom-cp1`, `rdp-clean`, `games2`, `sitting-2026-12-20`, `public-2026-12-21`,
-`public2-2026-12-21`, `sit-2026-12-23`, `audit-2026-12-23`, `vr4300-count-repin`) is merged
-into it (`git branch --merged main`, 2026-12-22).
+**Branches.** `main` is the line. Every other local branch is merged into it
+(`git branch --merged main`, 2026-12-22).
 
 **Owed.** The next step is in "Next" at the end; the standing gaps are in "Open items". In
 short: no judge for DMA durations or the RSP's and RDP's cycle counts; the PAL row's
