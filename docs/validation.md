@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Validation: the board's oracles and its milestones
 
+What each check can and cannot decide, then each milestone's results as measured on its day.
+The latest count of every check, with its commit and date, is the first table of
+[status.md](status.md) ("Current state"); where a count here is older, that table is right.
+
 Tiers (Phase 0 rules): 1 hardware-captured > 2 manufacturer documents > 3 community documents
 and tests that pass on real hardware > 4 HDL > 5 emulators. A detector is never a judge.
 
@@ -14,7 +18,7 @@ tier 1 data, but taken by others, so we cite them as "MEASURED by their author".
 | n64brew wiki (50 pages) | 3 | CC BY-SA 4.0: facts only | `scripts/pinned_wiki.json` revisions | register maps, protocols, errata it reports | its "?"/TOVERIFY items; uncited claims stay HYPOTHESIS |
 | Nintendo/SGI SDK documents (RDP Command Summary, RSP Programmer's Guide, programming manual), on ultra64.ca | 2 | Nintendo's copyright, leaked: facts only, cite page | not fetched (links hidden behind scripts) | command formats as designed | hardware errata |
 | n64_pi_dma_test (rasky) hardware dumps | 1 (others' capture) / 3 | none stated: dumps read as data, from emu-tools-gpl `tools/n64-pi-dma-test` through `$EMU_TOOLS_GPL` (2026-12-04; no longer in `reference/`) | `fea460b` | every PI DMA alignment/length/page case, timings | RDRAM-to-cart, page-size effects |
-| nemu64-test (thelemmy), n64-systemtest (lemmy-64) | 3 | MIT | `9a8b9f7`, `196f542` | 1,125 tests; for the board: RSP 243, rsp_timing 4, sp_memory 23, cart_memory 23, pif_memory 9, rdram 10, mi 5, rdp 7, startup 2 | built from source only (not built tonight) |
+| nemu64-test (thelemmy), n64-systemtest (lemmy-64) | 3 | MIT | `9a8b9f7`, `196f542` | 1,125 tests; for the board: RSP 243, rsp_timing 4, sp_memory 23, cart_memory 23, pif_memory 9, rdram 10, mi 5, rdp 7, startup 2 | built from source only (built 2026-12-04: decisions.md 10, and "nemu64-test build" below) |
 | krom (PeterLemon/N64): RSPTest, RDPTest, RDRAMTest, Interrupt, PI DMA | 3 | Unlicense | `7085543` | results on screen; pictures beside many ROMs (clean 640x480 images with ImageMagick metadata, 2018-11-03: the author's expected screens; that they are console captures is not shown by the files: two of them, CPUSB and CPUSH, repeat a line as a capture would) | needs the VI picture for VI-dependent tests |
 | libdragon `tests/` and `boot/` | 3 | Unlicense | `e356bf3` | rdpq/RSP/joybus tests run on hardware by its developers; the open IPL3 | its expectations for corner cases are libdragon's |
 | tex_sampling_rom, mimi, n64_controller_test, SaveTest-N64, n64memtest | 3 | MIT, MIT, MIT, Unlicense, Unlicense | see `scripts/pinned_repos.json` | texture sampling, controllers, save detection, RDRAM | |

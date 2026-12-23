@@ -1,8 +1,15 @@
 <!-- SPDX-License-Identifier: MIT -->
-# n64-python documents (Phase 0)
+# n64-python documents
+
+The chip documents were written in Phase 0 (2026-11-25, before any code) and are kept current
+where the build changed them; status, decisions and provenance record the build itself.
 
 | Document | What it holds |
 | --- | --- |
+| [status.md](status.md) | the current state first (every check, its count, commit and date), then each sitting's record |
+| [decisions.md](decisions.md) | each open decision and chip-level choice, with its evidence tag and whether it is provisional |
+| [provenance.md](provenance.md) | what was read while writing each part, under what terms; author respect |
+| [history.md](history.md) | history: the README's milestone log and status.md's older "Next" paragraphs, moved on 2026-12-22 |
 | [start-here.md](start-here.md) | the machine, the clocks, where each chip lives |
 | [memory-map.md](memory-map.md) | the physical map; freezes, open bus, posted writes |
 | [interfaces.md](interfaces.md) | MI, PI, SI, AI, VI, RI and RDRAM |
@@ -17,4 +24,4 @@
 | [validation.md](validation.md) | oracles with tiers; milestones M1-M7 |
 | [mame-oracle.md](mame-oracle.md) | what MAME can and cannot tell the board |
 | [sources-n64.md](sources-n64.md) | proposed rows for emulator-lineage's sources.md |
-| [handoff-brief.md](handoff-brief.md) | scope, names, boundary, sockets, U/C, open decisions |
+| [handoff-brief.md](handoff-brief.md) | history: the Phase 0 brief (scope, names, boundary, sockets, U/C, open decisions); decisions.md says where each stands |

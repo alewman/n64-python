@@ -1,16 +1,17 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Start here: the Nintendo 64 as a board
 
-Phase 0, 2026-11-25. Evidence tags as the charter's; "n64brew: Page" means the pinned
+Written in Phase 0, 2026-11-25, before the build; what is built since is in
+[status.md](status.md). Evidence tags as the charter's; "n64brew: Page" means the pinned
 revision of that wiki page (`scripts/pinned_wiki.json`, CC BY-SA 4.0, facts only, tier 3).
 
 ## The machine
 
 | Part | What it is | Where it lives in the family |
 | --- | --- | --- |
-| VR4300 (NEC, MIPS III, 93.75 MHz) | the CPU, with caches, TLB, FPU | **vr4300-python** (core, Phase 0 beside this) |
+| VR4300 (NEC, MIPS III, 93.75 MHz) | the CPU, with caches, TLB, FPU | **vr4300-python** (core, pinned in `pyproject.toml`) |
 | RCP (one chip, 62.5 MHz) | the RSP, the RDP and the interfaces | |
-| - RSP | a MIPS-subset scalar unit plus an 8-lane 16-bit vector unit, 4 KB IMEM, 4 KB DMEM | **rsp-python** (proposed core: it is a CPU; Phase 0 docs only) |
+| - RSP | a MIPS-subset scalar unit plus an 8-lane 16-bit vector unit, 4 KB IMEM, 4 KB DMEM | **rsp-python** (core since 2026-12-04, pinned in `pyproject.toml`: it is a CPU) |
 | - RDP | the rasteriser, texture unit, combiner, blender, 4 KB TMEM | board package `rdp` (one machine uses it) |
 | - MI, PI, SI, AI, VI, RI | interrupt controller; cartridge bus; PIF link; audio DMA; video scan-out; RDRAM interface | board packages |
 | RDRAM | 4 MiB (+4 MiB Expansion Pak), 9-bit bytes | board |

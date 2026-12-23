@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Handoff: build `n64-python`, the Nintendo 64 board
 
+> **History.** This is the Phase 0 brief of 2026-11-25, written before any code, kept as it
+> was written. The current state is in [status.md](status.md), [decisions.md](decisions.md)
+> and the [README](../README.md); where they differ, they are right.
+
 ## Context you are inheriting
 
 The N64 is the family's first **era 3** board built from scratch (charter: tightly coupled
