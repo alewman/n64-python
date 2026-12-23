@@ -140,6 +140,77 @@ def test_parse_happens_on_command_bit_0_and_clears_it():
     assert pif.ram[0x3F] & 1 == 0 and len(pif.handshakes) == 1
 
 
+def test_a_handshake_with_nothing_to_send_resets_and_times_out():
+    """TX 0 with the reset flag (0x40): DOC gives 0x01-0x3F as the valid lengths, so what a
+    console answers is not known; HYPOTHESIS: the reset, no command, no reply (0x40)."""
+    m = machine()
+    pad = Controller()
+    pad.x = 40
+    m.plug(0, pad)
+    ram = run_frame(m, bytes([0x40, 0x01, 0xAA, 0xFE]).ljust(63, b"\0") + b"\x01")
+    assert ram[:3] == bytes((0x40, 0x41, 0xAA)) and pad.x == 0
+
+
+def test_lengths_rewritten_after_the_parse_never_leave_pif_ram():
+    """DOC: the parse keeps the handshakes' addresses; the lengths are read when it runs.
+    A direct write between the two makes RX 33 at 0x30: past the RAM, so it is not run
+    (HYPOTHESIS), and PIF RAM keeps its 64 bytes and its command byte."""
+    m = machine()
+    pad = Controller()
+    pad.x = 40
+    m.plug(0, pad)
+    pif = m.board.pif
+    pif.write_block(b"\xff" * 0x30 + b"\x03\x01\x02\x00\x00\xfe" + b"\xff" * 9 + b"\x01")
+    assert pif.handshakes == [(0, 0x30, False)]
+    pif.write_word(0x30, 0x43210200)  # ... and the reset flag, not acted on either
+    before = bytes(pif.ram)
+    pif.execute()
+    assert bytes(pif.ram) == before and len(pif.ram) == 64 and pad.x == 40
+    pif.write_word(0x30, 0x03010200)
+    pif.execute()  # it fits again: it runs
+    assert pif.ram[0x35] == 0  # the reply's first byte (no pak: zeros) over the 0xFE
+
+
+def test_no_frame_raises_or_changes_the_size_of_pif_ram():
+    """Guest bytes are any bytes: random frames, rewritten at random between the parse and
+    the run, over every device."""
+    import random
+
+    rng = random.Random(1)
+    m = machine()
+    for port, pad in enumerate((Controller(), Controller(ControllerPak()),
+                                Controller(RumblePak()))):  # fmt: skip
+        m.plug(port, pad)
+    m.fit_saves(eeprom=Eeprom(4), rtc=Rtc())
+    pif = m.board.pif
+    lead = (0x00, 0x01, 0x02, 0x03, 0x0A, 0x23, 0x40, 0x41, 0x43, 0x80, 0xC0, 0xFD, 0xFE, 0xFF)
+    for _ in range(3000):
+        frame = bytearray(rng.choice(lead) if rng.random() < 0.6 else rng.randrange(256)
+                          for _ in range(64))  # fmt: skip
+        frame[0x3F] = 1
+        pif.write_block(bytes(frame))
+        for _ in range(rng.randrange(4)):
+            word = int.from_bytes(bytes(rng.choice(lead) for _ in range(4)), "big")
+            pif.write_word(4 * rng.randrange(15), word)
+        pif.execute()
+        assert len(pif.ram) == 64
+    chips = m.board.pif.channels[4].chips
+    assert len(chips[0].data) == 512 and len(chips[1].sram) == len(chips[1].control) == 8
+
+
+def test_si_wr4b_waits_for_the_transfer_under_way():
+    """HYPOTHESIS, as a direct write's: the pending 64-byte read is finished, not lost
+    (DOC: the WR4B register is "basically broken")."""
+    m = machine()
+    si, pif = m.board.si, m.board.pif
+    pif.ram[0:4] = b"\xaa\xbb\xcc\xdd"
+    si.write(0, 0x1000, 0)
+    si.write(1 * 4, 0x1FC007C0, 0)  # RD64B
+    si.write(2 * 4, 0x12345678, 10)  # WR4B
+    assert m.board.rdram.dump(0x1000, 4) == b"\xaa\xbb\xcc\xdd" and si.dram_addr == 0x103C
+    assert si.pending[0] == "io"
+
+
 def test_address_checksum_and_crc():
     """DOC tables: 0x8001 for the pak's 0x8000 (bit 15's XOR 0x01); CRC-8 poly 0x85."""
     assert address_checksum(0x8000) == 0x01

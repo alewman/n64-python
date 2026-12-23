@@ -219,16 +219,20 @@ class Rtc:
     bytes of SRAM, block 2 the date and time in BCD, block 3 zeros; block numbers wrap
     within four. The time comes from the host's clock (``now`` returns a struct_time-like
     tuple; the board's default is a fixed date, so runs repeat: HYPOTHESIS-free host
-    policy, not hardware); a write to block 2 while stopped sets an offset from the host
-    clock. Which bits of block 0 read back is DOC (bytes 2, 3, 6, 7 read 0; byte 0 bits
-    7-2 read 0; byte 1 bits 6-3 and 0 read 0)."""
+    policy, not hardware); a write to block 2 (its write protection off) replaces the time
+    with the eight bytes written, which then **stand still**: DOC says the block "updates
+    once per second" while neither stop bit is set, so a console's clock would run on from
+    them. Open (decisions.md, "The small N64 items"): a clock that runs on needs the host
+    time of the write in the save state, a new format version. Which bits of block 0 read
+    back is DOC (bytes 2, 3, 6, 7 read 0; byte 0 bits 7-2 read 0; byte 1 bits 6-3 and 0
+    read 0)."""
 
     def __init__(self, now=None) -> None:
         self.control = bytearray(8)
         self.control[0] = 0x03  # write-protected after power-on (HYPOTHESIS)
         self.sram = bytearray(8)
         self.now = now or (lambda: (2001, 1, 1, 0, 0, 0, 1))  # year, month, day, h, m, s, weekday
-        self.offset = None  # a time written while stopped: (fields) kept as is
+        self.offset = None  # a time written: its eight bytes, kept as they are
 
     def stopped(self) -> bool:
         return bool(self.control[1] & 0x06)

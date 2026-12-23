@@ -441,6 +441,44 @@ def test_ai_sends_the_samples_it_played():
     assert ai.samples == [(32767, -32768), (1, 2)]
 
 
+def test_ai_new_rate_holds_from_its_write():
+    """HYPOTHESIS: a DACRATE write moves the end of the buffer that plays by the samples not
+    yet sent only; the event that ends it moves too, and the samples come once each."""
+    m, ai = ai_machine()
+    ai.capture = True
+    for n in range(64):
+        m.board.rdram.write(0x1000 + 4 * n, 4, n)
+    ai.write(0, 0x1000, 0)
+    ai.write(4, 0x100, 0)
+    half = buffer_units(ai, 0x80)
+    ai.write(4 * 4, 551, half)  # half the period
+    end = half + buffer_units(ai, 0x80)
+    assert ai.next_event == end and m.board.next_event <= end
+    assert ai.read(4, half) == 0x80
+    ai.update(end - 1)
+    assert ai.playing is not None
+    ai.update(end)
+    assert ai.playing is None and ai.samples == [(0, n) for n in range(64)]
+    ai.write(0, 0x1000, end)
+    ai.write(4, 0x100, end)
+    ai.write(4 * 4, 551, end + 100)  # the same rate again moves nothing
+    assert ai.playing == [0x1000, 0x100, end]
+
+
+def test_ai_sample_stream_crosses_a_chip_edge():
+    """The two chips give their own bytes (rdram.py, ``read``)."""
+    m, ai = ai_machine()
+    ai.capture = True
+    edge = 0x200000
+    for n in range(8):
+        m.board.rdram.write(edge - 16 + 4 * n, 4, n)
+    ai.write(0, edge - 16, 0)
+    ai.write(4, 32, 0)
+    ai.update(buffer_units(ai, 4))  # one sample sent: the next pairs straddle the edge
+    ai.update(buffer_units(ai, 32))
+    assert ai.samples == [(0, n) for n in range(8)]
+
+
 def test_dedither_compares_five_bit_values_in_32_bit_buffers():
     """OBSERVED (ares, vi.py _dedither): a 32-bit component is taken as its top five bits:
     centre 45 (5) with eight neighbours at 176 (22) gives 8 x 5 + 8 = 48, and neighbours

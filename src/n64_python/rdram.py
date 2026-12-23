@@ -256,7 +256,15 @@ class Rdram:
         return chip, base + (paddr & (MIB - 1))
 
     def read(self, paddr: int, size: int) -> int:
-        """``size`` bytes (1-8, inside one chip) as a big-endian integer."""
+        """``size`` bytes (1-8) as a big-endian integer. An access across a MiB edge, where
+        another chip may answer, is split there: each chip gives the bytes at its own
+        addresses (DOC: Id matching). The CPU and the DMA engines' aligned words never cross
+        one; the AI's sample stream, a VI line, a PI DMA from a halfword address and an RDP
+        pixel in a 32-bit image off a word address can."""
+        room = MIB - (paddr & (MIB - 1))
+        if size > room:
+            rest = size - room
+            return self.read(paddr, room) << (8 * rest) | self.read(paddr + room, rest)
         where = self.locate(paddr)
         if where is None:
             return 0
@@ -266,7 +274,14 @@ class Rdram:
         return int.from_bytes(chip.data[offset : offset + size], "big")
 
     def write(self, paddr: int, size: int, value: int) -> None:
-        """A normal-mode write of ``size`` bytes, with the U18 rule for the 9th bits."""
+        """A normal-mode write of ``size`` bytes, with the U18 rule for the 9th bits; split
+        at a MiB edge as ``read`` (the edge is even: no halfword is parted)."""
+        room = MIB - (paddr & (MIB - 1))
+        if size > room:
+            rest = size - room
+            self.write(paddr, room, value >> (8 * rest))
+            self.write(paddr + room, rest, value & ((1 << (8 * rest)) - 1))
+            return
         where = self.locate(paddr)
         if where is None:
             return

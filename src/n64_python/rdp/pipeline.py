@@ -24,6 +24,7 @@ from . import pixel, raster, texture, timing
 from .pixel import clamp9, combine, combine_fields, sext9
 
 ONE_CYCLE, TWO_CYCLE, COPY, FILL = 0, 1, 2, 3
+RGBA = texture.RGBA  # the only format that changes a colour image's 16-bit writes
 
 
 class PipeState:
@@ -454,7 +455,8 @@ def _read_memory(core, dec: Decoded, y: int, x: int):
     colour is still the memory's). 32-bit: the colour bytes, the coverage in the alpha's
     top 3 bits; 16-bit: each 5-bit channel as c << 3 (OBSERVED (black box): blends of
     16-bit memory), the coverage the alpha bit over the two 9th bits (the even byte's above
-    the odd's: HYPOTHESIS)."""
+    the odd's: HYPOTHESIS); a 16-bit image that is not RGBA: its high byte as a grey, the
+    coverage in bits 7-5 (OBSERVED: docs/rdp.md "The colour image write")."""
     fmt, size, width, addr = dec.image
     if size == 3:
         a = (addr + 4 * (y * width + x)) & 0xFFFFFF
@@ -463,6 +465,8 @@ def _read_memory(core, dec: Decoded, y: int, x: int):
     if size == 2:
         a = (addr + 2 * (y * width + x)) & 0xFFFFFF
         v = core.read(a, 2)
+        if fmt != RGBA:
+            return [v >> 8] * 3, (v >> 5) & 7
         cvg = ((v & 1) << 2) | (core.read_hidden(a) << 1) | core.read_hidden(a + 1)
         return [((v >> 11) & 31) << 3, ((v >> 6) & 31) << 3, ((v >> 1) & 31) << 3], cvg
     if size == 1:
@@ -663,11 +667,15 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     else:
         wcvg = memcvg
     pipe.pixels += 1
+    # the colour image write, by size and format (docs/rdp.md, "The colour image write")
+    if d is not None and not (size == 2 and fmt == RGBA):
+        out = [min(255, (c & ~7) + 8) if (c & 7) > dc else c for c, dc in zip(out, d)]
     if size == 3:
-        if d is not None:
-            out = [min(255, (c & ~7) + 8) if (c & 7) > dc else c for c, dc in zip(out, d)]
         pa = addr + 4 * (y * width + x)
         core._put(pa, 4, (out[0] << 24) | (out[1] << 16) | (out[2] << 8) | (wcvg << 5))
+    elif size == 2 and fmt != RGBA:
+        pa = addr + 2 * (y * width + x)
+        core._put(pa, 2, (out[0] << 8) | (wcvg << 5))
     elif size == 2:
         c5 = [c >> 3 for c in out]
         if d is not None:
@@ -676,6 +684,21 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
         core._put(pa, 2, (c5[0] << 11) | (c5[1] << 6) | (c5[2] << 1) | (wcvg >> 2))
         core.write_hidden(pa, (wcvg >> 1) & 1)
         core.write_hidden(pa + 1, wcvg & 1)
+    elif size == 1:
+        # the byte's address picks the channel, not the pixel's x: red even, green odd. The
+        # odd byte's bit 0 goes to both 9th bits of its halfword, the even byte leaves them
+        pa = (addr + y * width + x) & 0xFFFFFF
+        value = out[pa & 1]
+        ninth = value & 1 if pa & 1 else core.read_hidden(pa)
+        core._put(pa, 1, value)
+        core.write_hidden(pa & ~1, ninth)
+        if pa & 1:
+            core.write_hidden(pa, ninth)
+    else:  # 4-bit: a zero byte (DOC), the 9th bits left as they were
+        pa = (addr + y * width + x) & 0xFFFFFF
+        ninth = core.read_hidden(pa)
+        core._put(pa, 1, 0)
+        core.write_hidden(pa, ninth)
     if dec.z_update:
         _depth_write(core, zword_addr, zpix, dzcode)
 

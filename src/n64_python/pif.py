@@ -31,7 +31,9 @@ its observable behaviour as the wiki describes it.
   the command byte is the limit: HYPOTHESIS); bit 0x01 is then cleared. On RD64B each
   parsed handshake runs (TX bit 7: skip, nothing written; bit 6: reset the device first);
   RX's top bits are cleared, then set 0x80 when no device is on the channel and 0x40 on a
-  timeout (no reply, or fewer bytes than RX); the reply is written over the RX space.
+  timeout (no reply, or fewer bytes than RX); the reply is written over the RX space. The
+  lengths are those in PIF RAM at that moment: a handshake the CPU has since made too long
+  for the RAM is not run, and one with TX 0 sends nothing and times out (HYPOTHESIS, both).
   Channels 0-3 are the controller ports, 4 the cartridge (EEPROM, RTC).
 - Boot mode (DOC: PIF-NUS > RAM-based communication protocol, R4): each bit is cleared
   when done. 0x08 terminate boot. 0x10 ROM lockout: the PIF ROM reads 0 from then on.
@@ -260,16 +262,24 @@ class PIF:
             tx_byte = ram[p]
             if tx_byte & 0x80:
                 continue  # skip: nothing written (DOC)
+            # the lengths are read again now, and the CPU may have rewritten them since the
+            # parse (DOC: only the handshakes' addresses are kept). One that no longer fits
+            # before the command byte is not run, as the parse would have dropped it (DOC
+            # for the parse; HYPOTHESIS here): nothing is written past PIF RAM
+            tx, rx = tx_byte & 0x3F, ram[p + 1] & 0x3F
+            if p + 2 + tx + rx > 0x3F:
+                continue
             if tx_byte & 0x40 and device is not None:
                 device.reset()
-            tx, rx = tx_byte & 0x3F, ram[p + 1] & 0x3F
             ram[p + 1] = rx  # top bits cleared, then the error flags (DOC)
             data = bytes(ram[p + 2 : p + 2 + tx])
             spent += 4.0 * (8 * tx + 1) + 7.0
             if device is None:
                 ram[p + 1] |= 0x80
                 continue
-            reply = device.transact(data, rx)
+            # TX 0 (0x40: a reset and nothing sent; DOC gives 1-63 as the valid lengths): no
+            # command reaches the device, so nothing answers (HYPOTHESIS: a timeout)
+            reply = device.transact(data, rx) if tx else None
             if reply is None or len(reply) < rx:
                 ram[p + 1] |= 0x40
                 spent += 62.5  # DOC: the device's reply window
@@ -352,6 +362,8 @@ class SI:
                 return
             self._begin("wr64b", _bits(512 + 16), now)
         elif number == WR4B:
+            if self.pending is not None:
+                self._finish()  # as a direct write: the transfer under way is not lost
             self.latch = value & 0xFFFFFFFF
             self.pif.write_word(self.last_address, self.latch)
             self._begin("io", _bits(32 + 16), now)

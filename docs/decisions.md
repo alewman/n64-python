@@ -125,7 +125,7 @@ faithful, not that the facts are the hardware's.
 | The blender's divide on anti-aliased edges: an integer quotient of the 11-bit sum by (a0 >> 2) + (a1 >> 2) + 1 | HYPOTHESIS (DOC gives the division; parallel-rdp uses a table for edge cases; the detector's `aa` family agrees in 100 / 100 cases) | console captures of anti-aliased edges with interpenetrating Z shifts |
 | The noise source (NOISE input, noise dither, the random alpha threshold): a fixed hash of the pixel and the primitive | HYPOTHESIS (DOC: random) | none needed for pixel judges: such programs are judged by eye |
 | The RGB dither applied whatever the image's size (32-bit images too) | OBSERVED (parallel-rdp applies it when rgb_dither_sel is not 3); DOC describes it for 16-bit images | a console 32-bit image drawn with dither on |
-| Image formats: 16-bit coverage in the alpha bit and the two 9th bits (the even byte's the higher), 32-bit in the alpha's top three bits, 8-bit images write red at even and green at odd addresses, 4-bit images write a zero byte at the pixel's 8-bit address, IA 16-bit holds coverage in its alpha | TEST ROM for the 32-bit alpha (nemu64-test); the rest OBSERVED, the 9th-bit lane order HYPOTHESIS | an EBus read after a 16-bit draw; console captures of 8-bit and 4-bit images |
+| Image formats: 16-bit coverage in the alpha bit and the two 9th bits (the even byte's the higher), 32-bit in the alpha's top three bits, 8-bit images write red at even and green at odd addresses, 4-bit images write a zero byte at the pixel's 8-bit address, IA 16-bit holds coverage in its alpha. *The last three were lost in the clean-room rewrite of 2026-12-07 and are in the code again since 2026-12-23 ("The accuracy sitting of 2026-12-23", which also has their 9th bits)* | TEST ROM for the 32-bit alpha (nemu64-test); DOC for the 4-bit zeros; the rest OBSERVED, the 9th-bit lane order HYPOTHESIS | an EBus read after a 16-bit draw; console captures of 8-bit and 4-bit images |
 | Chroma key not applied (the key's centre and scale reach the combiner); COPY-mode triangles not drawn | not built (M4c) | |
 
 ## Chip-level choices made in the clean-room rewrite of M4b (era3-55; each provisional, each in `rdp/`)
@@ -351,6 +351,40 @@ r11 0x3D8. The board after this sitting: r5 0x4DC6A, r6 0x25290004, SIG7 set at 
 | With dither_alpha_en the 1- and 2-cycle alpha compare takes a random 8-bit threshold, uniform over 0-255, passing when the alpha is at least it; the blend colour's alpha is not used | rdp/pipeline.py `_write_pixel` | DOC (n64brew Set Other Modes: "0 blend color register alpha, 1 random"); OBSERVED (ares v148 / paraLLEl-RDP, `validation/rdp_probe.py --family alphacmp`, seeds 1 and 2: a flat alpha A passes on (A + 1) of 256 dots in every cell, 1- and 2-cycle, every alpha dither, the blend alpha random; the cells' spread about A + 1 rms 7.1 and 7.0, as independent draws give) | a console capture of a flat alpha with dither_alpha_en |
 | Its bits: the noise registers' a, b, c of the pixel's cycle and the two after, abc abc ab (`pixel.noise_threshold`) | rdp/pixel.py | HYPOTHESIS (no capture or detector shares our bits); chosen over one register's eight bits, which make a pixel's threshold its neighbour's shifted by one bit and spread a cell's count 1.6 times wider than ares's (rms 11.5 against 7.1); with the three registers the spread is ares's (rms 7.0 and 6.7). At the RDP's first cycles the registers' all-ones start gives a run of low thresholds (probe cell 0: 34 of 256 pass at alpha 0, ares 1): the phase's HYPOTHESIS, unchanged | the same capture, and NOISE read beside it |
 | COPY mode's 8-bit-image compare with dither_alpha_en still uses the blend alpha (unchanged) | rdp/core.py | HYPOTHESIS; parallel-rdp differs on 8-bit COPY images anyway (decisions M4a) | a console capture |
+
+## The accuracy sitting of 2026-12-23 (each provisional, each in its module)
+
+An independent review's findings. The RDP's image formats:
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| 1- and 2-cycle writes to an **8-bit image**, any format: the byte at an even address is the pixel's red, at an odd address its green; the byte's address decides, not x | rdp/pipeline.py `_write_pixel` | DOC (Set Color Image: "all 8-bit modes behave identically"); OBSERVED (ares v148, `validation/rdp_image_probe.py`, seeds 1-4: 448 / 448 random cases byte for byte); the address rather than x where an image starts at an odd address: HYPOTHESIS (the probe's images start at even ones) | a console capture of a two-colour rectangle in an I8 image |
+| Their **9th bits**: a write at an odd address puts the byte's bit 0 in both 9th bits of its halfword, one at an even address leaves them; the coverage is not kept | as above | OBSERVED (the same cases, the area read back as a 16-bit image: 448 / 448) | an EBus read after such a draw |
+| **4-bit images**: a zero byte at the pixel's 8-bit address, any format; the 9th bits left alone | as above | DOC ("4-bit modes only write 0s as bytes"); a byte a pixel and the 9th bits OBSERVED (224 / 224) | the same |
+| **16-bit images that are not RGBA** (all four formats alike): red, all 8 bits, in the high byte, the coverage in the low byte's top three bits, both 9th bits 0; read back as a grey and that coverage | `_write_pixel`, `_read_memory` | DOC ("16-bit and 32-bit RGBA modes differ from other modes": that they differ, not how); OBSERVED (171 / 172 cases) | a console capture of an IA16 colour image |
+| **32-bit images** write alike in every format | unchanged | OBSERVED (ares: no difference seen); the DOC sentence above says the 32-bit RGBA mode differs too: open, the document gives no rule | a console capture of a 32-bit image that is not RGBA |
+| The RGB dither acts on 8 bits (up to the next multiple of 8) in every image but 16-bit RGBA, where it cuts to 5 | `_write_pixel` | DOC (the cut to 5 bits "if targeting a 16-bit color image"); the rest OBSERVED | as above |
+| Open: with cvg_x_alpha on, 4 of the 1,120 probe cases differ in coverage (one of them RGBA16, so not the formats' matter) | - | OBSERVED | more probes of partly covered pixels with cvg_x_alpha |
+
+The PIF, RDRAM and the RSP's plan:
+
+| Choice | Module | Evidence | What would settle it |
+| --- | --- | --- | --- |
+| A joybus handshake's lengths are read when it runs; one that no longer fits before the command byte (the CPU rewrote PIF RAM since the parse) is not run and changes nothing | pif.py `execute` | DOC (the parse keeps "the pointers to the beginning of each channel's handshakes", and ignores a handshake that "does not fully fit"); that the run applies the parse's rule HYPOTHESIS. Before, PIF RAM grew past 64 bytes | a console run of such a frame |
+| A handshake with TX 0 (0x40 with the reset flag): the reset, nothing sent, a timeout | pif.py `execute` | DOC (valid lengths are 0x01-0x3F, so undefined); HYPOTHESIS. Before, the device model raised a host error | the same |
+| An RDRAM access across a chip edge is **split** there, not refused | rdram.py `read`, `write` | DOC (each chip answers the addresses of its own ID). Split because ordinary programs can reach it: the AI's sample stream after an odd count of samples, a VI line, a PI DMA to the cartridge from a halfword address, an RDP pixel in a 32-bit image off a word address. The CPU cannot: its accesses are aligned | - |
+| The RSP's issue plan follows IMEM's words (rsp-python decision P34), so a console restored from a save state times a rewritten instruction as the running one does | rsp-python core.py | HYPOTHESIS (rsp-python's row) | rsp-python's row |
+
+The small N64 items:
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| SI_PIF_AD_WR4B while a transfer is under way finishes it first; before, the transfer was lost | fixed, pif.py | HYPOTHESIS, the rule a direct write already had (DOC: the register is "basically broken") |
+| A posted PI write reaches the cartridge when its bus cycles end, not at the next PI access | fixed, pi.py, machine.py | DOC (the write occupies the bus for its strobes) |
+| AI_DACRATE written while a buffer plays: the samples already sent stay sent, the rest play at the new rate, the end and its interrupt move with them; before, the new rate applied from the buffer's start and the end's event stayed where it was | fixed, ai.py | HYPOTHESIS (that past samples are not timed again needs no source; the sample under way starting again is a choice) |
+| A read of MI_INTERRUPT brings up only the RSP first, so an interrupt raised within the reading instruction shows one instruction late | open; machine.py's note claimed otherwise and is corrected | HYPOTHESIS that no program can tell |
+| The RTC's time stands still once written | open; joybus.py's note claimed an offset and is corrected | DOC: the block "updates once per second". A clock that runs on needs the host time of the write in the save state (a format version 3), for one cartridge, Animal Forest |
+| The VR4300's ERET loads the reserved registers' latch, exception entry does not | open | vr4300-python decision 64 |
 
 ## Dedither in AA modes 1 and 2 (2026-12-18; provisional, in vi.py)
 

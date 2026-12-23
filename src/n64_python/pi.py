@@ -335,6 +335,9 @@ class PI:
         self.io_pending = (address & ~1, value & 0xFFFFFFFF)
         self.io_until = now + self._block_cycles(address, 2) * HALF_PCLOCKS_PER_RCP
         self.regs[CART_ADDR] = ((address & ~1) + 4) & 0xFFFFFFFE  # DOC: after any transfer
+        # it reaches the cartridge when its bus cycles end, not at the next PI access (a
+        # host that takes the save chip's bytes then has them all)
+        self.wake(self.io_until)
 
     def direct_cost(self, address: int) -> int:
         """SClocks a direct read keeps the CPU waiting (HYPOTHESIS, U3)."""

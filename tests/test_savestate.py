@@ -213,6 +213,34 @@ def test_loading_into_a_used_console_rebuilds_what_is_derived():
     assert ss.save(used) == data
 
 
+def test_the_rsp_goes_on_alike_when_imem_changed_under_its_plan():
+    """The RSP's issue plan is not saved, so it may not hold more than IMEM does (rsp-python
+    decision P34): a plan made for an instruction that the CPU then replaces must not time
+    the new one. Before 2026-12-23 the saved console issued it 2 cycles late."""
+    from rsp_python import assemble
+
+    m = wired()
+    rsp, imem = m.board.sp.rsp, m.board.sp.imem
+
+    def put(address: int, line: str) -> None:
+        imem[address : address + 4] = assemble(line).to_bytes(4, "big")
+
+    for n, line in enumerate(("lw $t0, 0($zero)", "addu $t1, $t0, $t0", "addiu $t2, $zero, 1")):
+        put(4 * n, line)
+    rsp.set_pc(0)
+    rsp.step()
+    start = rsp.cycle
+    assert rsp.next_issue() == start + 3  # the load's latency
+    put(4, "addiu $t1, $zero, 1")  # no operand of the load's
+    for console in (m, ss.restore(ss.save(m), cartridge())):
+        core = console.board.sp.rsp
+        issued = []
+        for _ in range(2):
+            core.step()
+            issued.append(core.cycle - start)
+        assert issued == [1, 2]
+
+
 def test_save_only_reads_the_machine():
     m = randomised(4)
     assert ss.save(m) == ss.save(m)

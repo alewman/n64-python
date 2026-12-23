@@ -5,13 +5,15 @@ loop (M1, M2a; the RDP's interface and FILL/COPY, M4a).
 Order of record (the charter's single interleaving for x-python): the CPU domain steps one
 instruction at a time; after each, the RSP domain (when not halted) runs every instruction
 that completes by the CPU's time (sp.py, ``sync``: one per RCP cycle). Every other part acts
-inside the CPU's bus requests (register accesses, DMA starts) or is brought up to the CPU's
-time when the CPU looks at it (``update`` on a register read); the RSP is also brought up
-to the CPU's time before every CPU access to RCP space (bus.py), so what the CPU reads
-there is in time order. The RDP (M4a) performs a transfer's commands inside the register
-write that starts it (rdp/interface.py), the VI only counts lines, the PI's DMA retires on
-time when looked at. This is the sync-point list of the handoff brief reduced
-to what exists: every non-RDRAM SysAD transaction, and every CPU instruction while the RSP
+inside the CPU's bus requests (register accesses, DMA starts), at its own due time between
+two instructions (``Board.timed``), or is brought up to the CPU's time when the CPU accesses
+its registers (``update``); the RSP is also brought up to the CPU's time before every CPU
+access to RCP space (bus.py). One exception to time order: a read of MI_INTERRUPT brings up
+the RSP only, so an interrupt that the VI, AI, SI, PI or RDP raises within the reading
+instruction shows at the next one (HYPOTHESIS that no program can tell; open). The RDP
+(M4a) performs a transfer's commands inside the register write that starts it
+(rdp/interface.py), the VI only counts lines. This is the sync-point list of the handoff
+brief reduced to what exists: every non-RDRAM SysAD transaction, and every CPU instruction while the RSP
 runs, is a point where the board's parts are brought to the CPU's time.
 
 Board time is the core's: half-PClocks (``cpu.time``).
@@ -77,11 +79,13 @@ class Board:
 
     def timed(self, now: int) -> None:
         """Bring the parts that act on their own clocks (the VI's lines, the AI's buffers,
-        the SI's transfers, the PI's DMA end) to ``now`` and note when the next of them is
-        due (M3, M5; the PI since 2026-12-09). The run loop calls it when the CPU's time passes ``next_event``; every register access
-        also brings its part up to time first."""
+        the SI's transfers, the PI's DMA end and posted write) to ``now`` and note when the
+        next of them is due (M3, M5; the PI's DMA since 2026-12-09, its posted write since
+        2026-12-23). The run loop calls it when the CPU's time passes ``next_event``; an
+        access to a part's own registers also brings that part up to time first."""
         vi, ai, si, rdp, pi = self.vi, self.ai, self.si, self.rdp, self.pi
-        if pi.dma_until and now >= pi.dma_until:  # the PI DMA's end and its interrupt
+        due = pi.next_event()  # the DMA's end and its interrupt, or a write leaving the bus
+        if due and now >= due:
             pi.update(now)
         if now >= vi.next_event:
             vi.update(now)
@@ -92,7 +96,7 @@ class Board:
         if now >= rdp.next_event:  # the RDP's SYNC_FULLs (M4c)
             rdp.update(now)
         self.next_event = min(vi.next_event, ai.next_event, si.next_event, rdp.next_event,
-                              pi.dma_until or 1 << 62)
+                              pi.next_event() or 1 << 62)
 
 
 class N64:

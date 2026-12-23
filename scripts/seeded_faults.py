@@ -18,7 +18,9 @@ FILL triangles, chroma key, the RDP's time: tests/test_m4c.py), 71-72 the VI's b
 H_START (2026-12-13: tests/test_m3.py), 73-76 the gamma curve's 14 bits and its dither
 (2026-12-13, second sitting: tests/test_m3.py), 77-80 the PI's DMA time by pages and
 buffers and the RSP stepped by its pipeline's cycles (2026-12-13, third sitting:
-tests/test_m6.py, tests/test_m2a.py); the
+tests/test_m6.py, tests/test_m2a.py), 84-98 the accuracy sitting of 2026-12-23 (the RDP's
+8-bit, 4-bit and non-RGBA colour images: tests/test_rdp_images.py; the PIF, RDRAM, PI, SI
+and AI items: tests/test_m1.py, tests/test_m3.py, tests/test_m5.py); the
 RSP core's own faults are rsp-python's scripts/seeded_faults.py. About ten minutes on PyPy;
 ``--first 25`` runs M4b's only.
 
@@ -439,8 +441,7 @@ FAULTS = [
     (
         "PI: the DMA's interrupt only at the next PI access",
         "machine.py",
-        "        if pi.dma_until and now >= pi.dma_until:  # the PI DMA's end and its interrupt\n"
-        "            pi.update(now)\n",
+        "        if due and now >= due:\n            pi.update(now)\n",
         "",
     ),
     (
@@ -568,6 +569,100 @@ FAULTS = [
         "vi.py",
         "        dedither = ctrl & DEDITHER\n",
         "        dedither = ctrl & DEDITHER and aa_mode in (AA_ALWAYS, REPLICATE)\n",
+    ),
+    # 84-90 (2026-12-23): the colour image write by format and size (docs/rdp.md, "The
+    # colour image write": tests/test_rdp_images.py)
+    (
+        "8-bit images take red at every address",
+        "rdp/pipeline.py",
+        "        value = out[pa & 1]\n",
+        "        value = out[0]\n",
+    ),
+    (
+        "8-bit images take the channel from x, not the address",
+        "rdp/pipeline.py",
+        "        value = out[pa & 1]\n",
+        "        value = out[x & 1]\n",
+    ),
+    (
+        "an 8-bit write at an even address clears its 9th bit",
+        "rdp/pipeline.py",
+        "        ninth = value & 1 if pa & 1 else core.read_hidden(pa)\n",
+        "        ninth = value & 1 if pa & 1 else 0\n",
+    ),
+    (
+        "an 8-bit write at an odd address leaves the even byte's 9th bit",
+        "rdp/pipeline.py",
+        "        core.write_hidden(pa & ~1, ninth)\n",
+        "        core.write_hidden(pa, ninth)\n",
+    ),
+    (
+        "4-bit images are not written",
+        "rdp/pipeline.py",
+        "        core._put(pa, 1, 0)\n",
+        "",
+    ),
+    (
+        "16-bit images that are not RGBA written as RGBA",
+        "rdp/pipeline.py",
+        "    elif size == 2 and fmt != RGBA:\n",
+        "    elif size == 2 and fmt > 9:\n",
+    ),
+    (
+        "16-bit images that are not RGBA read as RGBA",
+        "rdp/pipeline.py",
+        "        if fmt != RGBA:\n",
+        "        if fmt > 9:\n",
+    ),
+    # 91-98 (2026-12-23): the PIF's frames, the chip edge, the small items (decisions.md,
+    # "The accuracy sitting of 2026-12-23")
+    (
+        "a joybus handshake run although it no longer fits in PIF RAM",
+        "pif.py",
+        "            if p + 2 + tx + rx > 0x3F:\n                continue\n",
+        "",
+    ),
+    (
+        "a joybus handshake with TX 0 handed to the device",
+        "pif.py",
+        "device.transact(data, rx) if tx else None",
+        "device.transact(data, rx)",
+    ),
+    (
+        "SI_PIF_AD_WR4B drops the transfer under way",
+        "pif.py",
+        "                self._finish()  # as a direct write: the transfer under way is not lost\n",
+        "                pass\n",
+    ),
+    (
+        "an RDRAM read across a chip edge not split",
+        "rdram.py",
+        "            return self.read(paddr, room) << (8 * rest) | self.read(paddr + room, rest)\n",
+        "            pass\n",
+    ),
+    (
+        "an RDRAM write across a chip edge drops the bytes past it",
+        "rdram.py",
+        "            self.write(paddr + room, rest, value & ((1 << (8 * rest)) - 1))\n",
+        "",
+    ),
+    (
+        "a posted PI write waits for the next PI access",
+        "pi.py",
+        "        self.wake(self.io_until)\n",
+        "",
+    ),
+    (
+        "a DACRATE write moves the playing buffer's end from its start",
+        "ai.py",
+        "            if self.playing is not None and rate != self.dacrate:\n",
+        "            if False:\n",
+    ),
+    (
+        "a DACRATE write leaves the AI's next event where it was",
+        "ai.py",
+        "                self.next_event = self._end_time()\n                self.wake(",
+        "                self.wake(",
     ),
 ]
 

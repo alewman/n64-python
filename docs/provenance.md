@@ -145,6 +145,12 @@ public RDP implementations' source; nothing was transcribed from memory, the str
 this repository's own, and every bit-level rule above was fitted to black-box measurements
 before it was kept. This is stated so the claim is not stronger than the evidence.
 
+**The colour image formats (2026-12-23).** The rewrite left out the 8-bit, 4-bit and non-RGBA
+16-bit colour writes that this repository's documents described. They were written again
+from n64brew's "Set Color Image", those documents' sentence, and
+`validation/rdp_image_probe.py`'s black-box outputs of ares v148. The old modules stay
+unread: the git history was searched only through documents, tests and commit messages.
+
 ## What was read while writing M3 and M5 (2026-12-08, work-queue w5-console-m1)
 
 | Source | Licence | How it was used | Verdict |

@@ -170,6 +170,56 @@ def test_pi_posted_write_drops_a_second_and_reads_back_the_pending_value():
     assert pi.read(0x10, 0) & 2  # IO busy
 
 
+def test_pi_posted_write_leaves_the_bus_at_its_time():
+    """DOC: the write occupies the bus for its strobes; it reaches the cartridge when they
+    end, with no later PI access needed."""
+    from n64_python.saves import Sram
+
+    m = machine()
+    sram = Sram()
+    m.fit_saves(sram=sram)
+    m.board.pi.direct_write(0x08000010, 0xCAFEBABE, 0)
+    end = m.board.pi.io_until
+    assert m.board.next_event <= end
+    m.board.timed(end - 1)
+    assert sram.data[0x10:0x14] == bytes(4) and m.board.next_event == end
+    m.board.timed(end)
+    assert sram.data[0x10:0x14] == bytes.fromhex("cafebabe")
+
+
+@pytest.mark.parametrize("edge", [0x100000, 0x200000, 0x300000, 0x400000])
+def test_rdram_accesses_across_a_chip_edge(edge):
+    """Each chip answers its own addresses (DOC: Id matching): an access that crosses the
+    edge between two chips is split there, its bytes and their 9th bits where the same
+    bytes written one by one, or halfword by halfword, put them; past the last chip reads 0
+    and drops writes. 1 and 3 MiB are the middle of a chip."""
+    rdram = Rdram().initialised()
+    sizes = [len(c.data) for c in rdram.chips]
+    for size in range(2, 9):
+        for start in range(edge - size + 1, edge):
+            rdram.load(edge - 16, bytes(32))
+            data = bytes(range(0x81, 0x81 + size))
+            rdram.write(start, size, int.from_bytes(data, "big"))
+            want = bytearray(32)
+            want[start - edge + 16 : start - edge + 16 + size] = data
+            if edge == 0x400000:
+                want[16:] = bytes(16)
+            assert b"".join(rdram.read(edge - 16 + n, 1).to_bytes(1, "big")
+                            for n in range(32)) == want  # fmt: skip
+            got = int.from_bytes(want[start - edge + 16 : start - edge + 16 + size], "big")
+            assert rdram.read(start, size) == got
+            assert rdram.dump(start, 12) == bytes(want[start - edge + 16 :][:12]).ljust(12, b"\0")
+            # the 9th bits: as the same write a whole MiB lower, inside a chip
+            low = start - 0x80000
+            rdram.load(edge - 0x80000 - 16, bytes(32))
+            rdram.write(low, size, int.from_bytes(data, "big"))
+            for n in range(size):
+                if start + n < 0x400000:
+                    assert rdram.read_hidden(start + n) == rdram.read_hidden(low + n)
+    assert [len(c.data) for c in rdram.chips] == sizes
+    assert [len(c.hidden) for c in rdram.chips] == sizes
+
+
 def test_pi_dma_short_misaligned_transfer_reads_back_the_length():
     m = machine()
     m.insert(Cartridge(bytes([0x80]) + bytes(range(1, 64))))

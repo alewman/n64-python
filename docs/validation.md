@@ -457,3 +457,17 @@ compares it at the handover (`MUST`); no case is handed the PIF boot's value any
   title, 52 and 60: ares counting frames while the VI is off).
 
 Results: docs/status.md, "Cartridges into play".
+
+## The colour image formats (2026-12-23)
+
+- `validation/rdp_image_probe.py`: black-box probes of what 1- and 2-cycle mode leaves in a
+  4-, 8-, 16- or 32-bit colour image of each format, through ares, with rdp_probe.py's
+  helpers. 280 random 1-cycle cases a seed (rectangles and triangles; coverage modes, blender
+  inputs, dither, image read); the probe's CPU code shows the test area a byte a dot, and a
+  second half of the area shows the 9th bits. OBSERVED, tier 5. 2-cycle mode and image
+  addresses that are odd are the unit tests' only.
+
+      NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... PYTHONPATH=.venv/lib/python3.14/site-packages \
+          python3 validation/rdp_image_probe.py --out DIR --seed S
+
+Results: docs/rdp.md, "The colour image write".

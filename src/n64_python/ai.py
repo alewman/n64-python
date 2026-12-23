@@ -24,7 +24,8 @@ and starts when CONTROL enables it; a third LENGTH write while FULL is dropped; 
 the remaining bytes rounded down to 8 (its low three bits read 0: DOC) at whole samples;
 COUNT counts down from DACRATE / 2 at VCLK and reloads (DOC: "starts at DACRATE/2, and
 ticks towards 0, and then reloads"), from the moment DACRATE was written; WC and BC are
-not modelled (read 0); a zero-length write queues nothing.
+not modelled (read 0); a zero-length write queues nothing; a new DACRATE written while a
+buffer plays holds from that moment, for the samples not yet sent.
 
 Board time is the core's half-PClocks; VCLK conversions as vi.py.
 """
@@ -157,7 +158,19 @@ class AI:
         elif number == STATUS:
             self.mi.lower(MI_AI)
         elif number == DACRATE:
-            self.dacrate = value & 0x3FFF
+            rate = value & 0x3FFF
+            if self.playing is not None and rate != self.dacrate:
+                # the samples sent stay sent: the rest of the buffer plays from here at the
+                # new rate, its end and interrupt moved to match (the sample under way
+                # starts again: HYPOTHESIS)
+                address, length, _ = self.playing
+                sent = 4 * self._played(now)
+                self.playing = [(address + sent) & 0xFFFFFF, length - sent, now]
+                self._sent = 0
+                self.dacrate = rate
+                self.next_event = self._end_time()
+                self.wake(self.next_event)
+            self.dacrate = rate
             self.rate_epoch = now
         elif number == BITRATE:
             self.bitrate = value & 0xF

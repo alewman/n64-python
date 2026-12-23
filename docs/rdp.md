@@ -86,7 +86,8 @@ marked HYPOTHESIS. This is a modelling-level decision (handoff-brief Open decisi
 - Z: 18 bits per pixel, a compressed floating format with a dz; the depth image uses the
   colour image's width; 64-byte alignment.
 - Colour images: RGBA16 (5:5:5:1), RGBA32, I8; 4-bit targets write zeros and FILL to them
-  crashes.
+  crashes. What 1- and 2-cycle mode writes for each format and size: "The colour image
+  write", at the end.
 
 ## Judges for the RDP
 
@@ -208,7 +209,10 @@ below, with the same interface and the same parts; its internal structure is its
 - `pipeline.py`: decision 4's model (below), the memory read, alpha compare, coverage
   rejection, the colour and depth writes for 32-bit RGBA, 16-bit RGBA and IA, 8-bit and
   4-bit images (the coverage in the 16-bit image's alpha bit and 9th bits, in a 32-bit
-  image's alpha top bits);
+  image's alpha top bits). *From the clean-room rewrite of the same day until 2026-12-23
+  only the 16-bit (always as RGBA) and 32-bit colour writes were there: an 8- or 4-bit
+  image got its depth and no colour. "The colour image write", at the end, is what is
+  built now;*
 - `core.py`: triangles 0x08-0x0F and rectangles (fill, texture, flipped) in 1- and 2-cycle
   mode go to the pipeline; FILL-mode triangles fill their spans; COPY-mode triangles are
   read and counted (`undrawn`), not drawn.
@@ -352,7 +356,7 @@ carried over). The span is the pixels from the first to the last covered pixel.
 - The corners the judges do not reach: the blender's divide table, the noise generator,
   the corruption window's alignment and its TBC rows, RH#003's first pixel of a line, the
   next pixel's tile in 1-cycle TEX1 with the LOD, the lane order of the 9th bits, the 8-bit
-  image's odd-address channel (OBSERVED only), the colour image's 4-bit writes.
+  image's odd-address channel (OBSERVED only), the 9th bits a 4-bit write leaves (the same).
 - Judges: tex_sampling_rom (an open build and captures), libdragon's rdpq tests, nemu64-test's
   `rdp` group through era3-28's runner (and the randomized `filled_triangle` finding above),
   M3's VI for any picture that depends on the VI's filters.
@@ -529,3 +533,34 @@ matches 1,261 of 1,423; the best, max(2 << code, dz) without the floor of 16 at 
 ablation (dropping the floor loses cases over the whole zcvg set) still stands, so the
 rule stays and the corners stay classified. A console probe of interpenetrating and decal
 pixels at known depth differences is what would settle it.
+
+## The colour image write (2026-12-23)
+
+What 1- and 2-cycle mode stores for a pixel, by the image's size and format (`addr` is Set
+Color Image's address, `width` its width; "coverage" is the 3-bit value the coverage mode
+chose):
+
+| Image | Address | Data | 9th bits |
+| --- | --- | --- | --- |
+| 4-bit, any format | addr + y * width + x | a zero byte (DOC) | left as they were |
+| 8-bit, any format | addr + y * width + x | the pixel's red at an even address, its green at an odd one | an odd address: the byte's bit 0 in both of its halfword; an even one: left as they were |
+| 16-bit RGBA | addr + 2 * (y * width + x) | 5:5:5 and the coverage's top bit | the coverage's low two bits |
+| 16-bit, any other format | the same | red (8 bits), then the coverage in bits 7-5 | 0 |
+| 32-bit, any format | addr + 4 * (y * width + x) | 8:8:8 and the coverage in alpha's top three bits (TEST ROM) | 0 |
+
+The memory colour of a 16-bit image that is not RGBA is its high byte as a grey, its
+coverage bits 7-5. The RGB dither rounds up to a multiple of 8 in every row but 16-bit
+RGBA's, where it cuts to 5 bits (DOC).
+
+**Evidence.** DOC (n64brew, Set Color Image) names three valid targets (RGBA32, RGBA16, I8),
+says that 4-bit modes only write zeros, that all 8-bit modes behave identically, and that the
+16- and 32-bit RGBA modes differ from the other modes, without saying how. The rest is
+OBSERVED: `validation/rdp_image_probe.py` against ares v148, seeds 1-4, 1,120 random 1-cycle
+cases over every format and size; the bytes agree in 1,117 and the 9th bits in 1,118. The
+four cases that miss all have cvg_x_alpha on, and one is an RGBA16 image: a coverage corner,
+not the format's rule; open. HYPOTHESIS: the address, not x, picks the 8-bit channel (the
+probe's images start at even addresses), and 2-cycle mode writes as 1-cycle mode does.
+
+**What was wrong.** From the rewrite of 2026-12-07 to this day the code wrote depth but no
+colour to 8- and 4-bit images, and treated every 16-bit image as RGBA, while this document
+and decisions.md said otherwise.
