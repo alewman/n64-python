@@ -1,7 +1,92 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Status
 
-Every milestone's judges, their command, count, and the commit and date measured. Runs used
+The first section is the current state, checked on 2026-12-22 at `e4f69ee`. The sections
+after it are the record of each sitting, oldest first, kept as measured: a count in them is
+that day's, and the table below says which is the latest.
+
+## Current state (2026-12-22, `e4f69ee`)
+
+The code is that of `38a6cbe` (2026-12-18): `git diff 38a6cbe e4f69ee -- src tests` is
+empty, and outside them only controller scripts (`validation/inputs/`), documents, a comment
+in `pyproject.toml` and the fetched files' mode in `scripts/fetch_references.py` changed. The
+cores are pinned in `pyproject.toml`: vr4300-python `0a07110`, rsp-python `3feb211`.
+
+Words used below: a **judge** is a test whose expected answers came from outside this
+project; a **detector** is another emulator run as a program, whose agreement is OBSERVED and
+never hardware accuracy; **classified** means a failure whose cause is written down;
+**seeded faults** are one-line faults put into the code on purpose to show a check can fail;
+a **sitting** is one working session. "Recorded" names the commit of the sitting that
+measured the count and its section below; runs were on PyPy 7.3.23 unless said.
+
+| Check | Command | Latest count | Recorded |
+| --- | --- | --- | --- |
+| Unit tests | `.venv/bin/python -m pytest -q tests`; the same with `.venv-pypy/bin/python` | **239 passed** on CPython 3.14.4 and on PyPy 7.3.23 with Dillon's ROMs present; **237 passed, 2 skipped** without them (the two save-state tests that boot `basic.z64`) | rerun 2026-12-22 at `e4f69ee` for the documentation pass |
+| Dillon's n64-tests | `python3 validation/run_dillon.py --python .venv-pypy/bin/python` | **26 / 26** | `e4594a2`, 2026-12-22 ("Six cartridges"); `addiu.z64` alone again at `e4f69ee` |
+| nemu64-test, base build | `PYPY_GC_NURSERY=1M .venv-pypy/bin/python validation/run_nemu64.py` | **1032 / 1040** tests, the ROM's own summary "Failed 8 of 4637": FCR0 (vr4300-python decision 30) and `endian_re` (its decision 37), both classified | `38cdffe`, 2026-12-18 ("First play") |
+| nemu64-test, `timing` build | `run_nemu64.py --build timing` | **26 / 26**, "Failed 0 of 1604" | `31fbffb`, 2026-12-13 ("Ocarina of Time's boot check") |
+| krom CPUTest CPU, CP0, Exceptions, CP1 | `run_krom.py --python .venv-pypy/bin/python --folder F` | **44 / 45**, **2 / 2**, **17 / 17**, **45 / 46**; the two failures are the timing programs, classified | `c77a551`, 2026-12-13 ("Repin: Count after a write") |
+| krom RSPTest | `run_krom_rsp.py` | **48 / 55, 7 classified** | `31fbffb`, 2026-12-13 |
+| krom RDPTest; VI, FrameBuffer, Input | `run_krom_rdp.py`; `run_krom_vi.py` | **3 / 3**; **9 PASS, InputCPU2Player classified**; CoverageTest 469 of 75,840 dots from MAME's picture, 0 by more than 4 (ares against MAME: the same 469) | `e4594a2`, 2026-12-22 |
+| krom Sound | `run_krom_sound.py --fields 60` | MONO-16 **22,078 / 22,078**, STEREO-16 **44,178 / 44,178** samples | `54ef2f0`, 2026-12-09 ("M6, fifth sitting") |
+| rasky's PI DMA dumps | `EMU_TOOLS_GPL=... python3 validation/pi_dma_dumps.py --timing` | data **24,512 / 24,512**; timing within the ROM's tolerance 24,512 / 24,512 | `31fbffb`, 2026-12-13 |
+| libdragon's suite (emulator build), mimi, n64_controller_test | `run_libdragon.py --case testrom_emu,mimi,n64_controller_test` | **101 / 107, 5 skipped**; **8 / 8**; **7 / 7** | `31fbffb`, 2026-12-13 |
+| libdragon's suite (console build) | `run_libdragon.py` | **94 / 107, 2 skipped** | `d1539e3`, 2026-12-12, before the Count repin; not rerun since |
+| n64_controller_test, the stick | `run_libdragon.py --case n64_controller_test_stick --ares` | **10 / 10** screens as ares draws them | `6cef272`, 2026-12-18 commit ("The stick in controller scripts", 2026-12-19) |
+| SaveTest-N64 | `run_savetest.py --python .venv-pypy/bin/python --out DIR` | **5 / 5** save types | `44d2c3d`, 2026-12-12 ("R4") |
+| PIF boot against the functional boot and MAME's handover | `MAME_ROMPATH=... NO_INTRO_DIR=... run_pif_boot.py --mame` | **8 / 8** (Ocarina of Time with one classified difference) | `31fbffb`, 2026-12-13 |
+| Save-state round trips | `run_savestate.py --jobs 2`; `--carts` | **37 / 37** test-ROM cases, **2 / 2** cartridges identical; cross-tier files 26 / 26 pairs | `66b2fd4`, 2026-12-10 ("M6, seventh sitting"); not rerun as a whole after the format's version 2 (2026-12-13), whose unit tests and faults are the rows above and below |
+| Seeded faults (83 in `FAULTS`, 21 save-state, 21 PIF boot) | `scripts/seeded_faults.py`, `--savestate`, `--pif` | 1-80 **80 / 80**, save-state **21 / 21**, PIF **21 / 21** in full passes; 81-83 **3 / 3** | `31fbffb`, 2026-12-13; 81-83 at `4e56551`, 2026-12-18. One fault was missed when first run (2026-12-10, "M6, seventh sitting") and its test corrected |
+| The RDP against parallel-rdp and ares (detectors) | `detect_parallel_rdp*.py`; `rdp_probe.py` | per family, every difference classified: sections "Clean-room rewrite of M4b", "M4c", and "First play" (481 and 498 of 532 against ares) | OBSERVED; 2026-12-07 to 2026-12-18 |
+
+**Commercial cartridges (detector: ares v148, OBSERVED).** What ran on this board, and what
+ran only on n64-rust-fast used as a tool (the sections below often say "the board" for both,
+because that tier is checked identical to this one at every CPU instruction; here they are
+kept apart):
+
+| Cartridge | On this board | Only on n64-rust-fast |
+| --- | --- | --- |
+| Super Mario 64 (USA) | from power-on to the castle grounds and moving (2026-12-10, 2026-12-19); from a state, the bridge to the lobby, fields 5,400-5,800 (2026-12-22) | the fields between |
+| Mario Kart 64 (USA) | from power-on into a race (2026-12-13); from a state, fields 3,000-3,200 (2026-12-22) | the first hairpin's other fields |
+| Star Fox 64 (USA) | from power-on into Corneria (2026-12-13); from states, fields 6,600-7,440 (2026-12-19) | Corneria's city to field 11,300 (2026-12-22) |
+| F-Zero X (USA) | from power-on into a race (2026-12-18) | - |
+| The Legend of Zelda: Ocarina of Time (USA) | from power-on through the PIF boot to field 4,020 (2026-12-13); from states, 15,000-16,000 (2026-12-18) and 17,000-17,100 (2026-12-22) | power-on to 17,400 |
+| Banjo-Kazooie (USA) | from a state, 15,000-16,000 (2026-12-18) | power-on to 15,000; Banjo's house (2026-12-22) |
+| Super Smash Bros. (USA) | from a state, 1,020-2,780, a 1P fight (2026-12-20) | power-on to 1,020 |
+| GoldenEye 007 (USA) | - | the opening and the Dam (2026-12-19, 2026-12-22) |
+| fifteen more cartridges' attract modes | - | all (2026-12-19, second sitting) |
+
+Where this board and n64-rust-fast ran the same fields from the same state, the states and
+pictures were byte-identical. Against ares the pictures are the same scenes with the
+differences counted in each section; that is agreement between emulators.
+
+**Not rerun on 2026-12-22.** Everything but the unit tests and one of
+Dillon's ROMs: the machine was shared and the full set takes hours. No file under `src/` or
+`tests/` has changed since `38a6cbe`, so the rows of 2026-12-18 and later are current. Each
+older section says what it did not rerun and why. The least current rows are krom Sound,
+SaveTest-N64, the save-state round trips and the console build of libdragon's suite: they
+were last recorded before 2026-12-13, when the RSP's stepping and the PI's DMA time changed,
+and no later section records them again.
+
+**Upstream and downstream.** Upstream: the two cores at the pins above; nothing is waiting to
+be repinned (past those pins, `git diff 0a07110 main` in vr4300-python and `git diff 3feb211
+main` in rsp-python show documents, comments and the fetch scripts only; checked 2026-12-22).
+Downstream: n64-rust carries this repository at `38a6cbe` (its commit `2ffd63c`, 2026-12-20,
+on its main line since `cd815e3`, 2026-12-22), so the 2026-12-18 rules and the 2026-12-19
+stick, which sections below call "still owed", are carried; nothing in `src/` is waiting to
+travel.
+
+**Branches.** `main` is the line. Every other local branch (`era3-28`, `krom-cp0`,
+`krom-cp1`, `rdp-clean`, `games2`, `sitting-2026-12-20`, `public-2026-12-21`,
+`public2-2026-12-21`, `sit-2026-12-23`, `audit-2026-12-23`, `vr4300-count-repin`) is merged
+into it (`git branch --merged main`, 2026-12-22).
+
+**Owed.** The next step is in "Next" at the end; the standing gaps are in "Open items". In
+short: no judge for DMA durations or the RSP's and RDP's cycle counts; the PAL row's
+functional boot; the 6105 run-time challenge; the Transfer Pak; a continuous-integration
+workflow; console captures of any kind.
+
+The older sections follow. Runs used
 PyPy 7.3.23 (Python 3.11) under `nice taskset -c 0-19,21-31`, on a shared machine. M1
 counts were measured on the tree of `7e54535` (2026-12-04, 6 jobs, load 40-60) and again,
 unchanged, on `d8cb90d` with M2a (below), and at `e3fe3d3` with vr4300-python `492d6b9`
@@ -1746,6 +1831,12 @@ boot needs; M2 completes it), `vi.py` (registers and the line counter only), `re
 
 ## Next
 
+The earlier "Next" paragraphs (2026-12-08 to 2026-12-20), whose steps are done or
+superseded, were moved whole to [history.md](history.md) on 2026-12-22. Two of their open
+points that no later section closes: the source Super Smash Bros.'s opening pick reads (a
+clock-driven value or a Count read) is not pinned, and a console capture of GoldenEye 007's
+opening or of a DP interrupt's time would judge the RDP time table (`rdp/timing.py`).
+
 **From 2026-12-22:** done: Super Mario 64 into the castle's lobby, Star Fox 64 through
 Corneria's city, Mario Kart 64 round the first hairpin, Ocarina of Time in Kokiri Forest with
 Saria, GoldenEye 007 on the Dam, Banjo-Kazooie into Banjo's house, each against ares
@@ -1757,149 +1848,3 @@ the stick centred more, from the state at 10,000), F-Zero X steered through a la
 stick taps, not a held turn), Wave Race 64 into a race. Open from it: what times Navi's
 colour (a timer's phase is HYPOTHESIS).
 
-**From 2026-12-20:** the first step below still waits on n64-rust's carries (2026-12-18's two
-rules, 2026-12-19's stick; its pin is `6db96d9`). Done: Super Smash Bros.'s opening pick
-explained (the machine's time; a timing split with ares, no rule), Super Smash Bros. in a 1P
-fight in step with ares (section "Super Smash Bros.'s opening pick"). Open from it: the
-source the pick reads (a clock-driven value or a Count read) is not pinned. Also measured
-in scratch and not kept as a finding: with ares's cache rule (the counterfactual build)
-Wave Race 64's attract race parts from ares as much as without it, and Conker's opening
-holds a steady lag either way (85 against 101 fields), so those two attract runs' partings
-are not the cache rule alone; not chased.
-
-**From 2026-12-19's second sitting:** the first step below stands (it waits on n64-rust's
-carries, DeepSeek's). Done: fifteen more cartridges' attract modes against ares, no rendering
-fault found; GoldenEye 007's half-speed opening explained by the RDP's time against ares's
-instant RDP (section "Fifteen more cartridges"). Open from it: a console capture of
-GoldenEye's blood or of a DP interrupt's time would judge the RDP time table (rdp/timing.py)
-against hardware; Super Smash Bros.'s random opening is unexplained.
-
-**The next sitting's first step (from 2026-12-19):** n64-rust carries the stick (below) and
-the 2026-12-18 rules; then its `play` can take the stick scripts, and Super Mario 64 and
-Star Fox 64 can go further on that tier (Bob-omb Battlefield: the castle's door, the
-painting; Corneria's boss) with the board continuing from its states as here. F-Zero X's
-transition waits for a console capture of that screen (or a CPU-timing probe of our own run
-on a console); the open items' other corners still have no evidence source (checked
-2026-12-19: the single-step MFC0/MTC0 bug is DOC but a pipeline writeback matter for
-rsp-python, not the board; IBIST and the RSP DMA queue's timing have no document or test
-ROM held; the nemu64-test stress tests are weeks on this tier). Done 2026-12-19: the stick
-in scripts (ares tool 0.3.0), Super Mario 64 moving in the castle grounds, Star Fox 64
-steering through Corneria, F-Zero X's transition narrowed to the CPU's pace (section "The
-stick in controller scripts").
-
-**n64-rust carries (2026-12-19):** run_cart.py's `pad_state`/`apply` (the `"stick"` field)
-in its `cart` and `play` binaries' script readers, run_libdragon.py's
-`n64_controller_test_stick` case and `STICK_POSITIONS`, and test_m5.py's
-`test_script_stick_reaches_the_reply`; no `src/` change. The 2026-12-18 carries (the random
-alpha threshold, dedither in AA modes 1 and 2) are still owed.
-
-**The next sitting's first step (from 2026-12-18):** n64-rust carries this sitting's two
-rules (then F-Zero X's states should agree whole again: a check of the carry). Super Mario
-64 and Star Fox 64 further on: run them in n64-rust-fast to their next scenes (Super Mario
-64 into Bob-omb Battlefield, Star Fox 64 through Corneria: scripts to write, ares first),
-then continue the board from those states as this sitting did for Ocarina of Time and
-Banjo-Kazooie, matching each picture to ares; F-Zero X's transition into the machine page
-(timing-sensitive, section below); the long cartridge timing reads against
-ares need ares's cache rule in mind (Banjo-Kazooie's and Mario Kart 64's sections). Then the
-M6 judges without a source yet (DMA durations, the RSP's and RDP's cycle counts: a probe
-ROM of our own through ares only tells ares's model), and the classified depth corners if a
-console probe appears. Done 2026-12-18: Ocarina of Time and Banjo-Kazooie in first play
-(through cross-tier states), F-Zero X into a race from power-on, Mario Kart 64's dark spells (ares's cache rule), the alpha
-compare's random threshold, dedither in AA modes 1 and 2, the depth corners measured per
-pixel (section "First play through cross-tier states").
-
-**The gamma curve (2026-12-13, second sitting): settled against ares** (section "The gamma
-curve at the dark end"). n64-rust carries vi.py's `_gamma_table` (16,384 entries,
-`isqrt(i) << 1`), `GAMMA_DITHER_BITS` and `_scan_line`'s gamma (three LCG steps per dot
-with the dither on, `noise >> 25` each, ORed under the channel shifted left 6), and the
-three tests in tests/test_m3.py.
-
-**The next sitting's first step (from 2026-12-13, second sitting):** settle DPC_CLOCK as
-the RSP's boot code sees it (section "Banjo-Kazooie and Ocarina of Time toward first play":
-Ocarina of Time crashes on it), then Banjo-Kazooie (from field 6,000) and Ocarina of Time
-to their first playable scenes (long runs: Banjo-Kazooie's opening cannot be skipped; save
-states on the way); the shorter dark transitions in Mario Kart 64 (a timing judge for the
-work in them: PI DMA durations, the RSP's time); the probe's classified RDP corners (interpenetrating in front, near and
-overflowing; decal with overflow) with `rdp_probe.py`. n64-rust carries vi.py's
-`LEFT_BLANK` (the scan-out only) and run_krom_vi.py's FrameBuffer columns. Done on
-2026-12-13: Mario Kart 64 into a race, Star Fox 64 into Corneria's play, the left 8 columns (VI blank, fixed), the boot's
-extra fields (ares's frame count with the VI off, explained).
-
-The libdragon test ROMs (2026-12-12): n64-rust carries `run_libdragon.py`'s child (a draft
-crate, not yet compiled, waits in the 2026-12-12 scratch while n64-rust's ladder runs) and checks its pictures,
-ISViewer text and counts against this tier's; the `test_ticks` Count phase is settled in
-vr4300-python (decision 62, repinned 2026-12-13: section "Repin: Count after a write").
-
-R4 (the PIF boot, 2026-12-12) is answered: n64-rust transcribes cic.py, the PIF's boot
-commands, `N64.pif_boot` and boot.py's C15 change (its requests.md R4), and carries
-`run_pif_boot.py`'s 8 cases, and the R4 addendum (boot.py's `RA_BOOT`; the gate without
-the hand-in). Open from R4: the 6105 run-mode challenge (U10, decision 6); PAL cases in
-the gate (the PAL set was run for `ra` only; the PAL functional boot's `s7`, "R4
-addendum"); the PIF ROM's fetch
-cost and the CIC exchange's time (HYPOTHESIS: the board's PIF boot reaches the IPL3 in
-~410,000 instructions, MAME in 433,840 cycles).
-
-R3 (save states, 2026-12-10) is answered; n64-rust transcribes docs/savestate.md ("What
-n64-rust transcribes") and wires its side of the cross-tier gate (`--write` / `--check` in
-the manifest form above). Here the format changes only by a version bump (version 2 and a
-converter); the RDP pipeline's spans stay transient until a game needs a state mid-transfer.
-
-**The next sitting's first step (from 2026-12-10's seventh sitting):** the probe's
-classified corners (interpenetrating in front, near and overflowing; decal with
-overflow) with `rdp_probe.py`; then Mario Kart 64 and Star Fox 64 past their titles with
-controller scripts; the boot's extra 52-95 fields before the first picture; the board's
-left 8 columns ares leaves black. Done in the seventh sitting: Star Fox 64's halo (the
-noise dithers), Mario Kart 64's pace (in step with ares, 52 fields apart), Banjo-Kazooie's
-pre-title (in step, 95 apart; its RDP frame as ares's), `rdp_replay.py`, run_cart's
-states (section "M6, seventh sitting").
-
-Earlier first step (from 2026-12-10's sixth sitting, done in the seventh): Star Fox 64's missing
-lens-flare halo (board field 900 against ares frame 1050; the board's picture 10 levels
-darker on average): record the RDP's pixel decisions for that frame (the scratch hook on
-`_write_pixel` described in rdp.md) and probe the rule with `validation/rdp_probe.py`
-(a new family for translucent, blended primitives). Then Mario Kart 64's slow logo (the
-game dropping frames on the board: time its RSP and RDP work per frame against the VI;
-timing.py and rsp-python rung 6), then the probe's classified corners (interpenetrating
-in front, near and overflowing; decal with overflow). Done in the sixth sitting: the
-speckles (the clamp coverage rule and the blender's near test, against ares), the
-controller script and Super Mario 64 to the castle grounds, Mario Kart 64, Banjo-Kazooie
-and Star Fox 64 toward their titles, the gamma-dither probe (section "M6, sixth sitting").
-
-Earlier first step (from 2026-12-09's fifth sitting, done 2026-12-10): the dark speckles in
-Super Mario 64's title-screen head (validation/run_cart.py, field 480, against ares): find
-the RDP rule behind them (Z or coverage on 1/2-cycle triangles; the clean-room M4b's
-classified depth-test differences are the first suspects), by black-box probes of
-parallel-rdp as M4b's rewrite did; then more carts toward play (a controller script for
-"press start"), each matched to ares. Still open from the earlier steps: the TIMINGNTSC
-residue (0.1-0.5 PCycles an iteration: the VI's fetches in time), gamma dither with gamma
-off (ares and the DOC differ from krom's note), DMA durations and RSP/RDP cycle counts
-(no judge: console probes needed), rsp-python rung 6. Done in the fifth sitting: the RCP
-read time from krom's TIMINGNTSC, the VI's AA filter and dedither against ares, the PI's
-DMA interrupt on time, Super Mario 64 to its title screen (section "M6, fifth sitting").
-
-Earlier first step (from 2026-12-08's fourth sitting, done 2026-12-09): CPUTIMINGNTSC and
-CP1TIMINGNTSC against krom's pictures now that the core's pipeline and the RDRAM reads are
-timed (both still all red: read the counts they print); then the VI's AA filter (below) and
-M6's remaining parts, DMA durations and RSP/RDP cycle counts, which need judges the pinned
-test list does not have. Done in the fourth sitting: M6's RDRAM read time with vr4300-python
-rung 5 (section "M6"), the timing build 26 / 26.
-
-Earlier first step (from 2026-12-08's third sitting, done): M6's bus costs against
-the Timing build's LoadMiss* (41-43 cycles measured by its author; the board gives 28-29)
-and LoadFromUncached* (32-36; the board gives 13) rows, together with vr4300-python rung 5
-(the interlocks: `Compare (signalling 2)` loops 799 times for 666 until the MFC0 load
-interlock exists). Done 2026-12-08: vr4300-python rung 4 upstream and repinned (section
-"vr4300-python rung 4 repinned"). After that: the VI's AA filter against ares and MAME (they agree on CoverageTest; the board
-differs in 1.3 % of dots: black-box probes of CoverageTest-style buffers through both,
-written in our arithmetic), then M6's DMA durations and the RSP pipeline (rsp-python rung 6).
-mimi and n64_controller_test stay owed: they need a MIPS GCC (GPL, a build tool: belongs in
-emu-tools-gpl) and libdragon (Unlicense); listed for the coordinator, not installed.
-
-Earlier step (done 2026-12-08): M4c, then the owed M3/M5 judges (the sound comparison,
-ares's CoverageTest picture).
-
-Earlier plan: M4c (chroma key, COPY triangles, the RDP's time; tex_sampling_rom with an open build,
-libdragon's rdpq tests, nemu64-test's experimental `filled_triangle` build), the RSP, DMA
-and RDP timing with M6 (rsp-python rung 6 and nemu64-test's `timing` feature build close
-M2), vr4300-python rung 4 (the caches: nemu64-test `cache`, then CPUTIMINGNTSC and the
-cart write's decay).
