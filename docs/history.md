@@ -186,8 +186,8 @@ bytes, and n64_controller_test's ten stick screens are ares's dot for dot). **Su
 runs, turns and jumps in the castle grounds** in step with ares (every picture the same
 scene, 1,700-2,900 of 151,680 dots apart), and **Star Fox 64 steers through Corneria** (the
 board continuing from n64-rust-fast's state, byte-identical where both ran). F-Zero X's
-machine-page transition is paced by the CPU's unpacking of the page (a directed probe), so
-it turns on CPU timing; not settled ([docs/status.md](status.md), "The stick in
+machine-page transition was read as paced by the CPU's unpacking of the page (corrected
+2026-12-24: one of several wipes the game picks among, no fault) ([docs/status.md](status.md), "The stick in
 controller scripts").
 
 **Super Smash Bros. (2026-12-20):** into a 1P fight through a cross-tier state, 157 / 157
@@ -271,13 +271,13 @@ against hardware; Super Smash Bros.'s random opening is unexplained.
 the 2026-12-18 rules; then its `play` can take the stick scripts, and Super Mario 64 and
 Star Fox 64 can go further on that tier (Bob-omb Battlefield: the castle's door, the
 painting; Corneria's boss) with the board continuing from its states as here. F-Zero X's
-transition waits for a console capture of that screen (or a CPU-timing probe of our own run
+transition waits for a console capture of that screen (no longer: 2026-12-24) (or a CPU-timing probe of our own run
 on a console); the open items' other corners still have no evidence source (checked
 2026-12-19: the single-step MFC0/MTC0 bug is DOC but a pipeline writeback matter for
 rsp-python, not the board; IBIST and the RSP DMA queue's timing have no document or test
 ROM held; the nemu64-test stress tests are weeks on this tier). Done 2026-12-19: the stick
 in scripts (ares tool 0.3.0), Super Mario 64 moving in the castle grounds, Star Fox 64
-steering through Corneria, F-Zero X's transition narrowed to the CPU's pace (section "The
+steering through Corneria, F-Zero X's transition narrowed to the CPU's pace (wrong: corrected 2026-12-24) (section "The
 stick in controller scripts").
 
 **n64-rust carries (2026-12-19):** run_cart.py's `pad_state`/`apply` (the `"stick"` field)
@@ -292,7 +292,7 @@ rules (then F-Zero X's states should agree whole again: a check of the carry). S
 64 into Bob-omb Battlefield, Star Fox 64 through Corneria: scripts to write, ares first),
 then continue the board from those states as this sitting did for Ocarina of Time and
 Banjo-Kazooie, matching each picture to ares; F-Zero X's transition into the machine page
-(timing-sensitive, section below); the long cartridge timing reads against
+(timing-sensitive, section below; settled 2026-12-24); the long cartridge timing reads against
 ares need ares's cache rule in mind (Banjo-Kazooie's and Mario Kart 64's sections). Then the
 M6 judges without a source yet (DMA durations, the RSP's and RDP's cycle counts: a probe
 ROM of our own through ares only tells ares's model), and the classified depth corners if a
