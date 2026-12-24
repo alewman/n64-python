@@ -98,12 +98,11 @@ run; [docs/status.md](docs/status.md) has the command, commit and date of every 
 | libdragon's suite 101 of 107 (5 skipped, 1 the test's own fault), mimi, n64_controller_test, SaveTest-N64 | their authors' expectations; pictures checked against ares | controllers, paks, save-chip detection and the SDK's own tests behave as expected | console timing (94 of 107 in the console build) |
 | Boot check: 8 of 8 | the reader's boot ROM run on the board, and MAME's registers | the stand-in boot hands over the same state as the real boot ROM for five lockout-chip types | the boot ROM's own timing |
 | Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run as programs (MAME as a closed box; some ares and parallel-rdp source files were read for single facts, listed in NOTICE.md) | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
-| 239 unit tests; 125 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
+| 283 unit tests; 140 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
 
-The unit tests were rerun for this page (`e4f69ee`, 2026-12-22, CPython 3.14: 239 passed with
-Dillon's ROMs fetched; 237 passed and 2 skipped without). The other rows are recorded runs of
-2026-12-09 to 2026-12-22; nothing under `src/` or `tests/` has changed since `38a6cbe`
-(2026-12-18). [docs/validation.md](docs/validation.md) says what the other runners need.
+The rows but the games' pictures and libdragon's console build were rerun on 2026-12-23, after
+the last change under `src/` (docs/status.md, "The accuracy sitting of 2026-12-23").
+[docs/validation.md](docs/validation.md) says what the other runners need.
 
 ```console
 .venv/bin/python -m pytest -q tests                                # seconds
@@ -118,8 +117,8 @@ This is one of a family of emulators that keeps three versions of each part. The
 one (n64-rust-fast) makes that faster without changing a cycle. A bug found in a Rust version
 is reported here, fixed here, and carried down by merges. This board is built on separate
 cores, each with its own versions, and depends on each at a fixed commit (`pyproject.toml`):
-vr4300-python `0a07110` and rsp-python `3feb211`. n64-rust follows this repository at
-`38a6cbe`, which holds every rule in the code as of 2026-12-22; where both ran a scene from
+vr4300-python `d3ded5c` and rsp-python `f157d60`. n64-rust follows this repository at
+`38a6cbe` and has the rules of 2026-12-23 still to carry; where both ran a scene from
 the same save state, their states afterwards were byte-identical.
 
 ## More to read

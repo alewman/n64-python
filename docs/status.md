@@ -1,11 +1,68 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Status
 
-The first section is the current state, checked on 2026-12-22 at `e4f69ee`. The sections
-after it are the record of each sitting, oldest first, kept as measured: a count in them is
-that day's, and the table below says which is the latest.
+The first section is the latest sitting and its counts; the second is the state before it,
+checked on 2026-12-22 at `e4f69ee`. The sections after those are the record of each sitting,
+oldest first, kept as measured: a count in them is that day's.
 
-## Current state (2026-12-22, `e4f69ee`)
+## The accuracy sitting of 2026-12-23
+
+An independent review's findings on the N64 line, each reproduced, fixed or recorded as
+open. The rules, their evidence and what would settle each: decisions.md, "The accuracy
+sitting of 2026-12-23". The cores are repinned: vr4300-python `d3ded5c` (its decision 63, a
+branch in a taken jump's delay slot), rsp-python `f157d60` (its P34, the issue plan follows
+the words). The save-state format stays version 2: nothing was added to it.
+
+| Finding | Fix | Evidence |
+| --- | --- | --- |
+| 1- and 2-cycle mode wrote depth but no colour to 8- and 4-bit images, and every 16-bit image as RGBA; the documents said otherwise since 2026-12-07 | the colour image write by size and format (rdp.md, "The colour image write") | DOC in part; OBSERVED against ares v148: 1,117 of 1,120 random cases byte for byte |
+| A branch not taken in a taken jump's slot ended the jump | vr4300-python decision 63 | DOC: undefined; TEST ROM for the taken forms (nemu64-test `cycle`, jumps 4 / 4); the rest HYPOTHESIS |
+| Two joybus frames a program can write raised a host error or lengthened PIF RAM | pif.py: lengths checked when the frame runs, TX 0 a timeout | DOC and HYPOTHESIS |
+| An RDRAM access across two chips read shifted bytes and lengthened a chip | rdram.py: split at the edge | DOC (each chip answers its own addresses) |
+| The RSP's issue plan could differ after a save state | rsp-python P34 | HYPOTHESIS |
+| SI WR4B during a transfer, the PI's posted write, AI_DACRATE during a buffer | fixed; the RTC's clock, MI_INTERRUPT's read order and ERET's latch are open | decisions.md |
+
+**What games it changes.** Counted with a scratch copy of n64-rust-fast that has the new
+image rule and counters: 35 cartridges from power-on, no presses, 2,000 fields each. 32 draw
+in 1- or 2-cycle mode, and **two draw to an 8-bit image** (CI8, both): Blast Corps (35,496
+primitives) and Conker's Bad Fur Day (39,226). No game draws to a 4-bit image or to a 16-bit
+image that is not RGBA in that time. With the rule off and on, a picture every 25 fields: 58
+of Blast Corps's pictures change and 38 of Conker's, all from the field the drawing starts.
+**The change is the shadows**: under Blast Corps's carrier, and under the letter N and
+Conker, where there were none; ares draws them the same way. Every changed picture was
+looked at beside ares's nearest frame; the changed dots are closer to ares in 55 of 58 and
+31 of 38, and in the others the shadow is there and the camera is a frame off. On this board,
+from states at 894 and 1,294, Blast Corps's field 900 and Conker's field 1,300 are
+byte-identical to that copy's with the rule on. Counters in the same runs found no branch in a
+taken jump's slot, no WR4B during a transfer, no new DACRATE during a buffer, no single RDRAM
+access across a chip edge (block copies were not counted) and neither joybus frame in any of
+the 35; the counters themselves were not tested on a program that has such a case.
+Majora's Mask, Banjo-Tooie and Donkey Kong 64 draw nothing in their 2,000 fields: no
+earlier section records it; not caused by the image rule (nothing was drawn); not looked into.
+Play past the attract modes was not counted.
+
+| Check | Command | Count, 2026-12-23 |
+| --- | --- | --- |
+| Unit tests, CPython 3.14.4 and PyPy 7.3.23 | `python -m pytest -q tests` | **283 passed** on each (44 new; 36 of them fail on the code before) |
+| Dillon's n64-tests | `run_dillon.py` | **26 / 26** |
+| nemu64-test base, `timing`, `cycle` | `run_nemu64.py`, `--build ...` | **1032 / 1040** ("Failed 8 of 4637", the same eight); **26 / 26**; **4 / 12**, was 0 / 12 (jumps 4 / 4; the I-cache's 6 and CTC1's 2 as before) |
+| krom CPUTest CPU, CP0, Exceptions, CP1 | `run_krom.py --folder F` | **44 / 45, 2 / 2, 17 / 17, 45 / 46** (the two timing programs) |
+| krom RSPTest; RDPTest; VI, FrameBuffer, Input | `run_krom_rsp.py`; `run_krom_rdp.py`; `run_krom_vi.py` | **48 / 55, 7 classified**; **3 / 3**; **9 PASS, InputCPU2Player classified**, CoverageTest 469 of 75,840 dots from MAME's picture, 0 by more than 4 |
+| krom Sound | `run_krom_sound.py --fields 60` | MONO-16 **22,078 / 22,078**, STEREO-16 **44,178 / 44,178** samples |
+| rasky's PI DMA dumps | `pi_dma_dumps.py --timing` | **24,512 / 24,512**, timing within tolerance 24,512 / 24,512 |
+| libdragon's suite (emulator build), mimi, n64_controller_test | `run_libdragon.py --case testrom_emu,mimi,n64_controller_test` | **101 / 107, 5 skipped**; **8 / 8**; **7 / 7** (screens looked at) |
+| SaveTest-N64 | `run_savetest.py` | **5 / 5** (screens looked at) |
+| PIF boot against the functional boot and MAME's handover | `run_pif_boot.py --mame` | **8 / 8** |
+| Save-state round trips | `run_savestate.py --carts` | **37 / 37** test-ROM cases, **2 / 2** cartridges identical, the first whole pass on format version 2 |
+| Seeded faults | `seeded_faults.py`; `--pif`; `--savestate` | **98 / 98** (15 new, 84-98; each fault stopped at the first check that caught it: the unit tests, all 98); **21 / 21**; **21 / 21** |
+
+**Not rerun.** libdragon's suite in its console build, the parallel-rdp detector families and `rdp_probe.py`'s zcvg family (the RGBA16 path and the depth test are
+unchanged), and the cartridges' play against ares.
+
+**Carried down.** Nothing yet: n64-rust, n64-rust-fast and the Rust cores follow the pins of
+before.
+
+## State before it (2026-12-22, `e4f69ee`)
 
 The code is that of `38a6cbe` (2026-12-18): `git diff 38a6cbe e4f69ee -- src tests` is
 empty, and outside them only controller scripts (`validation/inputs/`), documents, a comment
