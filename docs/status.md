@@ -52,6 +52,12 @@ drawn, so a change below the picture spoiled one picture (its rows did not fit i
 the picture is handed to the host, not a rule of the console; memory and time are untouched.
 A test that failed before, one seeded fault (112).
 
+**Where to go on** (if this sitting stops here): the lists below hold no other open item of
+a game that does not come up. A survey is running over the other US cartridges, which no
+sitting has run (the copy, power-on, no presses, 700 fields, a picture every 100), to find
+one; its suspects come first. Unit tests at this point: **330** on CPython and on PyPy.
+Owed: n64-rust and n64-rust-fast carry `_end_field`.
+
 ## The 6105 challenge, the gates owed, the pak (2026-12-23, later)
 
 **The 6105 challenge is answered** (cic.py `answer_6105`). The rule was found by sending
