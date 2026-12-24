@@ -89,8 +89,8 @@ being run on its tree (`b640e53`), one after another (results so far; the rest i
 | SaveTest-N64 (run again: the first run wrote no pictures, its output folder missing) | **5 / 5**, screens looked at: none detected; EEPROM 4K; EEPROM 16K (the 4K line also YES, as before); SRAM 256K; FlashRAM (Matsushita MN63F81MPN) |
 
 Every gate owed on `b640e53` is now run. **Where to go on** (if this sitting stops here): on
-this branch, the unit tests on both interpreters and `seeded_faults.py --pif` in full (27
-faults; running), and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
+this branch the unit tests pass, **329** on CPython and on PyPy (at `5c189f4`);
+`seeded_faults.py --pif` in full (27 faults) is running; and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
 written, to follow this branch's merge and the sitting's own carry).
 
 ## The accuracy sitting of 2026-12-23
