@@ -26,7 +26,7 @@ those let 16 single changes of the nibble classes and the table chosen one place
 through; the 30 added close all of them, checked against every single change of the rule's
 parts); two seeded faults added for them (`--pif`: the table chosen one place late; 4
 keeping the table), each passing the old seven pairs and failing the 37, on CPython and PyPy
-against a planted copy (`--pif` in full not yet rerun). `*.z64`, `*.n64`, `*.v64` ignored by git (cic_probe.py leaves a
+against a planted copy; `--pif` in full 27 / 27. `*.z64`, `*.n64`, `*.v64` ignored by git (cic_probe.py leaves a
 probe holding the player's IPL3 in its output folder). Three small findings of the board
 written down (pif-cic-boot.md: a challenge written word by word with the command word first
 is answered wrongly; a state saved before this change holds the bit set; the answer takes no
@@ -90,7 +90,8 @@ being run on its tree (`b640e53`), one after another (results so far; the rest i
 
 Every gate owed on `b640e53` is now run. **Where to go on** (if this sitting stops here): on
 this branch the unit tests pass, **329** on CPython and on PyPy (at `5c189f4`);
-`seeded_faults.py --pif` in full (27 faults) is running; and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
+`seeded_faults.py --pif` in full **27 / 27** caught (the two new ones and the FLIP
+fault missed before among them, by the unit tests). Left: the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
 written, to follow this branch's merge and the sitting's own carry).
 
 ## The accuracy sitting of 2026-12-23
