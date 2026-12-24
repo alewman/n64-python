@@ -40,6 +40,18 @@ is now one page, [console-questions.md](console-questions.md), with a program of
 follow the table (a 2-cycle 320 x 240 rectangle 115,595 Count ticks), ares's are 13-14 ticks
 for every rectangle. No rule changes.
 
+**The black columns at the sides of every picture: needs a console.** The board blanks 8 dots
+at the left and none at the right, ares 8 and 7; a second program and page
+(`validation/vi_edge_probe.py`). Predicted and seen: the same counts on both whatever the AA
+mode, the scale and H_START.
+
+**Found on the way, fixed: a sheared picture when a line's length changes.** The board gave
+a finished picture the width that H_VIDEO had at the field's end, not the width of the lines
+drawn, so a change below the picture spoiled one picture (its rows did not fit its width).
+`vi.py` `_end_field` now takes its widest line and fills shorter ones with black. This is how
+the picture is handed to the host, not a rule of the console; memory and time are untouched.
+A test that failed before, one seeded fault (112).
+
 ## The 6105 challenge, the gates owed, the pak (2026-12-23, later)
 
 **The 6105 challenge is answered** (cic.py `answer_6105`). The rule was found by sending

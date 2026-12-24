@@ -744,6 +744,12 @@ FAULTS = [
         "            self._imem_written(now)\n",
         "",
     ),
+    (
+        "a picture as wide as H_VIDEO at the field's end, not as its lines",
+        "vi.py",
+        "            width = max((len(row) // 3 for row in rows), default=max(h_end - h_start, 0))\n",
+        "            width = max(h_end - h_start, 0)\n",
+    ),
 ]
 
 #: R3's faults (savestate.py), run with ``--savestate`` through their own gate

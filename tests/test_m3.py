@@ -368,6 +368,29 @@ def test_the_first_8_screen_pixels_after_h_start_stay_black_without_shifting_the
     assert vi.line_pixels(640, 0)[0] == 20  # the filters' own line is whole (the probes')
 
 
+def test_a_line_length_changed_below_the_picture_leaves_that_picture_whole():
+    """A field's picture is as wide as the lines it drew, not as H_VIDEO is at its end; a
+    line drawn shorter than another is filled with black."""
+    m, vi = vi_on()
+    vi.render = True
+    for x in range(320):
+        for y in range(3):
+            put32(m, x, y, (200, 100, 50))
+    scan_setup(m, vi, 3 | (vi_mod.REPLICATE << 8))
+    vi.regs[V_VIDEO] = 0x25 << 16 | 0x29  # two lines
+    vi._latched_v_video, vi._y_acc, vi.picture = vi.regs[V_VIDEO], None, []
+    vi.line = 0x13
+    vi._scan_line()
+    vi.regs[vi_mod.H_VIDEO] = 108 << 16 | 588
+    vi.line = 0x14
+    vi._scan_line()
+    vi.regs[vi_mod.H_VIDEO] = 108 << 16 | 428
+    vi._end_field()
+    width, height, rows = vi.picture_rgb()
+    assert (width, height, [len(row) for row in rows]) == (640, 2, [1920, 1920])
+    assert rows[1][3 * 479 : 3 * 481] == bytes((200, 100, 50, 0, 0, 0))
+
+
 # -- the AI -----------------------------------------------------------------------------------
 
 

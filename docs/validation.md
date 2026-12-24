@@ -486,6 +486,9 @@ Results: docs/rdp.md, "The colour image write" and "Coverage times alpha".
       NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... python3 validation/rdp_time_probe.py \
           --out DIR --ares --python .venv-pypy/bin/python
 
+- `validation/vi_edge_probe.py` (the same variables and options): the dots the VI leaves black at
+  the ends of a line, as a ROM for a console, the board and ares; the same page.
+
 ## The 6105 challenge (2026-12-23)
 
 - `validation/cic_probe.py`: chosen challenges through ares's PIF and its 6105 (or, with

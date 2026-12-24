@@ -44,3 +44,33 @@ A difference of a few ticks is the polling loop's. Row 1's first reading is high
 best rate, with memory stalls on top.
 
 A capture of GoldenEye's opening from power-on would answer for the game alone, not for the table.
+
+## How many dots are black at the ends of a line?
+
+**The picture it decides.** Every game's. This board leaves the first 8 dots after H_START black and
+shows the rest up to H_END; ares also leaves the last 7 black (1,659 dots of a 640 x 237 picture).
+DOC says "several" for the left end and calls H_END the first black pixel; the 8 is ares's.
+
+**The program.** `validation/vi_edge_probe.py --out DIR` writes `DIR/vi-edge.z64` (ours, with
+libdragon's open IPL3). A grey window narrower than usual, so that a television hides none of it, with
+a white staircase of 16 steps down each side: step c is the c-th column from that end. A missing step is
+a blanked column. Four settings follow one another, about 4 seconds each, numbered by the white squares
+in the middle. A close photograph of each side in each setting is the answer.
+
+| Squares | Setting | Steps missing, left and right: this board | ares v148 (OBSERVED) |
+| --- | --- | --- | --- |
+| 1 | one dot a column, AA_MODE 3 | 8, 0 | 8, 7 |
+| 2 | the same, AA_MODE 1 | 8, 0 | 8, 7 |
+| 3 | two dots a column | 4, 0 | 4, 3 |
+| 4 | as 1, the window 13 dots later | 8, 0 | 8, 7 |
+
+| Reading | Meaning |
+| --- | --- |
+| right 0 | DOC's H_END holds; ares's 7 are its own |
+| right 7 | ares is right: the board blanks them too |
+| left other than 8, the same in 1, 2 and 4 | the count is that number |
+| 2 differs from 1 | the AA filter's fetches set the count |
+| 3 not half of 1 | the count goes by frame-buffer columns, not dots |
+| 4 differs from 1 | the count depends on H_START |
+
+**Expected, HYPOTHESIS:** left about 8 in all, right 0.

@@ -250,11 +250,12 @@ class VI:
             v_start, v_end = (self._latched_v_video >> 16) & 0x3FF, self._latched_v_video & 0x3FF
             h_start = (self.regs[H_VIDEO] >> 16) & 0x3FF
             h_end = self.regs[H_VIDEO] & 0x3FF
-            width = max(h_end - h_start, 0)
             height = max((v_end - v_start) // 2, 0)
             rows = self.picture[:height]
-            while len(rows) < height:
-                rows.append(bytes(3 * width))
+            # as wide as its widest line: H_VIDEO may have changed since they were drawn
+            width = max((len(row) // 3 for row in rows), default=max(h_end - h_start, 0))
+            rows = [row.ljust(3 * width, b"\0") for row in rows]
+            rows += [bytes(3 * width)] * (height - len(rows))
             self.last_picture = (width, height, rows)
         self.frames += 1
 
