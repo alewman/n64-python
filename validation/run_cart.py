@@ -130,7 +130,7 @@ def fit_save(machine, kind: str | None) -> None:
 
 
 def main() -> int:
-    from n64_python import Cartridge, N64
+    from n64_python import Cartridge, MachineRow, N64
     from n64_python.framebuffer import write_png
     from n64_python.joybus import Controller
 
@@ -142,6 +142,8 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="a controller script (JSON Lines)")
     parser.add_argument("--save", choices=("eeprom4", "eeprom16", "sram", "flash"))
+    parser.add_argument("--memory", type=int, choices=(4, 8), default=4,
+                        help="MiB of RDRAM: 8 is the Expansion Pak (a state keeps its own)")
     parser.add_argument("--state-at", default="",
                         help="fields at which to write DIR/state-NNNNN.n64state (savestate.py)")
     parser.add_argument("--from-state", type=Path, help="continue from a save state instead")
@@ -162,7 +164,7 @@ def main() -> int:
         if not isinstance(pad, Controller):
             raise SystemExit("--from-state: no controller in port 1")
     else:
-        machine = N64()
+        machine = N64(MachineRow(memory_mib=args.memory))
         if args.pif_boot:
             from n64_python.pif_rom import find_pif_rom
 

@@ -171,8 +171,9 @@ def test_pi_posted_write_drops_a_second_and_reads_back_the_pending_value():
 
 
 def test_pi_posted_write_leaves_the_bus_at_its_time():
-    """DOC: the write occupies the bus for its strobes; it reaches the cartridge when they
-    end, with no later PI access needed."""
+    """DOC: /WR's rising edge writes the latched location, so a write needs no later PI
+    access. Both halfwords landing together when the bus cycles end is the model's choice
+    (HYPOTHESIS)."""
     from n64_python.saves import Sram
 
     m = machine()

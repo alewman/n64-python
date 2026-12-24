@@ -98,7 +98,7 @@ run; [docs/status.md](docs/status.md) has the command, commit and date of every 
 | libdragon's suite 101 of 107 (5 skipped, 1 the test's own fault), mimi, n64_controller_test, SaveTest-N64 | their authors' expectations; pictures checked against ares | controllers, paks, save-chip detection and the SDK's own tests behave as expected | console timing (94 of 107 in the console build) |
 | Boot check: 8 of 8 | the reader's boot ROM run on the board, and MAME's registers | the stand-in boot hands over the same state as the real boot ROM for five lockout-chip types | the boot ROM's own timing |
 | Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run as programs (MAME as a closed box; some ares and parallel-rdp source files were read for single facts, listed in NOTICE.md) | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
-| 283 unit tests; 140 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
+| 325 unit tests; 153 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
 
 The rows but the games' pictures and libdragon's console build were rerun on 2026-12-23, after
 the last change under `src/` (docs/status.md, "The accuracy sitting of 2026-12-23").

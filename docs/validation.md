@@ -416,6 +416,8 @@ Results: docs/status.md, "M6, sixth sitting".
   CPU writes are not replayed (the RDRAM is a snapshot), nor the RDP state a frame inherits
   (TMEM, tiles: frames that load what they use are unaffected), and the 9th bits ares's
   IPL3 leaves are assumed equal to the board's DMA rule (HYPOTHESIS).
+- `validation/run_cart.py --memory 8` fits the Expansion Pak (default 4 MiB; a state keeps its
+  own size). Majora's Mask and Donkey Kong 64 need it.
 - `validation/run_cart.py --state-at F,F` and `--from-state FILE` (savestate.py): reach a
   scene once, then work from it.
 
@@ -460,14 +462,16 @@ Results: docs/status.md, "Cartridges into play".
 
 ## The colour image formats (2026-12-23)
 
-- `validation/rdp_image_probe.py`: black-box probes of what 1- and 2-cycle mode leaves in a
+- `validation/rdp_image_probe.py`: black-box probes of what 1-cycle mode leaves in a
   4-, 8-, 16- or 32-bit colour image of each format, through ares, with rdp_probe.py's
-  helpers. 280 random 1-cycle cases a seed (rectangles and triangles; coverage modes, blender
+  helpers. `--family cvg` (no seed) sweeps cvg_x_alpha instead: every coverage with every
+  alpha; `--start N` moves every image N bytes off its alignment;
+  `--family depth` does so with depth images, starts 0-3, written and compared. The default family: 280 random 1-cycle cases a seed (rectangles and triangles; coverage modes, blender
   inputs, dither, image read); the probe's CPU code shows the test area a byte a dot, and a
-  second half of the area shows the 9th bits. OBSERVED, tier 5. 2-cycle mode and image
-  addresses that are odd are the unit tests' only.
+  second half of the area shows the 9th bits. OBSERVED, tier 5. 2-cycle mode and the
+  RGB noise dither are not drawn.
 
       NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... PYTHONPATH=.venv/lib/python3.14/site-packages \
           python3 validation/rdp_image_probe.py --out DIR --seed S
 
-Results: docs/rdp.md, "The colour image write".
+Results: docs/rdp.md, "The colour image write" and "Coverage times alpha".

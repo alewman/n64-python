@@ -104,6 +104,12 @@ def test_8_bit_ninth_bits():
         assert ninths(r, 0, 4) == [ninth] * 4
 
 
+def test_8_bit_ninth_bits_follow_the_address_not_x():
+    """OBSERVED (ares, the probe with --start 1): an image at an odd address."""
+    r = drawn(1, INTENSITY, FB + 1, NO_DITHER, x0=2, x1=6)  # bytes 3-6, green 0x5B
+    assert ninths(r, 0, 8) == [0, 0, 1, 1, 1, 1, 0, 0]
+
+
 def test_8_bit_dither_rounds_the_whole_byte():
     """DOC: the dither cuts to 5 bits only for a 16-bit image. OBSERVED: elsewhere the byte
     goes up to the next multiple of 8 where its low three bits pass the matrix."""
@@ -141,8 +147,8 @@ def test_16_bit_not_rgba_is_red_and_coverage(fmt):
     r = drawn(2, fmt, FB, NO_DITHER | CVG_FULL, ninth=1)
     assert data(r, 0, 16) == bytes.fromhex("11111111" + "9ae0" * 4 + "11111111")
     assert ninths(r, 0, 16) == [1] * 4 + [0] * 8 + [1] * 4
-    # coverage 8 x (0x5F + 1) / 256 = 3, wrapped onto the full 7 of an image not read
-    r = drawn(2, fmt, FB, NO_DITHER | CVG_X_ALPHA | CVG_WRAP, colour=0x9A5B3C5F)
+    # coverage 8 x 0x60 / 256 = 3, wrapped onto the full 7 of an image not read
+    r = drawn(2, fmt, FB, NO_DITHER | CVG_X_ALPHA | CVG_WRAP, colour=0x9A5B3C60)
     assert data(r, 4, 2) == bytes.fromhex("9a40")
     assert drawn(2, fmt, FB, BAYER | CVG_FULL).rdram.dump(FB + 4, 4) == bytes.fromhex("a0e09ae0")
 
@@ -152,6 +158,10 @@ def test_16_bit_not_rgba_reads_back_red_and_coverage():
     r = drawn(2, IA, FB, NO_DITHER | FORCE_BLEND | IMAGE_READ | CVG_SAVE | OVER_MEMORY,
               colour=0x80408080, before=0x40)  # fmt: skip
     assert data(r, 4, 2) == bytes.fromhex("6040")  # coverage 2 kept
+    r = drawn(2, IA, FB, NO_DITHER | FORCE_BLEND | IMAGE_READ | CVG_SAVE | OVER_MEMORY,
+              colour=0x80408080, before=0xC7)  # fmt: skip
+    # (0x80 * 16 + 0xC7 * 16) >> 5: all 8 bits of the byte; coverage 6 kept
+    assert data(r, 4, 2) == bytes.fromhex("a3c0")
 
 
 @pytest.mark.parametrize("fmt", range(5))
@@ -160,6 +170,45 @@ def test_32_bit_formats_write_alike(fmt):
     from the others, 32-bit included: the difference is not seen in ares, and open.)"""
     r = drawn(3, fmt, FB, NO_DITHER | CVG_FULL)
     assert data(r, 8, 8) == bytes.fromhex("9a5b3ce0" * 2)
+
+
+@pytest.mark.parametrize("fmt", range(5))
+def test_32_bit_dither_and_ninth_bits(fmt):
+    """OBSERVED: the dither rounds up to a multiple of 8 in every format; the 9th bits are
+    each halfword's bit 0 (rdram.py's U18): green's, then the coverage byte's 0."""
+    r = drawn(3, fmt, FB, BAYER | CVG_FULL, x0=0, x1=2, ninth=1)
+    assert data(r, 0, 8) == bytes.fromhex("a06040e0" "9a5b3ce0")  # the matrix's 0, then 4
+    assert ninths(r, 0, 10) == [0, 0, 0, 0, 1, 1, 0, 0, 1, 1]
+
+
+@pytest.mark.parametrize("size, start", [(2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3)])
+@pytest.mark.parametrize("fmt", [RGBA, IA])
+def test_an_images_start_drops_the_bits_below_its_pixel(fmt, size, start):
+    """OBSERVED (ares, rdp_image_probe.py --start 1, 2, 3): bit 0 for a 16-bit image, bits
+    1-0 for a 32-bit one, writes and reads."""
+    mode = NO_DITHER | FORCE_BLEND | IMAGE_READ | CVG_SAVE | OVER_MEMORY
+    even = start & ~((1 << size >> 1) - 1)
+    a, b = (drawn(size, fmt, FB + s, mode, colour=0x80408080, before=0x47) for s in (start, even))
+    assert data(a, 0, 40) == data(b, 0, 40) and ninths(a, 0, 40) == ninths(b, 0, 40)
+    assert data(a, 0, 40) != b"\x47" * 40
+
+
+@pytest.mark.parametrize("start", [1, 2, 3])
+def test_a_depth_images_start_drops_bit_0(start):
+    """OBSERVED (ares, rdp_image_probe.py --family depth): written and compared there."""
+
+    def depths(at):
+        r = Rig()
+        r.rdram.load(FB, bytes(0x100))
+        r.rdram.load(ZB, bytes(range(0x40, 0x80)) * 4)
+        mode = NO_DITHER | Z_UPDATE | 1 << 4 | 1 << 2  # z_compare_en, the primitive's depth
+        r.run([set_scissor(0, 0, 16 << 2, 4 << 2), color_image(2, 16, FB, RGBA), cmd(0x3E, ZB + at),
+               PRIM_ONLY, modes(mode), prim(COLOUR), cmd(0x2E, 0x2800 << 16 | 1),
+               rect(0, 0, 16, 1), SYNC_PIPE, SYNC_FULL])  # fmt: skip
+        return r.rdram.dump(ZB, 48)
+
+    before = (bytes(range(0x40, 0x80)) * 4)[:48]
+    assert depths(start) == depths(start & ~1) != before
 
 
 def test_rgba16_is_unchanged():
@@ -183,3 +232,41 @@ def test_depth_and_colour_go_together(size):
     changed = [data(r, x, 1) != b"\x11" for x in range(8)]
     assert changed == [2 <= x < 6 for x in range(8)]
     assert [r.u16(ZB + 2 * x) != 0 for x in range(8)] == changed
+
+
+# -- coverage times alpha (cvg_x_alpha): every image format's coverage
+
+ALPHA_CVG_SELECT = 1 << 13
+#: samples covered -> a rectangle inside one pixel, in quarter pixels (the 0xA5A5 checkerboard)
+COVERED = {1: (1, 1), 2: (1, 4), 3: (3, 2), 4: (2, 4), 5: (3, 3), 6: (3, 4), 8: (4, 4)}
+
+
+def covered(cvg: int, alpha: int, mode: int = 0) -> bytes:
+    """One pixel of a 32-bit image over zeros, its coverage wrapped onto the full 7 (less 1)."""
+    r = Rig()
+    wide, high = COVERED[cvg]
+    r.run([set_scissor(0, 0, 16 << 2, 4 << 2), color_image(3, 16, FB, RGBA), PRIM_ONLY,
+           modes(NO_DITHER | AA | CVG_X_ALPHA | CVG_WRAP | mode), prim(0xFFFFFF00 | alpha),
+           cmd(0x36, ((8 + wide) << 44) | (high << 32) | (8 << 12)),
+           SYNC_PIPE, SYNC_FULL])  # fmt: skip
+    return data(r, 8, 4)
+
+
+@pytest.mark.parametrize(
+    "cvg, alpha, left",
+    [(5, 50, 0), (5, 51, 1), (6, 127, 2), (6, 128, 3), (8, 31, 0), (8, 32, 1),
+     (8, 254, 7), (8, 255, 8), (3, 254, 2), (3, 255, 3), (1, 254, 1), (1, 251, 0)],
+)  # fmt: skip
+def test_coverage_times_alpha(cvg, alpha, left):
+    """OBSERVED (ares, rdp_image_probe.py --family cvg: all 2,048 pairs): (coverage * alpha
+    + 4) >> 8, an alpha of 255 counting as 256; none left and the pixel is not written."""
+    want = b"\xff\xff\xff" + bytes([(left - 1) << 5]) if left else bytes(4)
+    assert covered(cvg, alpha) == want
+
+
+@pytest.mark.parametrize("cvg, alpha, level", [(8, 39, 4), (8, 40, 5), (5, 63, 4), (5, 64, 5)])
+def test_coverage_times_alpha_as_the_blenders_alpha(cvg, alpha, level):
+    """OBSERVED (the same sweep): with alpha_cvg_select the blender's alpha is the same product
+    over 8; white over black shows its top five bits."""
+    red = covered(cvg, alpha, ALPHA_CVG_SELECT | FORCE_BLEND | OVER_MEMORY)[0]
+    assert red == (255 * level) >> 5

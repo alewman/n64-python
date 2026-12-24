@@ -562,12 +562,13 @@ def _write_pixel(pipe, core, p: Px, pxs, i, line) -> None:
     r, g, b, a = p.out
     cvg = p.cvg
     # alpha fixups (DOC: cvg_x_alpha, alpha_cvg_select). OBSERVED (black box): coverage
-    # times alpha is the product p = cvg * (a + 1) + 3, the coverage p >> 8 and, with
-    # alpha_cvg_select, the blender's alpha min(255, p >> 3); alpha_cvg_select alone gives
-    # the blender min(255, cvg << 5)
+    # times alpha is the product p = cvg * a + 4, an alpha of 255 counting as 256, the
+    # coverage p >> 8 and, with alpha_cvg_select, the blender's alpha min(255, p >> 3) (ares,
+    # rdp_image_probe.py --family cvg, 2026-12-23: every coverage with every alpha);
+    # alpha_cvg_select alone gives the blender min(255, cvg << 5)
     a_bl = a
     if dec.cvg_x_alpha:
-        prod = cvg * (a + 1) + 3
+        prod = cvg * (256 if a == 255 else a) + 4
         if dec.alpha_cvg_select:
             a_bl = min(255, prod >> 3)
         cvg = prod >> 8

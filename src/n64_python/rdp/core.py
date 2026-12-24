@@ -297,9 +297,13 @@ class RDPCore:
             st.key_gb, st.key_r, st.convert = self.key_gb, self.key_r, self.convert
             st.tiles = tuple(t.copy() for t in self.tiles)
             ci = self.color_image
-            st.image = (ci.fmt, ci.size, ci.width, ci.addr)
+            # the 1- and 2-cycle modes' pixels start on their own size: address bit 0 dropped
+            # for a 16-bit image, bits 1-0 for a 32-bit one (OBSERVED: ares,
+            # rdp_image_probe.py --start; DOC asks for 64-byte alignment and says no more)
+            start = ci.addr & ~((1 << ci.size >> 1) - 1) if ci.size else ci.addr
+            st.image = (ci.fmt, ci.size, ci.width, start)
             st.depth_addr, st.prim_depth, st.fill = (
-                self.depth_addr,
+                self.depth_addr & ~1,  # as the image's (OBSERVED: ares, the probe's depth family)
                 self.prim_depth,
                 self.fill_color,
             )

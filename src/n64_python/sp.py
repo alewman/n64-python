@@ -189,6 +189,22 @@ class SPInterface:
         if self.status & STATUS_HALTED:
             self.time = now
 
+    def _imem_written(self, now: int) -> None:
+        """The CPU changed IMEM at ``now`` with the RSP running. The core makes the next
+        instruction's plan again for the new words (rsp-python P34); where the old word was
+        waiting on a stall and the new one is not, that plan lies at or before the write. No
+        instruction issues before the write that made it: the RSP's cycle and time come up
+        to the write's (the cycles were spent waiting), and it issues in the next one
+        (HYPOTHESIS: a console may have latched the old word)."""
+        rsp = self.rsp
+        if self.status & STATUS_HALTED:
+            return
+        if self.time + (rsp.next_issue() - rsp.cycle) * RSP_CYCLE <= now:
+            waited = (now - self.time) // RSP_CYCLE
+            self.time += waited * RSP_CYCLE
+            rsp.cycle += waited
+            rsp._plan = None  # made from the cycle before
+
     def on_break(self) -> None:
         """BREAK (DOC): HALTED and BROKE, and the SP interrupt if INTBREAK is set."""
         self.status |= STATUS_HALTED | STATUS_BROKE
@@ -216,6 +232,8 @@ class SPInterface:
         offset = paddr & 0xFFC
         value &= 0xFFFFFFFF
         bank[offset : offset + 4] = value.to_bytes(4, "big")
+        if which == IMEM:
+            self._imem_written(now)
         if not self.status & STATUS_HALTED:
             self.cpu_access = (now, which, offset, value)  # the collision rule
 
@@ -237,6 +255,8 @@ class SPInterface:
                 self.rsp.set_pc(value)
             return
         self.set_register(paddr >> 2 & 7, value, now)
+        if paddr >> 2 & 7 == 2 and self.dma_spaddr & 0x1000:  # a DMA into IMEM
+            self._imem_written(now)
 
     # -- the same registers as the RSP's COP0 ---------------------------------------------
 

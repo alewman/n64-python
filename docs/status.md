@@ -11,11 +11,13 @@ An independent review's findings on the N64 line, each reproduced, fixed or reco
 open. The rules, their evidence and what would settle each: decisions.md, "The accuracy
 sitting of 2026-12-23". The cores are repinned: vr4300-python `d3ded5c` (its decision 63, a
 branch in a taken jump's delay slot), rsp-python `f157d60` (its P34, the issue plan follows
-the words). The save-state format stays version 2: nothing was added to it.
+the words). The save-state format stays version 2: nothing was added to it. A state saved by the
+older code loads, and can carry the old behaviour for one event: a branch in a jump's slot, a
+buffer whose DACRATE changed, a posted PI write under way (read in the code, not run).
 
 | Finding | Fix | Evidence |
 | --- | --- | --- |
-| 1- and 2-cycle mode wrote depth but no colour to 8- and 4-bit images, and every 16-bit image as RGBA; the documents said otherwise since 2026-12-07 | the colour image write by size and format (rdp.md, "The colour image write") | DOC in part; OBSERVED against ares v148: 1,117 of 1,120 random cases byte for byte |
+| 1- and 2-cycle mode wrote depth but no colour to 8- and 4-bit images, and every 16-bit image as RGBA; the documents said otherwise since 2026-12-07 | the colour image write by size and format (rdp.md, "The colour image write") | DOC in part; OBSERVED against ares v148: 1,120 of 1,120 random cases byte for byte (1,117 until the coverage product below was corrected) |
 | A branch not taken in a taken jump's slot ended the jump | vr4300-python decision 63 | DOC: undefined; TEST ROM for the taken forms (nemu64-test `cycle`, jumps 4 / 4); the rest HYPOTHESIS |
 | Two joybus frames a program can write raised a host error or lengthened PIF RAM | pif.py: lengths checked when the frame runs, TX 0 a timeout | DOC and HYPOTHESIS |
 | An RDRAM access across two chips read shifted bytes and lengthened a chip | rdram.py: split at the edge | DOC (each chip answers its own addresses) |
@@ -23,7 +25,7 @@ the words). The save-state format stays version 2: nothing was added to it.
 | SI WR4B during a transfer, the PI's posted write, AI_DACRATE during a buffer | fixed; the RTC's clock, MI_INTERRUPT's read order and ERET's latch are open | decisions.md |
 
 **What games it changes.** Counted with a scratch copy of n64-rust-fast that has the new
-image rule and counters: 35 cartridges from power-on, no presses, 2,000 fields each. 32 draw
+image rule and counters: 35 cartridges from power-on, no presses, 2,000 fields each, 4 MiB. 32 draw
 in 1- or 2-cycle mode, and **two draw to an 8-bit image** (CI8, both): Blast Corps (35,496
 primitives) and Conker's Bad Fur Day (39,226). No game draws to a 4-bit image or to a 16-bit
 image that is not RGBA in that time. With the rule off and on, a picture every 25 fields: 58
@@ -37,13 +39,13 @@ byte-identical to that copy's with the rule on. Counters in the same runs found 
 taken jump's slot, no WR4B during a transfer, no new DACRATE during a buffer, no single RDRAM
 access across a chip edge (block copies were not counted) and neither joybus frame in any of
 the 35; the counters themselves were not tested on a program that has such a case.
-Majora's Mask, Banjo-Tooie and Donkey Kong 64 draw nothing in their 2,000 fields: no
-earlier section records it; not caused by the image rule (nothing was drawn); not looked into.
+Majora's Mask, Banjo-Tooie and Donkey Kong 64 do not draw with the RDP in that time: "The three
+games that drew nothing", below.
 Play past the attract modes was not counted.
 
 | Check | Command | Count, 2026-12-23 |
 | --- | --- | --- |
-| Unit tests, CPython 3.14.4 and PyPy 7.3.23 | `python -m pytest -q tests` | **283 passed** on each (44 new; 36 of them fail on the code before) |
+| Unit tests, CPython 3.14.4 and PyPy 7.3.23 | `python -m pytest -q tests` | **325 passed** on each (86 new) |
 | Dillon's n64-tests | `run_dillon.py` | **26 / 26** |
 | nemu64-test base, `timing`, `cycle` | `run_nemu64.py`, `--build ...` | **1032 / 1040** ("Failed 8 of 4637", the same eight); **26 / 26**; **4 / 12**, was 0 / 12 (jumps 4 / 4; the I-cache's 6 and CTC1's 2 as before) |
 | krom CPUTest CPU, CP0, Exceptions, CP1 | `run_krom.py --folder F` | **44 / 45, 2 / 2, 17 / 17, 45 / 46** (the two timing programs) |
@@ -54,13 +56,80 @@ Play past the attract modes was not counted.
 | SaveTest-N64 | `run_savetest.py` | **5 / 5** (screens looked at) |
 | PIF boot against the functional boot and MAME's handover | `run_pif_boot.py --mame` | **8 / 8** |
 | Save-state round trips | `run_savestate.py --carts` | **37 / 37** test-ROM cases, **2 / 2** cartridges identical, the first whole pass on format version 2 |
-| Seeded faults | `seeded_faults.py`; `--pif`; `--savestate` | **98 / 98** (15 new, 84-98; each fault stopped at the first check that caught it: the unit tests, all 98); **21 / 21**; **21 / 21** |
+| Seeded faults | `seeded_faults.py`; `--pif`; `--savestate` | **111 / 111** (28 new, 84-111; each fault stopped at the first check that caught it: the unit tests, all 111; 1-83 before the review's changes, 84-111 after them); **21 / 21**; **21 / 21** |
 
-**Not rerun.** libdragon's suite in its console build, the parallel-rdp detector families and `rdp_probe.py`'s zcvg family (the RGBA16 path and the depth test are
-unchanged), and the cartridges' play against ares.
+**Not rerun.** libdragon's suite in its console build, `rdp_probe.py`'s zcorner family (the depth test is unchanged), and the cartridges' play against ares.
 
 **Carried down.** Nothing yet: n64-rust, n64-rust-fast and the Rust cores follow the pins of
 before.
+
+### The three games that drew nothing (2026-12-23)
+
+This section first said of Majora's Mask, Banjo-Tooie and Donkey Kong 64 that nothing was drawn
+and that the reason was not looked into. **For two of them that was wrong**: the RDP draws
+nothing, but both show a picture, put there by the CPU, that says the Expansion Pak is not
+installed. The board has 4 MiB unless told otherwise.
+
+| Game (USA) | 4 MiB | 8 MiB (`run_cart.py --memory 8`) | Cause |
+| --- | --- | --- | --- |
+| Majora's Mask | "Expansion Pak not installed"; ares without the pak shows the same | the intro, as in ares with the pak | the console's memory: **not a fault** |
+| Donkey Kong 64 | the same | the same | the same: **not a fault** |
+| Banjo-Tooie | black, for 2,000 fields | black, for 300 fields | **a fault of ours**: the CIC's 6105 challenge (U10) is not answered |
+
+- The pictures were looked at beside ares's. The other 8 MiB runs, 2,000 fields each, are a scratch
+  copy of n64-rust-fast's; on this board Majora's Mask's fields 101-104 at 8 MiB, from a state
+  at field 100, are byte-identical to that copy's. Donkey Kong 64 at 8 MiB was not run here.
+- Banjo-Tooie on this board, from a state at field 80: PIF command 0x02 arrives once, in field
+  93; the game reads the 15 bytes back unchanged and from then on the PC is at 800136A0-A4 and
+  only the controllers are polled. **That the missing answer is the cause was tested**: with a
+  deliberately wrong answer (the bytes inverted, as the other CICs do) the copy leaves that
+  loop, and still draws nothing. ares, without the pak, draws its title sequence.
+- Of the other cartridges with a 6105, over 2,000 fields: Jet Force Gemini sends the challenge
+  once and plays on; Perfect Dark, Ocarina of Time, Majora's Mask and Donkey Kong 64 send none.
+  Later in those games was not looked at.
+- What would close it: a clean-room description of the algorithm (decisions.md, decision 6).
+
+### Coverage times alpha (2026-12-23)
+
+The four probe cases left open above were one rule: cvg_x_alpha's product (rdp.md, "Coverage
+times alpha"). The old one missed 81 of the 2,048 pairs of coverage and alpha, the new one
+none, and `rdp_image_probe.py`'s seeds 1-4 now agree in 280 of 280 cases each. rdp_probe.py's
+alphacmp, mixed and zcvg families (seed 1) count the same before and after: 265 / 266, 247 /
+266, 235 / 266. The parallel-rdp families, the code before against the code now, no case worse:
+
+| Family (`detect_parallel_rdp*.py`) | Before | Now |
+| --- | --- | --- |
+| plain, seeds 1-3 | 291 / 300 | **294 / 300** |
+| aa, seed 3; extra, seed 5 | 87, 83 / 100 | **89, 84 / 100** |
+| lags, seed 3; with `--their-lags` | 76, 95 / 100 | the same |
+| copy, fill (M4c), seeds 1-3; M4a, seeds 46, 1-3 | 297, 297 / 300; 1,007 / 1,012 | the same |
+
+All of it is agreement with emulators, and ares has parallel-rdp inside it: OBSERVED.
+
+**What games it changes.** Eleven of the 35 games, run again on the scratch copy with the new
+product, 800 fields each from power-on (Super Mario 64 1,000), a picture every 25 fields against
+those with the old one. Six use cvg_x_alpha in that time. The pictures change in Super Mario 64 (5
+pictures), Ocarina of Time (20), Bomberman 64 (3) and Wave Race 64 (11), by at most 53 of 151,680
+dots each and at most 31 levels of 255: edges of cut-out textures, not visible at normal size.
+Mario Party 3 and Paper Mario use it with no picture changed; Mario Kart 64, Banjo-Kazooie, F-Zero
+X, Jet Force Gemini and GoldenEye do not use it so early. The other 24 were not run.
+
+### The review's points (2026-12-23)
+
+| Point | Done |
+| --- | --- |
+| An image that starts off its pixel's alignment | bit 0 dropped for a 16-bit image, bits 1-0 for a 32-bit one (OBSERVED: `rdp_image_probe.py --start 1`, `2`, `3`, 280 / 280 each) |
+| Jumps in a jump's slot | vr4300-python decision 63 now marks them HYPOTHESIS and gives both readings; no behaviour changed, so the pin stays |
+| Nine planted faults that no unit test caught | a test and a seeded fault for each: eight here (100, 102-108), JAL's region in vr4300-python |
+| The depth image's start | probed first, then changed: bit 0 dropped (OBSERVED: 551 of 560 cases; the nine left are decal-mode compares, open) |
+| P34: a rewritten word issuing before its own write | run and confirmed, fixed in sp.py `_imem_written` (HYPOTHESIS); tests by store and by DMA, faults 110 and 111 |
+| WR4B ending a 4-byte packet early | tested (fault 106); HYPOTHESIS, two interrupts where one came |
+| rdp.md on a 32-bit pixel's 9th bits, "1- and 2-cycle", the PI's DOC sentence | corrected |
+
+Rerun after these changes: the unit tests, faults 84-111, krom's RDPTest, VI and RSPTest, and
+nemu64-test's base and `timing` builds, counts as in the table. The table's other rows are of the
+code before them: Dillon's ROMs, krom's CPUTest and Sound, the PI dumps, libdragon, SaveTest, the
+PIF boot, the save-state round trips and `--pif` and `--savestate` faults.
 
 ## State before it (2026-12-22, `e4f69ee`)
 

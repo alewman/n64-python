@@ -465,6 +465,21 @@ def test_ai_new_rate_holds_from_its_write():
     assert ai.playing == [0x1000, 0x100, end]
 
 
+def test_ai_new_rate_after_an_odd_count_of_samples():
+    """The rest starts at the next sample, on a word that is not a doubleword."""
+    m, ai = ai_machine()
+    ai.capture = True
+    for n in range(64):
+        m.board.rdram.write(0x1000 + 4 * n, 4, n)
+    ai.write(0, 0x1000, 0)
+    ai.write(4, 0x100, 0)
+    now = buffer_units(ai, 4 * 33)
+    ai.write(4 * 4, 551, now)
+    assert ai.playing == [0x1000 + 4 * 33, 0x100 - 4 * 33, now]
+    ai.update(ai.next_event)
+    assert ai.samples == [(0, n) for n in range(64)]
+
+
 def test_ai_sample_stream_crosses_a_chip_edge():
     """The two chips give their own bytes (rdram.py, ``read``)."""
     m, ai = ai_machine()

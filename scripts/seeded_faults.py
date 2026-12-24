@@ -664,6 +664,86 @@ FAULTS = [
         "                self.next_event = self._end_time()\n                self.wake(",
         "                self.wake(",
     ),
+    (
+        "coverage times alpha takes every alpha plus one",
+        "rdp/pipeline.py",
+        "        prod = cvg * (256 if a == 255 else a) + 4\n",
+        "        prod = cvg * (a + 1) + 3\n",
+    ),
+    (
+        "coverage times alpha: the rounding term dropped",
+        "rdp/pipeline.py",
+        "        prod = cvg * (256 if a == 255 else a) + 4\n",
+        "        prod = cvg * (256 if a == 255 else a)\n",
+    ),
+    (
+        "a 32-bit image's start keeps its address bit 1",
+        "rdp/core.py",
+        "ci.addr & ~((1 << ci.size >> 1) - 1) if ci.size",
+        "ci.addr & ~1 if ci.size > 1",
+    ),
+    (
+        "a handshake's reply may end on the PIF command byte",
+        "pif.py",
+        "            if p + 2 + tx + rx > 0x3F:\n                continue\n",
+        "            if p + 2 + tx + rx > 0x40:\n                continue\n",
+    ),
+    (
+        "an 8-bit image's 9th bits follow x, not the address",
+        "rdp/pipeline.py",
+        "        ninth = value & 1 if pa & 1 else core.read_hidden(pa)\n",
+        "        ninth = value & 1 if x & 1 else core.read_hidden(pa)\n",
+    ),
+    (
+        "a 16-bit image that is not RGBA read as 5 bits of red",
+        "rdp/pipeline.py",
+        "            return [v >> 8] * 3, (v >> 5) & 7\n",
+        "            return [((v >> 11) & 31) << 3] * 3, (v >> 5) & 7\n",
+    ),
+    (
+        "a 16-bit image that is not RGBA: its coverage's top bit not read",
+        "rdp/pipeline.py",
+        "            return [v >> 8] * 3, (v >> 5) & 7\n",
+        "            return [v >> 8] * 3, (v >> 5) & 3\n",
+    ),
+    (
+        "WR4B drops a 4-byte packet under way",
+        "pif.py",
+        "            if self.pending is not None:\n                self._finish()  # as a direct write: the",
+        "            if self.pending is not None and self.pending[0] != \"io\":\n"
+        "                self._finish()  # as a direct write: the",
+    ),
+    (
+        "32-bit images that are not RGBA lose the RGB dither",
+        "rdp/pipeline.py",
+        "    if d is not None and not (size == 2 and fmt == RGBA):\n",
+        "    if d is not None and size != 3 - (fmt == RGBA):\n",
+    ),
+    (
+        "a DACRATE write rounds the playing buffer's address to 8 bytes",
+        "ai.py",
+        "[(address + sent) & 0xFFFFFF, length - sent, now]",
+        "[(address + sent) & 0xFFFFF8, length - sent, now]",
+    ),
+    (
+        "a depth image's start keeps its address bit 0",
+        "rdp/core.py",
+        "                self.depth_addr & ~1,  #",
+        "                self.depth_addr,  #",
+    ),
+    (
+        "an IMEM word rewritten during a stall issues before the CPU's store",
+        "sp.py",
+        "        if which == IMEM:\n            self._imem_written(now)\n",
+        "",
+    ),
+    (
+        "an IMEM word rewritten by a DMA during a stall issues before the DMA",
+        "sp.py",
+        "        if paddr >> 2 & 7 == 2 and self.dma_spaddr & 0x1000:  # a DMA into IMEM\n"
+        "            self._imem_written(now)\n",
+        "",
+    ),
 ]
 
 #: R3's faults (savestate.py), run with ``--savestate`` through their own gate

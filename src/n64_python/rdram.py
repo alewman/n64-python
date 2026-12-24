@@ -259,8 +259,7 @@ class Rdram:
         """``size`` bytes (1-8) as a big-endian integer. An access across a MiB edge, where
         another chip may answer, is split there: each chip gives the bytes at its own
         addresses (DOC: Id matching). The CPU and the DMA engines' aligned words never cross
-        one; the AI's sample stream, a VI line, a PI DMA from a halfword address and an RDP
-        pixel in a 32-bit image off a word address can."""
+        one; the AI's sample stream, a VI line and a PI DMA from a halfword address can."""
         room = MIB - (paddr & (MIB - 1))
         if size > room:
             rest = size - room

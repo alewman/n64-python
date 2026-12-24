@@ -211,6 +211,37 @@ def test_si_wr4b_waits_for_the_transfer_under_way():
     assert si.pending[0] == "io"
 
 
+def test_si_wr4b_finishes_a_4_byte_packet_under_way():
+    """HYPOTHESIS, the same rule: the first packet ends at the second write, its interrupt
+    raised there, and the second's comes at its own end."""
+    m = machine()
+    si, mi = m.board.si, m.board.mi
+    si.write(2 * 4, 0x11223344, 0)
+    first = si.next_event
+    si.write(2 * 4, 0x55667788, 10)
+    assert mi.interrupt & mi_mod.SI and si.next_event == first + 10
+    si.write(6 * 4, 0, 11)
+    assert not mi.interrupt & mi_mod.SI
+    si.update(first + 10)
+    assert mi.interrupt & mi_mod.SI
+
+
+def test_a_rewritten_handshake_may_end_before_the_command_byte_only():
+    """HYPOTHESIS, the parse's rule at the run: a frame ending at 0x3E runs, one whose
+    reply would end on the command byte 0x3F changes nothing."""
+    for rx, runs in ((6, True), (7, False)):
+        m = machine()
+        m.plug(0, Controller())
+        pif = m.board.pif
+        pif.ram[:] = b"\xff" * 0x36 + bytes([1, 4, 1, 0, 0, 0, 0]) + b"\xfe\xff\x01"
+        pif.command()
+        assert pif.handshakes == [(0, 0x36, False)]
+        pif.ram[0x37] = rx
+        before = bytes(pif.ram)
+        pif.execute()
+        assert (bytes(pif.ram) != before) == runs and pif.ram[0x3F] == before[0x3F]
+
+
 def test_address_checksum_and_crc():
     """DOC tables: 0x8001 for the pak's 0x8000 (bit 15's XOR 0x01); CRC-8 poly 0x85."""
     assert address_checksum(0x8000) == 0x01

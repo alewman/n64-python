@@ -67,7 +67,9 @@ tier 5 OBSERVED). The full list for option B is U9.
   At the game's entry the two boots agree in RDRAM, DMEM, IMEM, the caches and every
   register but time and the PIF's command byte (and, with libdragon's IPL3, the entropy it
   draws from C0_COUNT).
-- **U10 stays:** the run-mode 6105 challenge is unanswered; other CICs invert (DOC).
+- **U10 stays:** the run-mode 6105 challenge is unanswered; other CICs invert (DOC). One
+  game is known to stop on it: Banjo-Tooie (USA) sends one challenge at its 93rd field and,
+  unanswered, never draws. Jet Force Gemini (USA) sends one within 2,000 fields and plays on.
 
 ## PIF RAM and the joybus frame (PIF-NUS > RAM-based communication protocol)
 

@@ -319,7 +319,7 @@ they were. What the probes found, in this repository's own terms (each tagged in
 | Texture | shift within 16 bits; clamp at or past hi - lo to the whole texel (hi >> 2) - (lo >> 2); 5551 bits replicated; CI4 without a TLUT is palette:index; YUV texels from low (U, V) and high (Y) TMEM; the conversion step ((2K + 1) * c + 128) >> 8 on the 3-point pivot texel; LOD tiles, fraction, detail, sharpen, min_level's low 5 bits |
 | Combiner | A, B, D read 9-bit values 384-511 as negative, C two's complement; K4 an A/B/D read, K5 a C read; ((A - B) * C + D * 256 + 128) >> 8, 9 bits |
 | Blender | (P * a + M * (b + 1)) >> 5, wrapping; a combiner alpha of 255 with B = 1 - A gives P in the last cycle; B = memory coverage uses 3-bit weights shifted by the dz codes' difference; the divide (sum >> 2) // ((a >> 2) + (b >> 2) + 1) (a plain quotient: HYPOTHESIS beyond the sweeps); an edge is coverage + memory coverage < 8 |
-| Pixel | coverage x alpha via p = cvg * (a + 1) + 3; alpha dither min(255, a + d), 7 - d inverse, reaching the blender; RGB dither on 16- and 32-bit images; 16-bit memory reads c << 3; the clamp coverage mode wraps on unblended pixels; color_on_cvg writes M |
+| Pixel | coverage x alpha via p = cvg * a + 4, an alpha of 255 counting as 256 (2026-12-23; was cvg * (a + 1) + 3); alpha dither min(255, a + d), 7 - d inverse, reaching the blender; RGB dither on 16- and 32-bit images; 16-bit memory reads c << 3; the clamp coverage mode wraps on unblended pixels; color_on_cvg writes M |
 | Depth | front z < zmem; near |z - zmem| <= 8 * max(16, 2 << code, dz); opaque, interpenetrating (scaling coverage by the distance when it overflows), transparent, decal; dz = ((|dz/dx| >> 16) + (|dz/dy| >> 16)) << 1 rounded down to a power of two (the primitive's dz stored through a cheap log2) |
 
 Lags (decision 4, unchanged in shape): the lag table is the same (`timing.LAG`); RH#001's
@@ -546,7 +546,13 @@ chose):
 | 8-bit, any format | addr + y * width + x | the pixel's red at an even address, its green at an odd one | an odd address: the byte's bit 0 in both of its halfword; an even one: left as they were |
 | 16-bit RGBA | addr + 2 * (y * width + x) | 5:5:5 and the coverage's top bit | the coverage's low two bits |
 | 16-bit, any other format | the same | red (8 bits), then the coverage in bits 7-5 | 0 |
-| 32-bit, any format | addr + 4 * (y * width + x) | 8:8:8 and the coverage in alpha's top three bits (TEST ROM) | 0 |
+| 32-bit, any format | addr + 4 * (y * width + x) | 8:8:8 and the coverage in alpha's top three bits (TEST ROM) | each halfword's bit 0 in both of its own: green's bit 0, then 0 |
+
+A 16-bit image starts at its address with bit 0 dropped, a 32-bit one with bits 1-0 dropped
+(OBSERVED). DOC asks for 64-byte alignment and says nothing of what happens otherwise. The
+depth image's address drops bit 0 in the same way (OBSERVED: `--family depth`, starts 0-3, 551 of
+560 cases byte for byte; the other nine, start 0 among them, are the decal mode's compare, a
+corner open since the rewrite). FILL and COPY keep their own rules: not probed.
 
 The memory colour of a 16-bit image that is not RGBA is its high byte as a grey, its
 coverage bits 7-5. The RGB dither rounds up to a multiple of 8 in every row but 16-bit
@@ -556,11 +562,32 @@ RGBA's, where it cuts to 5 bits (DOC).
 says that 4-bit modes only write zeros, that all 8-bit modes behave identically, and that the
 16- and 32-bit RGBA modes differ from the other modes, without saying how. The rest is
 OBSERVED: `validation/rdp_image_probe.py` against ares v148, seeds 1-4, 1,120 random 1-cycle
-cases over every format and size; the bytes agree in 1,117 and the 9th bits in 1,118. The
-four cases that miss all have cvg_x_alpha on, and one is an RGBA16 image: a coverage corner,
-not the format's rule; open. HYPOTHESIS: the address, not x, picks the 8-bit channel (the
-probe's images start at even addresses), and 2-cycle mode writes as 1-cycle mode does.
+cases over every format and size: the bytes and the 9th bits agree in all 1,120. (In the first
+run four cases missed, all with cvg_x_alpha on: the coverage product, next section.) With every image moved by 1,
+2 and 3 bytes (`--start`, seed 1) all 280 cases agree each time, bytes and 9th bits, so the
+byte's address, not x, picks the 8-bit channel. The probe draws 1-cycle mode only: that 2-cycle
+mode writes as 1-cycle mode does is HYPOTHESIS.
 
 **What was wrong.** From the rewrite of 2026-12-07 to this day the code wrote depth but no
 colour to 8- and 4-bit images, and treated every 16-bit image as RGBA, while this document
 and decisions.md said otherwise.
+
+## Coverage times alpha (2026-12-23)
+
+With cvg_x_alpha the pixel's coverage (0-8 samples) is multiplied by its alpha (DOC, Set Other
+Modes, without the arithmetic). The rule, OBSERVED against ares v148:
+
+    p = coverage * (256 if alpha == 255 else alpha) + 4      (FITTED to the sweep below)
+    coverage = p >> 8;  with alpha_cvg_select, the blender's alpha = min(255, p >> 3)
+
+`validation/rdp_image_probe.py --family cvg` draws every coverage 1-8 with every alpha 0-255,
+a pixel each, and reads back the coverage left and the top five bits of the blender's alpha:
+2,048 of 2,048 pairs agree. **Its source is that fit**: with coverage * alpha + K, the pairs with
+an alpha of 0-254 leave one K, 4 (the probe prints the bounds), and an alpha of 255 leaves the
+coverage whole, which only 256 in its place gives. The rule before, coverage * (alpha + 1) + 3, was FITTED on fewer
+points and missed 81 of them, at coverages 3 and 5-8, each time one step too high (at coverage 8:
+every alpha of 31, 39, 47 ... 247, and 254). Of the products tried, coverage times (alpha, or
+alpha + 1, or alpha + (alpha >> 7), or alpha with 255 as 256) plus 0-15, only this one agrees
+everywhere. The nearest, alpha + (alpha >> 7), also fits seeds 1-4 and misses 16 coverages of
+the sweep (169 at coverage 3 is one). What the sweep does not show: the low three bits of the blender's alpha.
+What would settle it for the hardware: the same sweep on a console.

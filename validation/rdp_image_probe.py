@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Black-box probe of the RDP's colour image writes and reads in 1- and 2-cycle mode for
-every format and size, through ares, as validation/rdp_probe.py does for the depth test (its
+"""Black-box probe of the RDP's colour image writes and reads in 1-cycle mode (2-cycle
+is not drawn) for every format and size, through ares, as validation/rdp_probe.py does for the depth test (its
 helpers, its probe program and its rules are used here): what bytes, and what 9th bits, a
 primitive leaves in a 4-, 8-, 16- or 32-bit image.
 
@@ -40,7 +40,7 @@ import detectors  # noqa: E402
 import vi_probe  # noqa: E402
 from rdp_probe import (  # noqa: E402
     AA_EN, ALPHA_CVG_SEL, CODE_BYTES, COLOR_ON_CVG, COMBINE_PRIM, CTRL, CVG_X_ALPHA, DL, FB,
-    FORCE_BLEND, HEIGHT, IMAGE_READ, LOAD, NO_DITHER, T0, T1, WIDTH, Z_SOURCE_PRIM, ZB,
+    FORCE_BLEND, HEIGHT, IMAGE_READ, LOAD, NO_DITHER, SCRATCH, T0, T1, WIDTH, Z_COMPARE, Z_SOURCE_PRIM, Z_UPDATE, ZB,
     blender, cmd, program, triangle,
 )  # fmt: skip
 
@@ -89,7 +89,7 @@ def image_cell(i: int, half: int):
     return half * SIDE + i % SIDE, i // SIDE
 
 
-def image_list(case_list):
+def image_list(case_list, start=0):
     full = (AREA_LINE * 4) << 12 | (IMAGE_ROWS * CELL_LINES * 4)
     words = [cmd(0x3C, COMBINE_PRIM), cmd(0x38, 0xF8F8F8FF), cmd(0x39, 0), cmd(0x2D, full),
              cmd(0x3F, 2 << 51 | (LINE_PIXELS[2] - 1) << 32 | AREA)]
@@ -110,7 +110,7 @@ def image_list(case_list):
         for i, case in enumerate(case_list):
             cx, cy = image_cell(i, half)
             size = case["size"]
-            base = AREA + cy * CELL_LINES * AREA_LINE + cx * CELL_BYTES
+            base = AREA + cy * CELL_LINES * AREA_LINE + cx * CELL_BYTES + start
             words += [cmd(0x27),
                       cmd(0x3F, case["fmt"] << 53 | size << 51 | (LINE_PIXELS[size] - 1) << 32 | base),
                       cmd(0x2D, (CELL_PIXELS[size] * 4) << 12 | CELL_LINES * 4),
@@ -123,6 +123,84 @@ def image_list(case_list):
                   | blender(2, 3, 3, 1)),
               rect(SIDE * 16 * 4, 0, 2 * SIDE * 16 * 4, IMAGE_ROWS * CELL_LINES * 4), cmd(0x29)]
     return b"".join(struct.pack(">Q", w) for w in words), words
+
+
+#: --family cvg: a shape covering n of a pixel's eight samples, n = 1-8 (quarter pixels, or
+#: a triangle's points in pixels for 7, which no rectangle gives)
+CVG_SHAPES = (
+    ("rect", 0, 0, 1, 1), ("rect", 0, 0, 1, 4), ("rect", 0, 0, 3, 2), ("rect", 0, 0, 2, 4),
+    ("rect", 0, 0, 3, 3), ("rect", 0, 0, 3, 4), ("tri", (1.0, -2), (-1.05, 3), (9, 3)),
+    ("rect", 0, 0, 4, 4),
+)  # fmt: skip
+CVG_LEFT, CVG_TOP, CVG_WIDE = 8, 8, 128
+
+
+def depth_list(case_list):
+    """--family depth: each cell, as before (four random blocks), is a case's depth image at
+    a start 0-3 bytes off the cell; the case draws 14 x 8 pixels (none reach the next cell) at a random primitive
+    depth with z_update_en, half of them with z_compare_en, its colours going elsewhere. The
+    bytes and 9th bits left say where depth is written and, by the pixels that failed, where
+    it is read."""
+    full = (AREA_LINE * 4) << 12 | (IMAGE_ROWS * CELL_LINES * 4)
+    dl, words = image_list(case_list)
+    first = words.index(cmd(0x27), 5 + 2 * 4 * 4 * len(case_list))  # the cases' first word
+    last = len(words) - 7  # the readout's first word (``image_list``'s end)
+    middle = []
+    for half in (0, 1):
+        for i, case in enumerate(case_list):
+            cx, cy = image_cell(i, half)
+            base = AREA + cy * CELL_LINES * AREA_LINE + cx * CELL_BYTES + i % 4
+            z = case["colour"] >> 17  # 15 bits; the primitive's dz from the case too
+            modes = NO_DITHER | FORCE_BLEND | Z_SOURCE_PRIM | Z_UPDATE | blender(0, 3, 0, 3)
+            modes |= (Z_COMPARE if i & 4 else 0) | (case["modes"] & 0x300) << 2  # z_mode
+            middle += [cmd(0x27), cmd(0x3F, 2 << 51 | (LINE_PIXELS[2] - 1) << 32 | SCRATCH),
+                       cmd(0x3E, base), cmd(0x2D, full), cmd(0x2F, modes),
+                       cmd(0x2E, z << 16 | 1 << (case["colour"] & 15)), cmd(0x3A, 0xFFFFFFFF),
+                       cmd(0x36, (14 * 4) << 44 | (CELL_LINES * 4) << 32)]
+    words = words[:first] + middle + words[last:]
+    return b"".join(struct.pack(">Q", w) for w in words), words
+
+
+def cvg_dot(cvg: int, alpha: int):
+    return CVG_LEFT + alpha % CVG_WIDE, CVG_TOP + 2 * (cvg - 1) + alpha // CVG_WIDE
+
+
+def cvg_list():
+    """Every coverage with every alpha under cvg_x_alpha and alpha_cvg_select: a dot each of a
+    32-bit image, white over black by the blender's alpha (IN * A + MEM * (1 - A)), so red
+    shows that alpha's top five bits, and the coverage wrapped onto the full 7 shows less one
+    in the alpha byte. A dot whose coverage came to 0 keeps the background, 0x01010100."""
+    full = (LINE_PIXELS[3] * 4) << 12 | (IMAGE_ROWS * CELL_LINES * 4)
+    words = [cmd(0x3C, COMBINE_PRIM), cmd(0x38, 0), cmd(0x39, 0), cmd(0x2D, full),
+             cmd(0x3F, 3 << 51 | (LINE_PIXELS[3] - 1) << 32 | AREA),
+             cmd(0x2F, 3 << 52), cmd(0x37, 0x01010100 << 32 | 0x01010100),
+             cmd(0x36, (LINE_PIXELS[3] * 4) << 44 | (IMAGE_ROWS * CELL_LINES * 4) << 32),
+             cmd(0x27), cmd(0x2F, NO_DITHER | AA_EN | FORCE_BLEND | CVG_X_ALPHA | ALPHA_CVG_SEL
+                            | 1 << 8 | blender(0, 0, 1, 0))]
+    for cvg, shape in enumerate(CVG_SHAPES, 1):
+        for alpha in range(256):
+            x, y = cvg_dot(cvg, alpha)
+            words += [cmd(0x27), cmd(0x3A, 0xFFFFFF00 | alpha),
+                      cmd(0x2D, x * 4 << 44 | y * 4 << 32 | (x + 1) * 4 << 12 | (y + 1) * 4)]
+            if shape[0] == "rect":
+                x0, y0, x1, y1 = shape[1:]
+                words.append(cmd(0x36, (4 * x + x1) << 44 | (4 * y + y1) << 32
+                                 | (4 * x + x0) << 12 | (4 * y + y0)))  # fmt: skip
+            else:
+                words += triangle(0x08, [(x + u, y + v) for u, v in shape[1:]])
+    words += [cmd(0x27), cmd(0x29)]
+    return b"".join(struct.pack(">Q", w) for w in words), words
+
+
+def cvg_report(a, b, row0):
+    """[coverage - 1][alpha] -> (red, the alpha byte) for ares (a) and the board (b)."""
+    def value(p, cvg, alpha):
+        x, y = cvg_dot(cvg, alpha)
+        cells = [p[y - row0, 4 * x + k] for k in (0, 3)]
+        return [int(c[0]) & 0xF0 | int(c[1]) >> 4 for c in cells]
+
+    return [[[value(p, cvg, alpha) for alpha in range(256)] for cvg in range(1, 9)]
+            for p in (a, b)]
 
 
 def show_bytes_code() -> list[int]:
@@ -217,12 +295,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--start", type=int, default=0,
+                        help="bytes every case's image is moved by (its alignment)")
+    parser.add_argument("--family", choices=("images", "cvg", "depth"), default="images",
+                        help="cvg: every coverage times every alpha (no seed); depth: depth "
+                        "images at starts 0-3")
     parser.add_argument("--board-only", action="store_true", help="skip ares (reuse DIR/ares)")
     args = parser.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     case_list = image_cases(args.seed)
-    dl, words = image_list(case_list)
+    if args.family == "cvg":
+        dl, words = cvg_list()
+    elif args.family == "depth":
+        dl, words = depth_list(case_list)
+    else:
+        dl, words = image_list(case_list, args.start)
     blob = probe_program(DL + len(dl)) + bytes(DL - FB) + dl
     if not args.board_only:
         nust64 = os.environ.get("NUST64")
@@ -246,10 +334,36 @@ def main() -> int:
         if best is None or same > best[0]:
             best = (same, dy, a, b)
     _same, dy, a, b = best
+    if args.family == "cvg":
+        theirs, ours = cvg_report(a, b, max(-dy, 0))
+        (out / "report.json").write_text(
+            json.dumps({"label": shots.label, "ares": theirs, "ours": ours}) + "\n",
+            encoding="utf-8")  # fmt: skip
+        for cvg, (row, own) in enumerate(zip(theirs, ours), 1):
+            wrong = [alpha for alpha in range(256) if row[alpha] != own[alpha]]
+            print(f"  coverage {cvg}: {256 - len(wrong)} / 256 alphas alike; apart {wrong}")
+        # the fit: with coverage * alpha + K, the bounds each pair below alpha 255 puts on K
+        low, high = -(1 << 30), 1 << 30
+        for cvg, row in enumerate(theirs, 1):
+            for alpha, (red, a_byte) in enumerate(row[:255]):
+                left = 0 if (red, a_byte) == (1, 0) else (a_byte >> 5) + 1
+                low = max(low, 256 * left - cvg * alpha)
+                high = min(high, 256 * left + 255 - cvg * alpha)
+        print(f"  coverage left = (coverage * alpha + K) >> 8 for alphas 0-254: K {low} to {high}")
+        print("  alpha 255 leaves", [(row[255][1] >> 5) + 1 for row in theirs])
+        print(shots.label)
+        return 0
     rows, table = image_report(case_list, a, b, max(-dy, 0))
     (out / "report.json").write_text(
         json.dumps({"label": shots.label, "seed": args.seed, "dy": dy, "table": table,
                     "cases": rows}) + "\n", encoding="utf-8")  # fmt: skip
+    if args.family == "depth":
+        for key in (0, 1, 2, 3):
+            group = [r for r in rows if r["case"] % 4 == key]
+            print(f"  start {key}: bytes {sum(r['bytes'] == 0 for r in group)} / {len(group)}, "
+                  f"9th bits {sum(r['cvg'] == 0 for r in group)} / {len(group)}")
+        print(shots.label)
+        return 0
     total = Counter()
     for key, (data, cvg, n) in sorted(table.items()):
         print(f"  {key:7} bytes {data} / {n}, 9th bits {cvg} / {n}")

@@ -15,6 +15,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.environ.get("N64_SRC", str(ROOT / "src")))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -161,6 +163,37 @@ def test_a_cpu_access_to_imem_hands_the_rsp_its_word_as_the_next_instruction():
     cpu_word(r, IMEM + 0x800)
     r.run_until_halted()
     assert [r.dword(4 * k) for k in range(3)] == [1, 0x77, 3]
+
+
+@pytest.mark.parametrize("dma", [False, True])
+def test_a_word_rewritten_during_its_stall_issues_after_the_write(dma):
+    """rsp-python P34 on the board: the ADDU waits two cycles for the LW; the CPU replaces it
+    in that wait with a word that needs none. It issues in the RSP cycle that follows the
+    write, never at or before it (HYPOTHESIS: a console may have latched the old word)."""
+    for wait in range(2 * RSP_CYCLE, 4 * RSP_CYCLE):
+        r = Rig()
+        r.load(0, ["lw $at, 0x0($zero)", "addu $v0, $at, $at", "ori $v1, $zero, 3", "break"])
+        r.load(0x800, ["ori $a1, $zero, 5", "ori $v1, $zero, 3"])
+        new = bytes(r.sp.imem[0x800:0x808])
+        r.start(0)
+        sp, issued = r.sp, []
+        zero, step = sp.time, sp.rsp.step
+        sp.rsp.step = lambda sp=sp, step=step: (issued.append((sp.time, sp.rsp.pc)), step())
+        clock = [zero + wait]
+        sp.now = lambda clock=clock: clock[0]
+        if dma:
+            sp.rdram.load(0x1000, r.sp.imem[0:4] + new[:4])
+            sp.write(0x04040000, 0x1000)
+            sp.write(0x04040004, 0x1000)
+            sp.write(0x04040008, 7)
+        else:
+            sp.write_word(0x04001004, int.from_bytes(new[:4], "big"))
+        clock[0] += 100
+        sp.sync(clock[0])
+        at = {pc: time - zero for time, pc in issued}
+        old = 4 * RSP_CYCLE  # the LW in cycle 1, the ADDU after two cycles' wait
+        assert at[4] > wait or at[4] == old
+        assert at[4] - wait <= RSP_CYCLE and at[8] == at[4] + RSP_CYCLE and sp.rsp.r[5] == 5
 
 
 def test_no_collision_across_banks_or_while_halted():
