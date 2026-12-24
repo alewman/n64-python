@@ -477,6 +477,15 @@ Results: docs/status.md, "Cartridges into play".
 
 Results: docs/rdp.md, "The colour image write" and "Coverage times alpha".
 
+## The RDP's time (2026-12-24)
+
+- `validation/rdp_time_probe.py`: Count ticks from DPC_END to the DP interrupt for eight display
+  lists, as a ROM for a console, the board and (`--ares`) ares. No judge until a console has
+  run it: [console-questions.md](console-questions.md).
+
+      NUST64=.../nust64 EMU_TOOLS=... N64_PIF_DIR=... python3 validation/rdp_time_probe.py \
+          --out DIR --ares --python .venv-pypy/bin/python
+
 ## The 6105 challenge (2026-12-23)
 
 - `validation/cic_probe.py`: chosen challenges through ares's PIF and its 6105 (or, with

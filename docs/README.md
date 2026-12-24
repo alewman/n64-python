@@ -16,6 +16,7 @@ where the build changed them; status, decisions and provenance record the build 
 | [rsp.md](rsp.md) | the board's side of the RSP (core: rsp-python) |
 | [rdp.md](rdp.md) | the RDP: pipeline, commands, syncs, hazards, judges |
 | [pif-cic-boot.md](pif-cic-boot.md) | PIF, CIC, the boot, the firmware rule |
+| [console-questions.md](console-questions.md) | what only a real console can answer, with our own program for it |
 | [controllers-saves.md](controllers-saves.md) | joybus, controllers, paks, save types |
 | [domains-and-speed.md](domains-and-speed.md) | domains, channels, the instructions-per-second arithmetic, threads, no-JIT targets |
 | [execution-architecture.md](execution-architecture.md) | backends per component and their tiers; sync granularity and its cost model; the RSP engine; the RDP front/back split and GPU backend; RDRAM's 9th bit; cross-backend testing; the numbers table; parallel-rdp's lineage |

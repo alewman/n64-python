@@ -33,6 +33,13 @@ the last press and changes with the time of the earlier ones (OBSERVED), which f
 random generator that runs on through the menus (HYPOTHESIS). The counterfactual of
 2026-12-18 (ares's cache rule changes the transition) fits it as well.
 
+**GoldenEye 007's opening at half ares's rate: needs a console.** The cause was found on
+2026-12-19 (the RDP's time; below); no source here says how long the RDP works. The question
+is now one page, [console-questions.md](console-questions.md), with a program of our own
+(`validation/rdp_time_probe.py`). Predicted before the run and seen: the board's readings
+follow the table (a 2-cycle 320 x 240 rectangle 115,595 Count ticks), ares's are 13-14 ticks
+for every rectangle. No rule changes.
+
 ## The 6105 challenge, the gates owed, the pak (2026-12-23, later)
 
 **The 6105 challenge is answered** (cic.py `answer_6105`). The rule was found by sending
