@@ -5,6 +5,34 @@ The first section is the latest sitting and its counts; the second is the state 
 checked on 2026-12-22 at `e4f69ee`. The sections after those are the record of each sitting,
 oldest first, kept as measured: a count in them is that day's.
 
+## Pictures left open: what they were (2026-12-24)
+
+The open items below about a game's picture, taken in their order, each with its prediction
+written before the runs. The runs are a scratch copy of n64-rust-fast that carries this
+board's rules of 2026-12-23 (called "the copy") and ares v148 as a closed box (OBSERVED).
+
+**Excitebike 64's logo at 8 MiB**: not a fault ("Which games want the pak", below).
+
+**F-Zero X's page transitions: not a fault, and no console is needed.** Since 2026-12-18
+these documents said that the machine's page appears in blocks because its textures are
+still arriving, paced by the CPU, and that only a console could say which picture is right.
+That was wrong. Looked at every 2 fields, the blocks are a wipe: a grid of tiles of the old
+page, each shrinking, going in a spiral from the top right to the centre. The game has
+several such effects and uses one of them each time:
+
+| Test | The copy | ares |
+| --- | --- | --- |
+| the script as it was | tiles | a fade from black |
+| only the press that opens the page moved (predicted: the effect changes) | the same tiles, 12 of 12: **prediction failed** | the same fade, 5 of 5 |
+| every press from the first moved by the same number of fields (predicted, after that failure: the effect changes, in ares too) | +1, +6, +7 spots growing out of black; +2 lines; +3 and +5 tiles in other orders; +4 strips cross-fading | +1 strips cross-fading; +2 a dissolve in dots; +3, +4 lines |
+
+The lines and the cross-fading strips are the same effects in both. So the two runs part by
+which effect the game picks, as Super Smash Bros.'s opening does, and every effect seen
+completes cleanly on both. What the pick is made from was not traced: it is settled before
+the last press and changes with the time of the earlier ones (OBSERVED), which fits a
+random generator that runs on through the menus (HYPOTHESIS). The counterfactual of
+2026-12-18 (ares's cache rule changes the transition) fits it as well.
+
 ## The 6105 challenge, the gates owed, the pak (2026-12-23, later)
 
 **The 6105 challenge is answered** (cic.py `answer_6105`). The rule was found by sending
@@ -1699,7 +1727,8 @@ identical), their states at 1,400 only in the RDP's count of pixels written (bis
 n64-python from the Rust tier's states at 1,000, 1,100, 1,200, ..., 1,350 matches the next
 state everywhere but 1,100 to 1,200), and the state at 1,000 is byte-identical.
 
-**Difference recorded, not settled: F-Zero X's machine-page transition.** From the machine
+**F-Zero X's machine-page transition (settled 2026-12-24: the game's own choice of effect,
+"F-Zero X's page transitions" at the top; the reading below was wrong).** From the machine
 select (board fields 996-1036) the board draws the next page in blocks over the old one for
 about 40 fields; ares shows a black field and then the page whole, fading in over about 15
 frames. The game redraws its whole list every field on the board (a fill, 145 texture
@@ -1779,8 +1808,9 @@ So the stick's bytes reach the game as ares's pad gives them, and with positive 
 runs Mario away from the camera (OBSERVED: the games' reading of the sign). The 1,700-2,500
 dots apart are the gamma dither and edges, as in the castle run of 2026-12-10.
 
-**F-Zero X's machine-page transition: narrowed by a directed probe, not settled (open
-item).** A scratch hook on the board from the 2026-12-18 state at field 990 (n64-rust-fast's,
+**F-Zero X's machine-page transition: narrowed by a directed probe (settled 2026-12-24,
+"F-Zero X's page transitions" at the top: a tile wipe the game draws on purpose; the counts
+below stand, the conclusion that loading paces it does not).** A scratch hook on the board from the 2026-12-18 state at field 990 (n64-rust-fast's,
 byte-identical to the board's at 1,000) logged per field the PI DMAs with their RDRAM
 destinations, the RSP's tasks, the RDP's commands per colour image, every Set Texture Image
 address, the VI's origin and the CPU's instructions:
