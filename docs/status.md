@@ -48,9 +48,17 @@ the two sets compared and every differing pair looked at:
 | --- | --- |
 | a game that refuses at 4 MiB ("Expansion Pak not installed") | Majora's Mask, Donkey Kong 64 |
 | a game that says so (seen in 600 fields without presses; what follows was not reached) | Perfect Dark ("N64 EXPANSION PAK NOT DETECTED" on its product screen; "DETECTED" at 8 MiB), Star Wars: Rogue Squadron ("Expansion Pak enhanced" with a picture of the pak, at 8 MiB only) |
-| the same scenes, later at 8 MiB by more than the others | Excitebike 64 (its Left Field logo about 50 fields longer); why was not looked into |
+| the same scenes, later at 8 MiB by more than the others | Excitebike 64: its Left Field logo **comes** about 20 fields later; **not a fault** (2026-12-24, below) |
 | the same scenes a few fields apart (the boot sizing 8 MiB a little longer: HYPOTHESIS) | 17: Super Mario 64, Star Fox 64, Ocarina of Time, F-Zero X, Turok 2, Mario Party 3, Ridge Racer 64, Gauntlet Legends, The World Is Not Enough, Paper Mario, Wave Race 64, Pilotwings 64, Super Smash Bros., Kirby 64, Diddy Kong Racing, Mario Party, Pokemon Snap |
 | identical | the other 13, Banjo-Tooie among them |
+
+**Excitebike 64 (2026-12-24).** This table first said that the logo stays about 50 fields
+longer at 8 MiB. It does not: a picture every 5 fields shows it for about 165 fields in all
+four runs (the scratch Rust copy and ares v148, 4 and 8 MiB); the dark time before it is
+longer with the pak. Predicted before the runs: ares delays it too if the game does more,
+and not if our memory is at fault. ares delays it by about 35 frames (first seen at 420 and
+455), the copy by about 20 (375 and 395), so the longer start is the game's (OBSERVED); what
+it does in that time, and why ares needs more of it, was not traced.
 
 Later in the games (Turok 2's and others' hi-res modes behind their menus) was not reached:
 several stop at a "Controller Pak not found" screen, no pak being plugged.
