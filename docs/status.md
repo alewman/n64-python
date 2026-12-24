@@ -85,14 +85,12 @@ being run on its tree (`b640e53`), one after another (results so far; the rest i
 | krom CPUTest CP0, Exceptions, CPU, CP1 | **2 / 2, 17 / 17, 44 / 45, 45 / 46** (the CPU's and CP1's one each as before) |
 | krom Sound (`--fields 60`) | own data **22,078 / 22,078** and **44,178 / 44,178** pairs equal, as before |
 | libdragon's suite (emulator build) | **101 / 107, 5 skipped** (test_cache_invalidate the one, as before) |
-| mimi, n64_controller_test | **not judged yet**: mimi ran 1,040 fields, then the judging step stopped (the venv's CPython has no numpy, which detectors.py imports; the earlier run of this day stopped the same way) and the controller test never started; to rerun with a Python that has numpy |
+| mimi, n64_controller_test | **8 / 8** and **7 / 7** (no pak), screens looked at, as before. The first run's judging step stopped (the venv's CPython has no numpy, which detectors.py imports; so did the earlier run of this day) and the controller test never started; both run again with a system Python that has numpy as the runner's parent |
 | SaveTest-N64 (run again: the first run wrote no pictures, its output folder missing) | **5 / 5**, screens looked at: none detected; EEPROM 4K; EEPROM 16K (the 4K line also YES, as before); SRAM 256K; FlashRAM (Matsushita MN63F81MPN) |
 
-**Where to go on** (if this sitting stops here): the chain still owes
-`run_libdragon.py --case mimi,n64_controller_test` with numpy at hand (running); the commands and
-the counts to match are in the table of "The accuracy sitting of 2026-12-23" below. On this
-branch (queued after it): the unit tests on both interpreters and `seeded_faults.py --pif` in full once more (the missed fault is caught by the unit
-tests now), and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
+Every gate owed on `b640e53` is now run. **Where to go on** (if this sitting stops here): on
+this branch, the unit tests on both interpreters and `seeded_faults.py --pif` in full (27
+faults; running), and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
 written, to follow this branch's merge and the sitting's own carry).
 
 ## The accuracy sitting of 2026-12-23
