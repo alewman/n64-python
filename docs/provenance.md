@@ -307,6 +307,34 @@ no new outside source and no `src/` change. ares v148 ran as a program through e
 the controller scripts added to `validation/inputs/` are our own presses. Nothing in it comes
 through a set-aside lineage (noted by the documents audit of 2026-12-22).
 
+## The 6105 challenge (2026-12-23)
+
+cic.py's `answer_6105` was found from answers, not from a description: ares v148 ran as a
+closed box through emu-tools `tools/ares` (ISC; a program), sent challenges of our own
+choosing by `validation/cic_probe.py`, and the rule was fitted to the answers hypothesis by
+hypothesis (pif-cic-boot.md, "The 6105 challenge", has the batches and the hypotheses).
+Only H1, H7 and H8 were written before their batch was run; H2 to H6 were formed and tested
+on batch 1 after it had been seen (a fit); batch 0's hypothesis is not in the notebook. ares's `ares/n64/cic/` was **not** opened (sources.md: its
+algorithm's lineage is not established). UltraCIC_C and the other CIC and PIF firmware
+transcriptions stay excluded and unread. The probe runs behind the IPL3 of the player's own
+6105 cartridge, read from the romset in memory and passed to the run, never printed, read
+for content or committed; the probe ROM stays in the run's scratch folder. The header check
+in `cic_probe.py` (`CHECK`) is a value that IPL3, run on the board, computes over our
+program; no IPL3 bytes are in it.
+
+**Memory disclosed.** The agent that did the work said, before the first batch, that it
+recalled the general shape of a published form of this algorithm (a nibble at a time, a
+small key, two sixteen-entry tables, a multiply-add) and parts of it; after the two tables
+were fitted it found them familiar, and cannot say how much of that is recall and how much
+is recognition. Both halves hold at once: the evidence is the batches' recorded answers,
+and the hypotheses tested on them were chosen by an agent who recalled the shape. No line
+was written from memory; the rule's form (an affine step of 5 and a key from two tables
+chosen by one bit, set from the answer two places back) can be reached from the records by
+dependency tests alone, and an independent reviewer, who also recalls a published form, did
+so and reached the same rule. Neither memory was checked against any source. The evidence: 14,140
+answers counting repeats, 11,000 of them random challenges the fit had not seen (5,000
+predicted in a file before they were asked, 6,000 compared with the rule in code). Tagged OBSERVED (ares): it is ares's behaviour, not a console measurement.
+
 ## The public-readiness check (2026-12-21)
 
 - pcengine-python's `scripts/provenance_check.py` run over this tree against

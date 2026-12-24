@@ -49,8 +49,9 @@ sweep) agreed when M7 begins.
 ## What no judge decides
 
 The RCP's RDRAM arbitration order between simultaneous requesters (U1); the exact
-cycle-level overlap inside the RDP pipeline beyond the wiki's tables; the 6105 challenge
-algorithm without excluded sources (U10); the VI's analogue output and the AI's DAC.
+cycle-level overlap inside the RDP pipeline beyond the wiki's tables; whether the console's
+6105 answers its challenge as ares does (U10, narrowed: ares's answers are matched, below);
+the VI's analogue output and the AI's DAC.
 
 ## M1 results (2026-12-04, era3-12)
 
@@ -475,3 +476,17 @@ Results: docs/status.md, "Cartridges into play".
           python3 validation/rdp_image_probe.py --out DIR --seed S
 
 Results: docs/rdp.md, "The colour image write" and "Coverage times alpha".
+
+## The 6105 challenge (2026-12-23)
+
+- `validation/cic_probe.py`: chosen challenges through ares's PIF and its 6105 (or, with
+  `--pal`, its 7105), each answer compared with cic.py's `answer_6105`. The program runs
+  behind the IPL3 of the player's own 6105 cartridge (`--cart`, Banjo-Tooie by default; never
+  printed or committed). OBSERVED, tier 5: a detector's answers, not a console's.
+
+      EMU_TOOLS=... N64_PIF_DIR=... NO_INTRO_DIR=... PYTHONPATH=src \
+          python3 validation/cic_probe.py --out DIR --random 5000
+
+Results (2026-12-23): `--structured` 1,070 / 1,070, `--random 5000` 5,000 / 5,000,
+`--random 1000 --seed 7 --pal` 1,000 / 1,000; how the rule was found: pif-cic-boot.md,
+"The 6105 challenge".

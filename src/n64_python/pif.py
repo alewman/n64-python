@@ -48,8 +48,9 @@ its observable behaviour as the wiki describes it.
   bits at once are handled in the order 0x08, 0x10, 0x20, 0x40 (HYPOTHESIS).
 - Run mode (DOC): 0x02, the CIC challenge: the 15 bytes at 0x30 are sent to the
   cartridge's CIC and its response written over them (cic.py: bit-inverted for every CIC
-  but 6105/7105); for 6105/7105 the answer is unknown (U10) and the bit is left set, as
-  before R4. With no cartridge inserted the bit is left set too (HYPOTHESIS).
+  but 6105/7105, whose answer is OBSERVED in ares: ``answer_6105``), and the bit cleared
+  (HYPOTHESIS: the wiki does not say; ares leaves it set and answers again on every SI
+  read). With no cartridge inserted the bit is left set (HYPOTHESIS).
 - Power-on (DOC: PIF-NUS > Console startup; ``power_on``, the PIF boot only): the PIF
   receives the CIC's ID, seeds and checksum (cic.py), halts the CPU if the ID's region is
   not the console's, writes the boot information to 0x24-0x27 and leaves the command byte
@@ -213,7 +214,7 @@ class PIF:
         if command & 0x01:
             self.parse()
             command &= ~0x01
-        if command & 0x02 and self.cic is not None:  # the CIC challenge (DOC; U10)
+        if command & 0x02 and self.cic is not None:  # the CIC challenge (DOC; cic.py)
             response = self.cic.challenge(bytes(ram[0x30:0x3F]))
             if response is not None:
                 ram[0x30:0x3F] = response

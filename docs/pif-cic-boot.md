@@ -67,9 +67,10 @@ tier 5 OBSERVED). The full list for option B is U9.
   At the game's entry the two boots agree in RDRAM, DMEM, IMEM, the caches and every
   register but time and the PIF's command byte (and, with libdragon's IPL3, the entropy it
   draws from C0_COUNT).
-- **U10 stays:** the run-mode 6105 challenge is unanswered; other CICs invert (DOC). One
-  game is known to stop on it: Banjo-Tooie (USA) sends one challenge at its 93rd field and,
-  unanswered, never draws. Jet Force Gemini (USA) sends one within 2,000 fields and plays on.
+- **U10 narrowed (2026-12-23):** the run-mode 6105 challenge is answered by a rule observed
+  in ares ("The 6105 challenge" below); other CICs invert (DOC). Banjo-Tooie (USA) sends one
+  challenge at its 93rd field and, unanswered, never drew; Jet Force Gemini (USA) sends one
+  within 2,000 fields and played on without it.
 
 ## PIF RAM and the joybus frame (PIF-NUS > RAM-based communication protocol)
 
@@ -92,11 +93,62 @@ A Sharp SM5 on every cartridge. After boot it runs a loop of 2-bit commands from
 only 6105/7105 implement the real challenge/response, the others return the bit-inverted
 challenge (CIC-NUS). The CIC needs no firmware in an emulator: its observable behaviour is the
 seed, the checksum value and (6105) the challenge algorithm, all described as facts on the
-wiki; the challenge's algorithm itself is known only through UltraCIC_C (a transcription of
-Nintendo firmware: excluded). **U10: how to answer the 6105 challenge without that
+wiki; the published forms of the challenge's algorithm this project knows of, UltraCIC_C
+among them, are transcriptions of Nintendo firmware: excluded (no search for others was made). **U10: how to answer the 6105 challenge without that
 transcription** (Zelda OoT/MM, Banjo-Tooie, Perfect Dark use 6105: 56 images in the census).
-Candidates: a clean-room description from the wiki's prose if it is complete enough; else the
-player-supplied PIF/CIC path; else a concession.
+Answered on 2026-12-23 by observing ares as a closed box (below); what remains of U10 is
+whether the console answers as ares does.
+
+## The 6105 challenge (OBSERVED in ares, 2026-12-23)
+
+**How it was found.** ares v148 (emu-tools `tools/ares`) answered challenges sent by a small
+program of ours (validation/cic_probe.py): for each one, 64 bytes written to PIF RAM by SI
+DMA (the challenge at 0x30, 0x02 at 0x3F), read back once, printed on the IS-Viewer. ares
+wires a 6105 only to a cartridge whose IPL3 is the 6105's, so the program runs behind the
+IPL3 of the player's own 6105 cartridge, read from the romset in memory, never printed or
+committed; the probe ROM stays in the run's folder. ares's `ares/n64/cic/` was not opened
+(sources.md: its lineage is not established). The batches and the hypotheses. Only H1, H7
+and H8 were written before their batch was run; H2 to H6 were formed and tested on batch 1
+after it had been seen (a fit, not a prediction); batch 0's "the answer settles" is not in the
+notebook (the repeat was recorded as a finding from batch 1's first run):
+
+| Batch | Challenges | Hypothesis (when: see above) | Result |
+| --- | --- | --- | --- |
+| 0 | the zero challenge read 1, 2, 3 and 64 times | the answer settles | **no**: ares leaves 0x02 set and answers again on every SI read, on what PIF RAM holds then (two reads give the answer's answer: confirmed on 3 challenges); one read is the answer |
+| 1 | 1,070: zero (three times and at the end), each single nibble at each place, the 16 repeated nibbles, 300 random pairs differing at one place | H1: a function of the challenge, causal (the answer at a place depends on the challenge up to that place) | holds: repeats agree; no change ever moved an earlier answer nibble, and it always moved the one at its place |
+| 1 | (the same) | H2: a[i] a function of (a[i-1], c[i]) | fails: 3,269 conflicts of 31,030 |
+| 1 | (the same) | H3, H4: a[i] = m c[i] + k[i] mod 16 with m odd | holds with m = 5 at every place (the 450 single changes, the 300 pairs) |
+| 1 | (the same) | H5, H6: k[i] = a table entry for a[i-1], from one of two tables chosen by a bit | holds for 1,070 of 1,070 with the rule below |
+| 2 | 5,000 random (nibbles, seed 20261223), never seen | H7: the rule predicts every answer (predictions written before the run) | 5,000 of 5,000 |
+| 3 | 1,000 of batch 2 with an NTSC header (ares's 6105, not its 7105) | H8: the 6105 and the 7105 answer alike | 1,000 of 1,000 identical |
+| sweep | `--structured`, `--random 5000` (bytes), `--random 1000 --seed 7 --pal` | the board's `answer_6105` | 7,070 of 7,070 |
+
+**The rule** (cic.py `answer_6105`). Over the 30 nibbles, most significant first: answer
+nibble a = 5 c + key (mod 16), c the challenge's nibble. The first key is 0xB. Each next key
+is the entry for the answer nibble just made in one of two tables (table 0:
+`4 7 A 7 E 5 E 1 C F 8 F 6 3 6 9`, table 1: `4 1 A 7 E 5 E 1 C 9 8 5 6 3 C 9`; they differ at
+1, 9, B and E). The table starts at 0; from the second answer nibble on, the answer nibble
+before the one just made chooses it: 0, 2, 3, 5, 6, 8 choose table 1; 4, 7, A, C, D, F
+table 0; 1 and 9 keep it; B and E change it. One state bit and the last key: a small state,
+as the repeated challenges' short periods (2 to 6 nibbles) suggested.
+
+**What it is and is not.** OBSERVED in ares: 14,140 answers counting repeats,
+11,000 of them random challenges the fit had not seen (5,000 predicted in a file before they
+were asked, 6,000 compared with the rule in code). It is ares's answer; whether the console's 6105
+answers the same is not known here (U10 narrowed). ares answers at once (18,622 Count ticks
+from the write to the read, constant: its time, not the console's, whose CIC takes a timeout
+of 0x0A0A loop iterations, CIC-NUS). The PIF clearing 0x02 after the answer is the board's
+HYPOTHESIS (ares does not; the wiki does not say).
+
+**Memory disclosed.** The agent that did the work said, before the first batch, that it
+recalled the general shape of a published form of this algorithm (a nibble at a time, a
+small key, two sixteen-entry tables, a multiply-add) and parts of it; after the two tables
+were fitted it found them familiar, and cannot say how much of that is recall and how much
+is recognition. Both halves hold at once: the evidence is the batches' recorded answers, and
+the hypotheses tested on them were chosen by an agent who recalled the shape. Every step can
+be reached from the records by dependency tests alone; an independent reviewer, who also
+recalls a published form, did so and reached the same rule. Neither memory was checked
+against any source (provenance.md, "The 6105 challenge").
 
 ## CIC identification for the census
 

@@ -34,8 +34,9 @@ states for up to 1,000 fields at a time.
 Late scenes are reached by loading a save state written by the Rust version, and some
 (GoldenEye 007, fifteen attract modes) were run by that version alone. Only the NTSC
 console is tested (the PAL stand-in boot is known to leave one register unlike the real boot
-ROM). Not built: the Transfer Pak, voice unit, mouse, keyboard, 64DD, iQue Player, Aleck64,
-and the 6105 lockout chip's run-time challenge. Version 0.1.0.dev0, not on PyPI, no CI yet.
+ROM). Not built: the Transfer Pak, voice unit, mouse, keyboard, 64DD, iQue Player, Aleck64.
+The 6105 lockout chip's run-time challenge is answered as ares answers it (observed, not
+measured on a console). Version 0.1.0.dev0, not on PyPI, no CI yet.
 
 **Not known.** Nobody in this project has measured a console. The test programs' expected
 answers are their authors', some of whom state they ran them on consoles; that is the
@@ -98,7 +99,7 @@ run; [docs/status.md](docs/status.md) has the command, commit and date of every 
 | libdragon's suite 101 of 107 (5 skipped, 1 the test's own fault), mimi, n64_controller_test, SaveTest-N64 | their authors' expectations; pictures checked against ares | controllers, paks, save-chip detection and the SDK's own tests behave as expected | console timing (94 of 107 in the console build) |
 | Boot check: 8 of 8 | the reader's boot ROM run on the board, and MAME's registers | the stand-in boot hands over the same state as the real boot ROM for five lockout-chip types | the boot ROM's own timing |
 | Seven games' pictures against ares (MAME and parallel-rdp for single parts) | other emulators, run as programs (MAME as a closed box; some ares and parallel-rdp source files were read for single facts, listed in NOTICE.md) | the same scene at the same point; differences counted, most traced to a cause, the rest recorded as open | that any of them matches a console |
-| 325 unit tests; 153 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
+| 329 unit tests; 157 faults put in on purpose | the documents the code cites | the code does what it says, and the checks can fail: every fault is recorded caught, one of them only after its test was corrected | that the documents are the console |
 
 The rows but the games' pictures and libdragon's console build were rerun on 2026-12-23, after
 the last change under `src/` (docs/status.md, "The accuracy sitting of 2026-12-23").

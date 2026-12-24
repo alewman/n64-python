@@ -19,7 +19,8 @@ sys.path.insert(0, os.environ.get("N64_SRC", str(ROOT / "src")))
 from n64_python import Cartridge, Freeze, MachineRow, N64  # noqa: E402
 from n64_python import savestate as ss  # noqa: E402
 from n64_python.cic import (  # noqa: E402
-    CIC, KEYS, descramble, descramble_nibbles, nibbles, receive, scramble, scramble_nibbles,
+    CIC, KEYS, answer_6105, descramble, descramble_nibbles, join, nibbles, receive, scramble,
+    scramble_nibbles,
 )  # fmt: skip
 from n64_python.pif import PIF  # noqa: E402
 from n64_python.pif_rom import find_pif_rom, find_pif_rom_mame  # noqa: E402
@@ -139,15 +140,52 @@ def test_pif_boot_starts_at_the_reset_vector_and_needs_a_fresh_machine():
 
 
 def test_the_challenge_is_inverted_for_every_cic_but_6105():
-    """DOC (CIC-NUS > Command "Challenge"); 6105/7105 unanswered (U10)."""
+    """DOC (CIC-NUS > Command "Challenge")."""
     pif = PIF()
     pif.cic = CIC("6102")
     pif.write_block(bytes(0x30) + bytes(range(15)) + b"\x02")  # as an SI DMA writes it
     assert pif.ram[0x30:0x3F] == bytes(b ^ 0xFF for b in range(15))
     assert pif.ram[0x3F] & 0x02 == 0
-    pif.cic = CIC("6105")
-    pif.write_block(bytes(0x30) + bytes(range(15)) + b"\x02")
-    assert pif.ram[0x30:0x3F] == bytes(range(15)) and pif.ram[0x3F] & 0x02
+
+
+#: (challenge, answer) as ares's 6105 and 7105 gave them (OBSERVED, validation/cic_probe.py:
+#: the zero challenge, its answer asked again, and five of the 5,000 random challenges, the
+#: last two chosen because a B or E two places back changes their answers)
+ANSWERS_6105 = [
+    ("000000000000000000000000000000", "bf9f9f9f9f9f9f9f9f9f9f9f9f9f9f"),
+    ("bf9f9f9f9f9f9f9f9f9f9f9f9f9f9f", "252525252525252525252525252525"),
+    ("2333580a1912f19a258d903f2e00e6", "54d23f91c3c0fe3930c7e6de0a8cc4"),
+    ("f8b7c0cf0f14444626a97386e2d51d", "66588c25509d7597bd52d22824f2fa"),
+    ("563f6c10cf94d189afc748c42a8c21", "4c502637de3b63f60f580c2e60c243"),
+    ("e4214f575aac0edf52f5d470e38955", "1b9e0f2dc8e8cc7cf3238071d227a1"),
+    ("011ea248280907a61ecb1d0bc39475", "b43d5fdb911ec915ae216f96a7eab8"),
+]
+
+
+@pytest.mark.parametrize("variant", ["6105", "7105"])
+def test_the_6105_answers_its_challenge_as_ares_does(variant):
+    """U10 closed by observation (cic.py ``answer_6105``; docs/pif-cic-boot.md): the PIF
+    writes the answer over the challenge and clears the bit (HYPOTHESIS, as for the
+    other CICs; ares leaves it set)."""
+    pif = PIF()
+    pif.cic = CIC(variant)
+    for challenge, answer in ANSWERS_6105:
+        pif.write_block(bytes(0x30) + bytes.fromhex(challenge) + b"\x02")
+        assert pif.ram[0x30:0x3F].hex() == answer
+        assert pif.ram[0x3F] & 0x02 == 0
+
+
+def test_the_6105_answer_is_causal_and_five_times_the_challenge_at_a_place():
+    """The structure the sweep found (OBSERVED in ares): a change at one place leaves the
+    answer before it alone and moves the answer there by five times the change."""
+    base = bytes.fromhex(ANSWERS_6105[2][0])
+    before = nibbles(answer_6105(base))
+    for place in range(30):
+        stream = nibbles(base)
+        stream[place] = (stream[place] + 3) & 15
+        after = nibbles(answer_6105(join(stream)))
+        assert after[:place] == before[:place]
+        assert (after[place] - before[place]) & 15 == 15
 
 
 def test_insert_wires_the_cartridges_cic_and_restore_does_too():

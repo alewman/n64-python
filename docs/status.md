@@ -5,6 +5,85 @@ The first section is the latest sitting and its counts; the second is the state 
 checked on 2026-12-22 at `e4f69ee`. The sections after those are the record of each sitting,
 oldest first, kept as measured: a count in them is that day's.
 
+## The 6105 challenge, the gates owed, the pak (2026-12-23, later)
+
+**The 6105 challenge is answered** (cic.py `answer_6105`). The rule was found by sending
+challenges of our choosing through ares as a closed box (validation/cic_probe.py) and fitting
+the answers (pif-cic-boot.md, "The 6105 challenge"; only H1, H7 and H8 were written before
+their batch was run, H2 to H6 were fitted on batch 1 after it was seen, and batch 0's is not
+in the notebook; the evidence is the batches, the hypotheses were chosen by an agent who
+recalled the shape, provenance.md):
+fitted on 1,070, then 11,000 random challenges it had not seen (5,000 whose answers were
+written to a file before they were asked, then 6,000 compared with the rule once it was in
+code), 14,140 answers in all counting repeats (the 1,070 structured ones twice, 1,000 random
+ones again on the 7105), none different, from ares's 6105 and its 7105 alike. OBSERVED (ares), not
+the console's: U10 is narrowed to that. On the way: ares leaves PIF command bit 0x02 set and
+answers again on every SI read, so a second read returns the answer's answer; the board
+clears the bit once the CIC answers (HYPOTHESIS, decisions.md).
+
+**Banjo-Tooie (USA) draws.** On this board, from the state at field 80, its challenge (field
+93) is answered and the game goes on: at field 150 the jigsaw piece of its opening, then the
+piece widening over a sky and, by field 300, the green glow, the sequence ares draws (ares's
+frames 300-400; the two count fields differently). Run to field 300, about 24 minutes, and
+stopped there. Before, it drew nothing in 2,000 fields.
+
+### Which games want the pak (2026-12-23)
+
+The 35 census cartridges on a scratch copy of n64-rust-fast (the 6105 answer carried in),
+from power-on, no presses, 600 fields each, at 4 and at 8 MiB, a picture every 50 fields,
+the two sets compared and every differing pair looked at:
+
+| What the pictures show | Games (USA) |
+| --- | --- |
+| a game that refuses at 4 MiB ("Expansion Pak not installed") | Majora's Mask, Donkey Kong 64 |
+| a game that says so (seen in 600 fields without presses; what follows was not reached) | Perfect Dark ("N64 EXPANSION PAK NOT DETECTED" on its product screen; "DETECTED" at 8 MiB), Star Wars: Rogue Squadron ("Expansion Pak enhanced" with a picture of the pak, at 8 MiB only) |
+| the same scenes, later at 8 MiB by more than the others | Excitebike 64 (its Left Field logo about 50 fields longer); why was not looked into |
+| the same scenes a few fields apart (the boot sizing 8 MiB a little longer: HYPOTHESIS) | 17: Super Mario 64, Star Fox 64, Ocarina of Time, F-Zero X, Turok 2, Mario Party 3, Ridge Racer 64, Gauntlet Legends, The World Is Not Enough, Paper Mario, Wave Race 64, Pilotwings 64, Super Smash Bros., Kirby 64, Diddy Kong Racing, Mario Party, Pokemon Snap |
+| identical | the other 13, Banjo-Tooie among them |
+
+Later in the games (Turok 2's and others' hi-res modes behind their menus) was not reached:
+several stop at a "Controller Pak not found" screen, no pak being plugged.
+
+**Does run_cart.py say so?** It cannot know. A counter of the accesses to RDRAM between 4
+and 8 MiB that find nothing, outside the boot (IPL3 sizes every console's memory), was put in
+the same runs at 4 MiB: Majora's Mask touches it (2,837 times), but Donkey Kong 64, Perfect
+Dark and Rogue Squadron do not, and 17 games whose pictures do not change with it do (Banjo-Tooie 140,066 times,
+Mario Tennis 248,982). A message keyed on it would be wrong both ways, so none was kept;
+run_cart.py now says at the start of a run which memory it has and, at 4 MiB, how games show
+that the pak is missing, and names `--memory 8` (`memory_note`).
+
+| Check, this branch | Count |
+| --- | --- |
+| Unit tests, CPython 3.14.4 and PyPy 7.3.23 | **329 passed** on each (4 new: the 6105's answers, its 7105, its structure; run_cart's memory note) |
+| `seeded_faults.py --pif` | **24 / 25** in the run (4 new, 6-9); the one missed, "the 6105's FLIP values keep the table", is caught since two more of ares's answers, chosen because B or E changes them, were added to the test (shown on both interpreters against the planted copy; `--pif` not rerun in full) |
+| `cic_probe.py` against ares | `--structured` 1,070 / 1,070, `--random 5000` 5,000 / 5,000, `--random 1000 --seed 7 --pal` 1,000 / 1,000 |
+
+**The gates owed** by the accuracy sitting (its last paragraph, "The review's points") are
+being run on its tree (`b640e53`), one after another (results so far; the rest is running):
+
+| Gate, tree `b640e53` | Count |
+| --- | --- |
+| Save-state round trips (`run_savestate.py --carts`) | **39 / 39** identical (37 test-ROM cases, 2 cartridges), as before |
+| Seeded faults 1-83 (stopping at the first check that catches each) | **83 / 83** |
+| Dillon's n64-tests | **26 / 26** |
+| nemu64-test `cycle` | **4 passed, 9 failed of 13**: the I-cache's (7) and CTC1's (2), the families the table below names, and the same "Failed 9 of 13" as the earlier run of this day; that table's "4 / 12" miscounts it (the runner counts 13) |
+| rasky's PI DMA dumps (`--timing`) | **24,512 / 24,512**, timing within tolerance 24,512 / 24,512 |
+| PIF boot against the functional boot and MAME's handover (`--mame`) | **8 / 8** |
+| `seeded_faults.py --pif` (that tree's 21) | **21 / 21** |
+| `seeded_faults.py --savestate` | **21 / 21** |
+| krom CPUTest CP0, Exceptions, CPU, CP1 | **2 / 2, 17 / 17, 44 / 45, 45 / 46** (the CPU's and CP1's one each as before) |
+| krom Sound (`--fields 60`) | own data **22,078 / 22,078** and **44,178 / 44,178** pairs equal, as before |
+| libdragon's suite (emulator build) | **101 / 107, 5 skipped** (test_cache_invalidate the one, as before) |
+| mimi, n64_controller_test | **not judged yet**: mimi ran 1,040 fields, then the judging step stopped (the venv's CPython has no numpy, which detectors.py imports; the earlier run of this day stopped the same way) and the controller test never started; to rerun with a Python that has numpy |
+| SaveTest-N64 (run again: the first run wrote no pictures, its output folder missing) | **5 / 5**, screens looked at: none detected; EEPROM 4K; EEPROM 16K (the 4K line also YES, as before); SRAM 256K; FlashRAM (Matsushita MN63F81MPN) |
+
+**Where to go on** (if this sitting stops here): the chain still owes
+`run_libdragon.py --case mimi,n64_controller_test` with numpy at hand (running); the commands and
+the counts to match are in the table of "The accuracy sitting of 2026-12-23" below. On this
+branch (queued after it): the unit tests on both interpreters and `seeded_faults.py --pif` in full once more (the missed fault is caught by the unit
+tests now), and the carry of `answer_6105` down to n64-rust (not started; a hand-off for it is
+written, to follow this branch's merge and the sitting's own carry).
+
 ## The accuracy sitting of 2026-12-23
 
 An independent review's findings on the N64 line, each reproduced, fixed or recorded as
@@ -88,6 +167,8 @@ installed. The board has 4 MiB unless told otherwise.
   once and plays on; Perfect Dark, Ocarina of Time, Majora's Mask and Donkey Kong 64 send none.
   Later in those games was not looked at.
 - What would close it: a clean-room description of the algorithm (decisions.md, decision 6).
+  **Later the same day**: the answer was observed in ares and Banjo-Tooie draws ("The 6105
+  challenge, the gates owed, the pak", above).
 
 ### Coverage times alpha (2026-12-23)
 

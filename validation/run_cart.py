@@ -35,6 +35,12 @@ game's (HYPOTHESIS: a new cartridge's contents).
 6105/7105 cartridges need it (boot.py: their IPL3 runs the RSP on what IPL2 leaves in IMEM,
 and Ocarina of Time checks the result).
 
+``--memory 8`` plugs in the Expansion Pak (4 MiB more RDRAM); a run says which memory it has
+when it starts (``memory_note``). Whether a game wants the pak is not told by its looking at
+the memory beyond 4 MiB: of the census games whose pictures differ by it, one looks there and
+three do not, and seventeen whose pictures do not change look there (docs/status.md, "Which
+games want the pak"). The pictures tell.
+
 ``--state-at F,F`` writes a save state (savestate.py) at those fields, and ``--from-state
 FILE`` continues from one (the console, its save chips and its controller as the state
 holds them; ``--save`` is ignored), so a later scene is reached without the boot again;
@@ -129,6 +135,15 @@ def fit_save(machine, kind: str | None) -> None:
         raise SystemExit(f"--save: {kind}?")
 
 
+def memory_note(mib: int) -> str:
+    """What a run says of its memory when it starts (module notes)."""
+    if mib == 8:
+        return "8 MiB of RDRAM: the Expansion Pak is in"
+    return ("4 MiB of RDRAM, no Expansion Pak: a game that needs one says so on screen"
+            " (Majora's Mask, Donkey Kong 64) and some say it is missing (Perfect Dark, Rogue"
+            " Squadron); --memory 8 plugs one in")
+
+
 def main() -> int:
     from n64_python import Cartridge, MachineRow, N64
     from n64_python.framebuffer import write_png
@@ -174,6 +189,7 @@ def main() -> int:
         fit_save(machine, args.save)
         pad = Controller()
         machine.plug(0, pad)
+    print(memory_note(machine.row.memory_mib), flush=True)
     vi = machine.board.vi
     vi.render = True
     start, seen = time.time(), -1

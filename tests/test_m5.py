@@ -110,6 +110,16 @@ def test_script_stick_reaches_the_reply(tmp_path):
         read_script(script)
 
 
+def test_run_cart_says_whether_the_expansion_pak_is_in():
+    """run_cart's first line: 4 MiB names the pak, how games show it is missing, and
+    --memory 8 (docs/status.md, "Which games want the pak")."""
+    sys.path.insert(0, str(ROOT / "validation"))
+    from run_cart import memory_note
+
+    assert "no Expansion Pak" in memory_note(4) and "--memory 8" in memory_note(4)
+    assert "Expansion Pak is in" in memory_note(8)
+
+
 def test_empty_port_sets_no_device_and_unknown_command_times_out():
     m = machine()
     m.plug(1, Controller())

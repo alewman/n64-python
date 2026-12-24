@@ -37,9 +37,15 @@ header names a PAL region (CIC-NUS > Variants: "Identical IPL between NTSC (6102
 (7101)"; the region byte at header 0x3E, the set census_nointro.py uses).
 
 The run-mode challenge (PIF command 0x02; DOC, CIC-NUS > Command "Challenge"): every CIC
-but 6105/7105 returns the 15 challenge bytes bit-inverted. The 6105/7105 algorithm is known
-only through a transcription of Nintendo's firmware (excluded): **U10**, unanswered here
-(``challenge`` returns None and the PIF leaves the command bit set, as before R4).
+but 6105/7105 returns the 15 challenge bytes bit-inverted. The 6105/7105's answer
+(``answer_6105``) is OBSERVED: ares (v148) run as a closed box, its CIC source never opened,
+answered 14,140 challenges of our choosing (validation/cic_probe.py; docs/pif-cic-boot.md,
+"The 6105 challenge"); the rule was fitted to the first 1,070, and it answered 11,000
+random ones it had not seen as ares did (5,000 of them predicted in a file before they were
+asked; 14,140 counts the repeats). It is ares's answer,
+not yet the console's (U10 narrowed: a console or a dumped CIC's answers would settle it).
+The DOC says only that a "secret" algorithm with tables in ROM is run; the published forms
+this project knows of are firmware transcriptions, excluded.
 """
 
 from __future__ import annotations
@@ -106,6 +112,40 @@ def descramble_nibbles(stream: list[int], rounds: int = CHECKSUM_ROUNDS) -> list
     return out
 
 
+#: The 6105/7105 answer, place by place over the challenge's 30 nibbles, most significant
+#: first (OBSERVED in ares, module notes): the answer nibble is ``5 * c + key`` (mod 16),
+#: ``c`` the challenge's nibble there; the first key is 0xB; each next key is the table
+#: entry for the answer nibble just made, from one of two tables that differ at 1, 9, B and
+#: E; which table, a bit, is set by the answer nibble before that one: CLEAR's values
+#: choose table 0, SET's table 1, KEEP's leave it, FLIP's change it (table 0 at the start).
+CHALLENGE_TABLES = (
+    bytes.fromhex("04070a070e050e010c0f080f06030609"),
+    bytes.fromhex("04010a070e050e010c09080506030c09"),
+)
+CHALLENGE_SET = frozenset((0x0, 0x2, 0x3, 0x5, 0x6, 0x8))
+CHALLENGE_CLEAR = frozenset((0x4, 0x7, 0xA, 0xC, 0xD, 0xF))
+CHALLENGE_FLIP = frozenset((0xB, 0xE))  # KEEP: 0x1 and 0x9
+
+
+def answer_6105(data: bytes) -> bytes:
+    """The 6105/7105's answer to a 15-byte challenge (OBSERVED in ares; the rule above)."""
+    out: list[int] = []
+    key, table = 0xB, 0
+    for c in nibbles(data):
+        a = (5 * c + key) & 0xF
+        out.append(a)
+        if len(out) >= 2:  # the next place's table: set by the nibble before this one
+            before = out[-2]
+            if before in CHALLENGE_SET:
+                table = 1
+            elif before in CHALLENGE_CLEAR:
+                table = 0
+            elif before in CHALLENGE_FLIP:
+                table ^= 1
+        key = CHALLENGE_TABLES[table][a]
+    return join(out)
+
+
 def nibbles(data: bytes) -> list[int]:
     return [n for byte in data for n in (byte >> 4, byte & 0xF)]
 
@@ -138,9 +178,9 @@ class CIC:
         return [ident, *nibbles(seeds), *checksum]
 
     def challenge(self, data: bytes) -> bytes | None:
-        """The response to the 15-byte challenge, or None where unknown (6105/7105: U10)."""
+        """The response to the 15-byte challenge (None where unknown: no variant now)."""
         if self.variant in ("6105", "7105"):
-            return None
+            return answer_6105(data)
         return bytes(b ^ 0xFF for b in data)
 
 
@@ -153,6 +193,6 @@ def receive(stream: list[int]) -> tuple[int, int, int, bytes]:
 
 
 __all__ = [
-    "CIC", "KEYS", "PAL_PART", "descramble", "descramble_nibbles", "receive", "scramble",
-    "scramble_nibbles",
+    "CHALLENGE_TABLES", "CIC", "KEYS", "PAL_PART", "answer_6105", "descramble",
+    "descramble_nibbles", "join", "nibbles", "receive", "scramble", "scramble_nibbles",
 ]  # fmt: skip
