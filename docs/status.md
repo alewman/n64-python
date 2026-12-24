@@ -21,6 +21,17 @@ the console's: U10 is narrowed to that. On the way: ares leaves PIF command bit 
 answers again on every SI read, so a second read returns the answer's answer; the board
 clears the bit once the CIC answers (HYPOTHESIS, decisions.md).
 
+**After the review (2026-12-24).** The test now holds 37 of ares's recorded answers (was 7:
+those let 16 single changes of the nibble classes and the table chosen one place late
+through; the 30 added close all of them, checked against every single change of the rule's
+parts); two seeded faults added for them (`--pif`: the table chosen one place late; 4
+keeping the table), each passing the old seven pairs and failing the 37, on CPython and PyPy
+against a planted copy (`--pif` in full not yet rerun). `*.z64`, `*.n64`, `*.v64` ignored by git (cic_probe.py leaves a
+probe holding the player's IPL3 in its output folder). Three small findings of the board
+written down (pif-cic-boot.md: a challenge written word by word with the command word first
+is answered wrongly; a state saved before this change holds the bit set; the answer takes no
+time). Publication waits for the owner (decisions.md, decision 6).
+
 **Banjo-Tooie (USA) draws.** On this board, from the state at field 80, its challenge (field
 93) is answered and the game goes on: at field 150 the jigsaw piece of its opening, then the
 piece widening over a sky and, by field 300, the green glow, the sequence ares draws (ares's

@@ -26,5 +26,11 @@ cfg/
 nvram/
 snap/
 
+# Cartridge images: validation/cic_probe.py leaves probe.z64 in its --out folder, holding the
+# player's IPL3 (Nintendo's code). Never commit a ROM image of any byte order.
+*.z64
+*.n64
+*.v64
+
 # Material moved aside instead of deleted; never commit.
 trash/

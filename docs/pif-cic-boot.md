@@ -140,6 +140,27 @@ from the write to the read, constant: its time, not the console's, whose CIC tak
 of 0x0A0A loop iterations, CIC-NUS). The PIF clearing 0x02 after the answer is the board's
 HYPOTHESIS (ares does not; the wiki does not say).
 
+**Three small findings of the board** (from the review of 2026-12-24; none is a game seen to
+fail):
+
+- *A challenge written word by word with the command word first is answered wrongly.* The
+  PIF runs its commands after every word written (pif.py `write_word`), so writing 0x3C
+  (the challenge's last three bytes and 0x02) before 0x30, 0x34 and 0x38 answers what RAM
+  held then and clears the bit; the twelve bytes written after stay as written (OBSERVED,
+  the board). In rising order, and by SI DMA, the answer is right. ares, answering at the
+  read, would be right in both orders. Games send the block by SI DMA as far as this
+  project has seen.
+- *A save state taken before this change by a 6105 game* holds 0x02 set and an unanswered
+  challenge (and so does every state of a Rust tier that has no `answer_6105` yet). After a
+  restore nothing happens until the next write: an SI DMA write replaces all 64 bytes and
+  the stale bit with them; a single word write instead answers the old challenge then.
+  Harmless as far as seen; not tried through savestate.py. The format needs no new version:
+  the CIC is identity and the answer immediate, so no state lies between.
+- *The answer takes no time on the board*: it is in PIF RAM when the write ends. ares takes
+  18,622 Count ticks (its time), the console's CIC longer (CIC-NUS's timeout); a program
+  that read at once would see an answer a console could not have yet (HYPOTHESIS that none
+  does).
+
 **Memory disclosed.** The agent that did the work said, before the first batch, that it
 recalled the general shape of a published form of this algorithm (a nibble at a time, a
 small key, two sixteen-entry tables, a multiply-add) and parts of it; after the two tables

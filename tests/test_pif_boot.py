@@ -150,7 +150,10 @@ def test_the_challenge_is_inverted_for_every_cic_but_6105():
 
 #: (challenge, answer) as ares's 6105 and 7105 gave them (OBSERVED, validation/cic_probe.py:
 #: the zero challenge, its answer asked again, and five of the 5,000 random challenges, the
-#: last two chosen because a B or E two places back changes their answers)
+#: last two chosen because a B or E two places back changes their answers); then 30 more of
+#: the recorded answers (the --random 5000 and --structured runs): the first two chosen
+#: because they change under every single change of the rule the seven above let through
+#: (16 nibble classes and the table chosen one place late), the other 28 drawn at random
 ANSWERS_6105 = [
     ("000000000000000000000000000000", "bf9f9f9f9f9f9f9f9f9f9f9f9f9f9f"),
     ("bf9f9f9f9f9f9f9f9f9f9f9f9f9f9f", "252525252525252525252525252525"),
@@ -159,6 +162,36 @@ ANSWERS_6105 = [
     ("563f6c10cf94d189afc748c42a8c21", "4c502637de3b63f60f580c2e60c243"),
     ("e4214f575aac0edf52f5d470e38955", "1b9e0f2dc8e8cc7cf3238071d227a1"),
     ("011ea248280907a61ecb1d0bc39475", "b43d5fdb911ec915ae216f96a7eab8"),
+    ("12999ef82ddc97614396be75b78801", "0e9c3dee6fa4b28154bdae921466e1"),
+    ("565e1b10fcb72453e0d98c68ea3a32", "4cffed8c13ef3be5b56bdf795706dd"),
+    ("4b9a7eb73bc8d064e8aa2940f29243", "f013aed6da46f9d779199ca87bc08b"),
+    ("66edb88e4ab63c4be0d71b3794ea4e", "9d90bdb59bc4dfdae6fcb6d6b9575b"),
+    ("e1d46078ea9be5e8a4096332a77fe2", "1c753746401823db15528b48efc1dd"),
+    ("0f791be4a04f7914ce285df89db971", "babcb642c62589e00a223879c789cb"),
+    ("3b3c5ca255faecae5811c1ddaf15e5", "af885131a12cc2ccf1cbba9069e5be"),
+    ("30016c10f7406fb71cb4efde1ad2d4", "a8cbdfe69ca8a3efe215b05baa9908"),
+    ("be5cfdf0eae2e54652f84ffe051cf3", "20df4f4ec82447530e79325b5e1329"),
+    ("1232694fdc888dab6a061bc958e87b", "0eb97ea388466fb6c8c43e89220c96"),
+    ("bf985a4b3cb6ce4f717221ffa5fc0c", "252239da7da6aea3ad6863257a337d"),
+    ("98ae8bb2354aa0ade470f39b2ae886", "840a0bc0308ee605b92a36bc06466c"),
+    ("cc30c13f2e4e34252e649b3546e6d4", "7d2a43693d770867b53b210d7ff72e"),
+    ("27ead7ba4039a698f928d2bf72bf19", "582c7457554b1f669684f3e74832f6"),
+    ("e6f3669c176647872bdd5695f95672", "1503534ad6c42db2456f2892523586"),
+    ("2334333c558c0eae17991426fb1094", "54d7036a10c2ae82fc343bf7cd8c3b"),
+    ("18d4dc28e7d528aeae3b0a32ff0cb5", "0c756a22072319bb170b570e7c6af2"),
+    ("562fdc92cfba465dd9898d5a2f96cf", "4c0fa4b950b753056bd0c7aa252887"),
+    ("43f4d3e35c19b692dd5db7f3b11ffc", "f8756d9ef5a5c4b9a98daba781694a"),
+    ("719b3388474f1de00ad9f1ead058b7", "eb2103f1b2e76ff9fb01cb572a1f07"),
+    ("8eefbdd27b1a3cfa4628ffeae2f834", "3d9afa992160332ca6849ae8249708"),
+    ("fdc332bad81261258a5d13589a9849", "6f54ddaa9768addce8563679c89152"),
+    ("1838e85798d79b21242d4ccd110d40", "0c5d97abce74b681b990888d8112ec"),
+    ("c1cc9b3b55037e89c615c20df1ed63", "76a4b6da104d646b15a131125ae7f8"),
+    ("c3ec8f63160c215d840f7c67d41132", "70a46970971316722ec1a4c90816dd"),
+    ("0000000000000000f0000000000000", "bf9f9f9f9f9f9f9f4e6ec6ec6ec6ec"),
+    ("23fb81755d0b76f8676114260e584f", "549663a1055c9deeabd815f71dcea3"),
+    ("45003bdaf6378ff15e2def3eba9220", "f2a8bc7328b849adcc05b03daa5f37"),
+    ("6611ecb646c1bc57153af851b9d0e9", "9d817da6288188581a73223cd055b2"),
+    ("b36cb3df944300814bfcc3e4ab3c57", "297da7252e0371feaf4a4d93903307"),
 ]
 
 
